@@ -4,13 +4,13 @@ Every package of the **todoroki-reapack** repository, with its documentation com
 
 ReaPack repository: `https://github.com/kazenotodoroki/todoroki-reapack/raw/main/index.xml` (*Extensions → ReaPack → Import repositories*).
 
-_This file is generated automatically by `.github/scripts/build_catalogue.py` on every push: do not edit it by hand, edit the READMEs and script headers instead._ Latest package update: 2026-11-05.
+_This file is generated automatically by `.github/scripts/build_catalogue.py` on every push: do not edit it by hand, edit the READMEs and script headers instead._ Latest package update: 2026-12-08.
 
 ## Contents
 
 | Family | Package | Type | Version | Files | Docs |
 |---|---|---|---|---|---|
-| Mixing & referencing | [RefLab (JSFX)](#pkg-reflab-jsfx) | JSFX | 1.6 | 1 | README |
+| Mixing & referencing | [RefLab (JSFX)](#pkg-reflab-jsfx) | JSFX | 1.7 | 1 | README |
 | Mixing & referencing | [RefLab actions and Companion module](#pkg-todoroki-companion-module-reflab-lua) | Lua script | 1.6 | 206 | README |
 | Mixing & referencing | [Todoroki Companion](#pkg-todoroki-companion-lua) | Lua script | 1.3 | 18 | README |
 | Composition | [ChordMachineGun](#pkg-todoroki-chordmachinegun-lua) | Lua script | 1.1 | 69 | README |
@@ -23,7 +23,7 @@ _This file is generated automatically by `.github/scripts/build_catalogue.py` on
 | Sampling (building instruments) | [Sampling 04: Select Regions to export](#pkg-todoroki-sampling-04-select-regions-to-export-lua) | Lua script | 1.0 | 1 | @about |
 | Sampling (building instruments) | [Sampling 05: Reaper To DecentSampler (Python)](#pkg-todoroki-sampling-05-reaper-to-ds-py) | Python (external) | 1.0 | 1 | @about |
 | Sampling (building instruments) | [Sampling 05: Reaper To Kontakt (Python)](#pkg-todoroki-sampling-05-reaper-to-kontakt-py) | Python (external) | 1.0 | 1 | @about |
-| Effects | [DS-8 Distortion Compressor (JSFX)](#pkg-todoroki-ds-8-distortion-compressor-jsfx) | JSFX | 1.3 | 1 | @about |
+| Effects | [DS-8 Distortion Compressor (JSFX)](#pkg-todoroki-ds-8-distortion-compressor-jsfx) | JSFX | 1.4 | 1 | @about |
 | Tools | [Param Sweep](#pkg-todoroki-param-sweep-lua) | Lua script | 1.1 | 1 | @about |
 | Tools | [ZLEQ2 Curve Import](#pkg-todoroki-zleq2-curve-import-lua) | Lua script | 1.0 | 1 | @about |
 | Tools | [Portable Backup](#pkg-todoroki-portable-backup-lua) | Lua script | 1.1 | 18 | README |
@@ -41,7 +41,7 @@ _This file is generated automatically by `.github/scripts/build_catalogue.py` on
 ### RefLab (JSFX)
 
 **Main file**: `FX/RefLab.jsfx`  
-**Version**: 1.6 (2026-10-29)  
+**Version**: 1.7 (2026-12-08)  
 **README**: `Scripts/RefLab/Todoroki_RefLab README.md`
 
 Compare your mix with reference tracks, right inside REAPER (JSFX, works with portable REAPER).
@@ -64,6 +64,9 @@ Then:
 - Folder: `<REAPER>/Data/references` (**REFS FOLDER** button in the plugin).
 - WAV, FLAC, MP3, OGG, AIFF… The list updates by itself; **REFRESH** button to force it.
 - Without the Companion, the menu shows the files that were there when the plugin opened.
+- Up to about **48 minutes** of stereo audio in total for the 4 slots (at 44.1 kHz; a bit less at 48 kHz).
+  The footer shows the memory used and the time still free. A file that does not fit is marked
+  "TRUNCATED", and "MEMORY FULL" means you must clear a slot first.
 
 #### Per-project memory
 
@@ -1029,7 +1032,7 @@ External tool: run it with Python, outside REAPER.
 ### DS-8 Distortion Compressor (JSFX)
 
 **Main file**: `FX/Todoroki_DS-8 Distortion Compressor.jsfx`  
-**Version**: 1.3 (2026-11-05)
+**Version**: 1.4 (2026-12-08)
 
 Character compressor modelled on the behaviour of the Empirical Labs Distressor (EL8 / EL8-X),
 built as an ear-training tool to learn to hear compression.
