@@ -1,7 +1,9 @@
 // @description DS-8 Distortion Compressor - Distressor-style character compressor (ear training)
 // @author Todoroki
-// @version 1.3
+// @version 1.4
 // @changelog
+//   - Fix: glitches when moving knobs fast (e.g. release in Opto): parameters are now applied in the audio thread and smoothed per sample (gains, mix, attack/release), click-free bypass (10 ms crossfade)
+//   - Interface only redraws when something changes (lighter on the CPU)
 //   - Fix: knobs were drawn wrong after enabling MATCH (variable name clash)
 //   - 10:1 Opto release now reaches 20 s (base 80 ms..10 s, up to x2 program dependent); readout shows the range
 //   - MATCH: automatic gain compensation (K-weighted loudness match) so the output level equals the bypassed level, for fair A/B comparison
@@ -102,7 +104,7 @@ function gr_curve(e) local(x, g) (
 // 10:1 opto: two-stage, program-dependent release (up to ~20 s)
 function opto(t) instance(f, s, m) (
   t > f ? (f = t) : (f += (t - f)*optoFastCo);
-  t > s ? (s += (t - s)*optoAttCo) : (s += (t - s)*optoSlowCo/(1 + m));
+  t > s ? (s += (t - s)*optoAttCo) : (s += (t - s)*osS/(1 + m));
   m += (min(t*0.1, 1) - m)*memCo;
   max(0.65*f + 0.35*s, s);
 );
@@ -157,6 +159,8 @@ function update_params() (
   matchOn = slider16 > 0.5;
   agcCo = 1 - exp(-1/(1.5*srate));   // loudness integration (~1.5 s)
   agcSm = 1 - exp(-1/(0.4*srate));   // compensation gain smoothing
+  pSm   = 1 - exp(-1/(0.03*srate));  // parameter smoothing (30 ms)
+  bySm  = 1 - exp(-1/(0.01*srate));  // bypass crossfade (10 ms)
 );
 
 // ---------- filter setup ----------
@@ -273,12 +277,14 @@ function tflip(i) (
   i == 5 ? ( slider11 = !slider11; slider_automate(slider11); ) :
   i == 6 ? ( slider12 = !slider12; slider_automate(slider12); ) :
            ( slider13 = !slider13; slider_automate(slider13); );
-  update_params();
+  dirty = 1;
 );
 // button positions: index 0-3 detector, 4-7 audio
 function bx(i) ( 398 + (i % 2)*80 );
 function by(i) ( i < 4 ? 66 + floor(i/2)*30 : 146 + floor((i - 4)/2)*30 );
 
+// gfx: remember a displayed value, flag a redraw when it changes
+function chk(idx, v) ( v != sigbuf[idx] ? ( sigbuf[idx] = v; chg = 1; ); );
 function khit(cx, cy, r) ( sqr(mx - cx) + sqr(my - cy) < sqr(r + 8) );
 function kget(id) ( id == 1 ? slider1 : id == 2 ? slider2 : id == 3 ? slider3 : id == 4 ? slider4 : slider14 );
 function kmax(id) ( id == 5 ? 100 : 10 );
@@ -290,9 +296,9 @@ function kset(id, v) (
   id == 3 ? ( slider3 = v; slider_automate(slider3); ) :
   id == 4 ? ( slider4 = v; slider_automate(slider4); ) :
             ( slider14 = v; slider_automate(slider14); );
-  update_params();
+  dirty = 1;
 );
-function set_ratio(i) ( slider5 = max(0, min(7, i)); slider_automate(slider5); update_params(); );
+function set_ratio(i) ( slider5 = max(0, min(7, i)); slider_automate(slider5); dirty = 1; );
 
 // value readouts
 function readout(id) local(t) (
@@ -302,30 +308,45 @@ function readout(id) local(t) (
     t < 0.001 ? sprintf(#ro, "%.0f us", t*1000000) : sprintf(#ro, "%.1f ms", t*1000);
   ) :
   id == 3 ? (
-    optoOn ? sprintf(#ro, "%.1f-%.1f s", optoRel, optoRel*2)
-           : (rt < 1 ? sprintf(#ro, "%.0f ms", rt*1000) : sprintf(#ro, "%.2f s", rt));
+    floor(slider5 + 0.5) == 5 ? ( t = 0.08*pow(125, slider3/10); sprintf(#ro, "%.1f-%.1f s", t, t*2); )
+      : ( t = 0.05*pow(70, slider3/10); t < 1 ? sprintf(#ro, "%.0f ms", t*1000) : sprintf(#ro, "%.2f s", t); );
   ) :
   id == 4 ? sprintf(#ro, "%+.1f dB", slider4*4 - 20) :
             sprintf(#ro, "%.0f %%", slider14);
 );
 
 update_params();
+inG = inGain; outG = outGain; mixS = mix; caS = ca; crS = crUse; osS = optoSlowCo; byS = bypassOn ? 0 : 1;
+sigbuf = 300;
 
 @slider
 update_params();
 
+@block
+// changes made from the interface are applied here, in the audio thread
+dirty ? ( dirty = 0; update_params(); );
+
 @sample
-!bypassOn ? (
+// ---- smoothed parameters: no zipper noise / clicks when knobs move fast ----
+inG  += (inGain - inG)*pSm;
+outG += (outGain - outG)*pSm;
+mixS += (mix - mixS)*pSm;
+caS  += (ca - caS)*pSm;
+crS  += (crUse - crS)*pSm;
+osS  += (optoSlowCo - osS)*pSm;
+byS  += ((bypassOn ? 0 : 1) - byS)*bySm;
+
+byS > 0.00001 ? (
   inL = spl0; inR = spl1;
-  xL = inL*inGain; xR = inR*inGain;
+  xL = inL*inG; xR = inR*inG;
 
   // ---- detector ----
-  extOn ? ( sL = spl2*inGain; sR = spl3*inGain; ) : ( sL = xL; sR = xR; );
+  extOn ? ( sL = spl2*inG; sR = spl3*inG; ) : ( sL = xL; sR = xR; );
   dhpOn  ? ( sL = dhpL.hp1(sL); sR = dhpR.hp1(sR); );
   bandOn ? ( sL += 3*dbpL.bq(sL); sR += 3*dbpR.bq(sR); );
   rL = abs(sL); rR = abs(sR);
-  envL += (rL - envL)*(rL > envL ? ca : crUse);
-  envR += (rR - envR)*(rR > envR ? ca : crUse);
+  envL += (rL - envL)*(rL > envL ? caS : crS);
+  envR += (rR - envR)*(rR > envR ? caS : crS);
   linkOn ? ( eL = max(envL, envR); eR = eL; ) : ( eL = envL; eR = envR; );
   grL = gr_curve(eL);
   grR = linkOn ? grL : gr_curve(eR);
@@ -349,11 +370,13 @@ update_params();
     agcG += (agcT - agcG)*agcSm;
     yL *= agcG; yR *= agcG;
   ) : (
-    yL *= outGain; yR *= outGain;
+    yL *= outG; yR *= outG;
   );
-  spl0 = inL + (yL - inL)*mix;
-  spl1 = inR + (yR - inR)*mix;
-  grMax = max(grMax, max(grL, grR));
+  yL = inL + (yL - inL)*mixS;
+  yR = inR + (yR - inR)*mixS;
+  spl0 = inL + (yL - inL)*byS;     // bypass crossfade
+  spl1 = inR + (yR - inR)*byS;
+  !bypassOn ? grMax = max(grMax, max(grL, grR));
 );
 (abs(spl0) >= 1 || abs(spl1) >= 1) ? clipT = 1;
 
@@ -364,7 +387,25 @@ scr = min(gfx_w/1000, gfx_h/240);
 oxs = floor((gfx_w - 1000*scr)*0.5); oys = floor((gfx_h - 240*scr)*0.5);
 mx = (mouse_x - oxs)/scr; my = (mouse_y - oys)/scr;
 bw = ceil(1000*scr*SS); bh = ceil(240*scr*SS);
-(bw != lastBW || bh != lastBH) ? ( gfx_setimgdim(1, 0, 0); gfx_setimgdim(1, bw, bh); lastBW = bw; lastBH = bh; );
+gfx_clear = -1;
+chg = 0;
+(bw != lastBW || bh != lastBH) ? ( gfx_setimgdim(1, 0, 0); gfx_setimgdim(1, bw, bh); lastBW = bw; lastBH = bh; chg = 1; );
+
+// state shown by the interface (read from the sliders, not from the audio thread's variables)
+gRatio = floor(slider5 + 0.5); gOpto = gRatio == 5; gBrit = slider13 > 0.5;
+gMatch = slider16 > 0.5; gByp = slider15 > 0.5;
+mTarget = grMax; grMax = 0;
+meterVal += (mTarget - meterVal)*(mTarget > meterVal ? 0.5 : 0.12);
+clipT *= 0.95;
+
+// redraw only when something visible changed (plus a refresh every ~0.5 s)
+chk(0, slider1); chk(1, slider2); chk(2, slider3); chk(3, slider4); chk(4, slider5); chk(5, slider6);
+chk(6, slider7); chk(7, slider8); chk(8, slider9); chk(9, slider10); chk(10, slider11); chk(11, slider12);
+chk(12, slider13); chk(13, slider14); chk(14, slider15); chk(15, slider16);
+chk(16, floor(meterVal*10)); chk(17, clipT > 0.05); chk(18, gMatch ? floor(200*log10(max(agcG, 0.000001))) : 0);
+frameN += 1; frameN % 15 == 0 ? chg = 1;
+
+chg ? (
 gfx_dest = 1;
 sc = scr*SS; ox = 0; oy = 0;
 set_fonts();
@@ -379,8 +420,6 @@ border(); R(16, 38, 968, 1);
 R(382, 48, 1, 172); R(566, 48, 1, 172); R(918, 48, 1, 172);
 
 // ---------- GR meter ----------
-mTarget = grMax; grMax = 0;
-meterVal += (mTarget - meterVal)*(mTarget > meterVal ? 0.5 : 0.12);
 gfx_setfont(1); dim(); txtL(28, 56, "GAIN REDUCTION");
 sprintf(#gr, "%.1f dB", meterVal); setcy(1); gfx_setfont(4); txtR(363, 56, #gr);
 i = 0;
@@ -401,19 +440,18 @@ gfx_setfont(1); dim(); txtL(28, 122, "RATIO");
 i = 0;
 loop(8,
   x = 28 + i*42;
-  ratioIdx == i ? ( setcy(1); RRf(x, 132, 37, 26, 4); gfx_set(0.04, 0.06, 0.08, 1); )
+  gRatio == i ? ( setcy(1); RRf(x, 132, 37, 26, 4); gfx_set(0.04, 0.06, 0.08, 1); )
                 : ( gfx_set(0.09, 0.105, 0.135, 1); RRf(x, 132, 37, 26, 4); border(); RRo(x, 132, 37, 26, 4); dim(); );
   gfx_setfont(1); txtC(x + 18.5, 145, rlabel(i));
   i += 1;
 );
 
 // ---------- status ----------
-clipT *= 0.95;
-led_dot(34, 192, optoOn, CYr, CYg, CYb);   gfx_setfont(3); dim(); txtL(43, 192, "OPTO");
-led_dot(100, 192, britOn, 1, 0.78, 0.22);  dim(); txtL(109, 192, "BRIT");
+led_dot(34, 192, gOpto, CYr, CYg, CYb);   gfx_setfont(3); dim(); txtL(43, 192, "OPTO");
+led_dot(100, 192, gBrit, 1, 0.78, 0.22);  dim(); txtL(109, 192, "BRIT");
 led_dot(166, 192, clipT > 0.05, 1, 0.3, 0.25); dim(); txtL(175, 192, "CLIP");
-led_dot(232, 192, matchOn && !bypassOn, CYr, CYg, CYb); dim(); txtL(241, 192, "MATCH");
-matchOn && !bypassOn ? ( sprintf(#mg, "%+.1f dB", 20*log10(max(agcG, 0.000001))); setcy(1); gfx_setfont(4); txtR(363, 192, #mg); );
+led_dot(232, 192, gMatch && !gByp, CYr, CYg, CYb); dim(); txtL(241, 192, "MATCH");
+gMatch && !gByp ? ( sprintf(#mg, "%+.1f dB", 20*log10(max(agcG, 0.000001))); setcy(1); gfx_setfont(4); txtR(363, 192, #mg); );
 
 // ---------- modes ----------
 gfx_setfont(1); dim(); txtL(398, 56, "DETECTOR"); txtL(398, 136, "AUDIO");
@@ -428,13 +466,13 @@ hknob(KX[1], KCY, KR, slider2/10, 31);
 hknob(KX[2], KCY, KR, slider3/10, 31);
 hknob(KX[3], KCY, KR, slider4/10, 31);
 gfx_setfont(4); setcy(1);
-k = 1; loop(4, readout(k); (k == 4 && matchOn) ? ( dim(); txtC(KX[3], 174, "AUTO"); ) : ( setcy(1); txtC(KX[k - 1], 174, #ro); ); k += 1; );
+k = 1; loop(4, readout(k); (k == 4 && gMatch) ? ( dim(); txtC(KX[3], 174, "AUTO"); ) : ( setcy(1); txtC(KX[k - 1], 174, #ro); ); k += 1; );
 
 // ---------- IN + mix ----------
-!bypassOn ? ( pmix(CYr, CYg, CYb, 0.18); RRf(930, 52, 54, 26, 4); setcy(1); RRo(930, 52, 54, 26, 4); gfx_setfont(4); setcy(1); )
+!gByp ? ( pmix(CYr, CYg, CYb, 0.18); RRf(930, 52, 54, 26, 4); setcy(1); RRo(930, 52, 54, 26, 4); gfx_setfont(4); setcy(1); )
           : ( gfx_set(0.09, 0.105, 0.135, 1); RRf(930, 52, 54, 26, 4); border(); RRo(930, 52, 54, 26, 4); gfx_setfont(4); dim(); );
 txtC(957, 65, "IN");
-matchOn ? ( pmix(CYr, CYg, CYb, 0.18); RRf(930, 194, 54, 24, 0); setcy(1); RRo(930, 194, 54, 24, 0); gfx_setfont(1); setcy(1); )
+gMatch ? ( pmix(CYr, CYg, CYb, 0.18); RRf(930, 194, 54, 24, 0); setcy(1); RRo(930, 194, 54, 24, 0); gfx_setfont(1); setcy(1); )
         : ( gfx_set(0.09, 0.105, 0.135, 1); RRf(930, 194, 54, 24, 0); border(); RRo(930, 194, 54, 24, 0); gfx_setfont(1); dim(); );
 txtC(957, 206, "MATCH");
 gfx_setfont(1); lite(); txtC(MXX, 98, "MIX");
@@ -445,6 +483,7 @@ readout(5); gfx_setfont(4); setcy(1); txtC(MXX, 174, #ro);
 gfx_dest = -1;
 gfx_set(0.043, 0.051, 0.067, 1); gfx_rect(0, 0, gfx_w, gfx_h);
 gfx_a = 1; gfx_mode = 0; gfx_x = oxs; gfx_y = oys; gfx_blit(1, 1/SS, 0);
+);
 
 // ---------- mouse ----------
 lmb = mouse_cap & 1;
@@ -468,8 +507,8 @@ click ? (
       (mx >= bx(i) && mx <= bx(i) + 74 && my >= by(i) && my <= by(i) + 24) ? tflip(i);
       i += 1;
     );
-    (mx >= 930 && mx <= 984 && my >= 52 && my <= 78) ? ( slider15 = !slider15; slider_automate(slider15); update_params(); );
-    (mx >= 930 && mx <= 984 && my >= 194 && my <= 218) ? ( slider16 = !slider16; slider_automate(slider16); update_params(); );
+    (mx >= 930 && mx <= 984 && my >= 52 && my <= 78) ? ( slider15 = !slider15; slider_automate(slider15); dirty = 1; );
+    (mx >= 930 && mx <= 984 && my >= 194 && my <= 218) ? ( slider16 = !slider16; slider_automate(slider16); dirty = 1; );
   );
 );
 
