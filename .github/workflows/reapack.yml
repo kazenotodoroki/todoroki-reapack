@@ -20,4 +20,11 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
           reapack-index --rebuild --commit --name "Todoroki"
-          git push
+      - name: Build CATALOGUE.md from the new index
+        run: |
+          python3 build_catalogue.py . CATALOGUE.md
+          if ! git diff --quiet -- CATALOGUE.md; then
+            git add CATALOGUE.md
+            git commit -m "catalogue: update"
+          fi
+      - run: git push

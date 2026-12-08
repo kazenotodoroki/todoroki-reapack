@@ -4,7 +4,7 @@ Builds CATALOGUE.md: every package of the Todoroki ReaPack, with its README
 (or, when there is none, the @about text of its ReaPack header).
 
 Run by the "ReaPack index" GitHub Action after reapack-index, so the catalogue
-follows index.xml. Locally:  python .github/scripts/build_catalogue.py . CATALOGUE.md
+follows index.xml. Locally:  python build_catalogue.py . CATALOGUE.md
 
 New packages are picked up automatically from index.xml. To give one a nicer
 title, a family, or a README stored elsewhere, add it to OVERRIDES below.
@@ -158,7 +158,7 @@ w("# Todoroki ReaPack catalogue\n")
 w("Every package of the **todoroki-reapack** repository, with its documentation compiled in one place "
   "(the package README, or the `@about` text of its ReaPack header when it has no README).\n")
 w(f"ReaPack repository: `{REPO_URL}` (*Extensions → ReaPack → Import repositories*).\n")
-w("_This file is generated automatically by `.github/scripts/build_catalogue.py` on every push: "
+w("_This file is generated automatically by `build_catalogue.py` on every push: "
   "do not edit it by hand, edit the READMEs and script headers instead._"
   + (f" Latest package update: {latest}." if latest else "") + "\n")
 
