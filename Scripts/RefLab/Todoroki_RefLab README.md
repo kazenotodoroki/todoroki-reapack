@@ -20,6 +20,9 @@ Then:
 - Folder: `<REAPER>/Data/references` (**REFS FOLDER** button in the plugin).
 - WAV, FLAC, MP3, OGG, AIFF… The list updates by itself; **REFRESH** button to force it.
 - Without the Companion, the menu shows the files that were there when the plugin opened.
+- Up to about **48 minutes** of stereo audio in total for the 4 slots (at 44.1 kHz; a bit less at 48 kHz).
+  The footer shows the memory used and the time still free. A file that does not fit is marked
+  "TRUNCATED", and "MEMORY FULL" means you must clear a slot first.
 
 ## Per-project memory
 

@@ -1,9 +1,10 @@
 // @description RefLab - multi-track referencing (spectrum, LUFS, loudness match, loops, band solo)
 // @author Todoroki
-// @version 1.6
+// @version 1.7
 // @changelog
-//   - Listening always starts on the MIX when a project is opened (or when REAPER starts,
-//     or when switching project tabs), never on a reference
+//   - 4x more memory for the references: about 48 minutes of stereo audio in total at 44.1 kHz
+//     (was about 12 minutes), so 4 complete songs fit easily
+//   - Clearer messages: "MEMORY FULL" instead of a generic error, free time shown in the footer
 // @about
 //   # RefLab
 //
@@ -68,7 +69,7 @@ in_pin:Right
 out_pin:Left
 out_pin:Right
 
-options:maxmem=33554432 gmem=RefLab
+options:maxmem=128000000 gmem=RefLab
 
 @init
 ext_noinit = 1;
@@ -646,7 +647,8 @@ ld_slot < 0 ? (
         );
         !ok ? file_close(ld_h);
       );
-      !ok ? R_ERR[k] = 1;
+      // 2 = readable file but no memory left, 1 = unreadable file
+      !ok ? R_ERR[k] = (ld_h >= 0 && ld_nch > 0 && ld_sr > 0) ? 2 : 1;
     ) : (
       strcpy(20 + k, ""); R_LOOPON[k] = 0;
     );
@@ -1132,14 +1134,15 @@ loop(4,
   (ld_slot == g_k || R_PEND[g_k]) ? (
     cl(ACR, ACG, ACB); sprintf(#st, "LOADING %d%%", floor(R_PROG[g_k] * 100));
   ) : R_ERR[g_k] ? (
-    cl(1, 0.35, 0.3); strcpy(#st, "ERROR: unreadable or memory full");
+    cl(1, 0.35, 0.3);
+    R_ERR[g_k] == 2 ? strcpy(#st, "MEMORY FULL: clear a slot first") : strcpy(#st, "ERROR: unreadable file");
   ) : !g_has ? (
     c_dim(); strcpy(#st, "Click to load a file");
   ) : (
     c_dim();
     R_IEFF[g_k] > -70 ? sprintf(#st, "%.1f LUFS", R_IEFF[g_k]) : strcpy(#st, "-- LUFS");
     R_LOOPON[g_k] ? strcat(#st, "   |   LOOP");
-    R_TRUNC[g_k] ? strcat(#st, "   |   TRUNCATED");
+    R_TRUNC[g_k] ? strcat(#st, "   |   TRUNCATED (memory full)");
   );
   txt(#st, g_x + 30 * gsc, g_sy0 + 27 * gsc, g_cw - 60 * gsc, 16 * gsc, 4);
   g_mz = g_x + g_cw - 28 * gsc;
@@ -1581,15 +1584,17 @@ btn(g_x, g_fy, 92 * gsc, g_foot, "REFRESH", 0) ? ( gmem[1] = 2; g_note = time_pr
 g_x -= 96 * gsc;
 btn(g_x, g_fy, 94 * gsc, g_foot, "REFS FOLDER", 0) ? ( gmem[1] = 1; g_note = time_precise(); );
 gfx_setfont(2); c_dim();
-sprintf(#ft, "MEMORY %d%%   |   %.0f Hz", floor((aud_used + (ld_slot >= 0 ? ld_w : 0)) / AUDCAP * 100), srate);
-txt(#ft, gpad, g_fy, 200 * gsc, g_foot, 4);
+g_used = aud_used + (ld_slot >= 0 ? ld_alloc : 0);
+g_free = max(0, AUDCAP - g_used) / 44100;
+sprintf(#ft, "MEMORY %d%%  (%d:%02d free)   |   %.0f Hz", floor(g_used / AUDCAP * 100), floor(g_free / 60), floor(g_free) % 60, srate);
+txt(#ft, gpad, g_fy, 250 * gsc, g_foot, 4);
 (!comp_alive && time_precise() - g_note < 4) ? (
   cl(1, 0.35, 0.3);
-  txt("Companion not running: run the Todoroki_Companion action", gpad + 170 * gsc, g_fy, 380 * gsc, g_foot, 4);
+  txt("Companion not running: run the Todoroki_Companion action", gpad + 250 * gsc, g_fy, 380 * gsc, g_foot, 4);
 ) : (
   c_dim();
-  txt("A MIX/REF  1-4 ref  L loop  P play  V/R spectrum  F1-F5 bands  I band solo  M output  E scale",
-      gpad + 170 * gsc, g_fy, g_x - gpad - 180 * gsc, g_foot, 4);
+  txt("A mix/ref  1-4 ref  L loop  P play  V/R spectrum  F1-F5 bands  I solo  M out  E scale",
+      gpad + 250 * gsc, g_fy, g_x - gpad - 260 * gsc, g_foot, 4);
 );
 
 g_lmc = g_mc;
