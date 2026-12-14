@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="Todoroki" commit="c53c42a0a0e18ef9ca84ced1804842c03055227a">
+<index version="1" name="Todoroki" commit="fc7057b89e19c1c2bf324f188a3a9e22f7b471df">
   <category name="FX">
     <reapack name="RefLab.jsfx" type="effect" desc="RefLab - Multi-track referencing (spectrum, LUFS, loudness match, loops, band solo)">
       <metadata>
@@ -88,6 +88,61 @@
 - English UI
 - Time-based drum envelope (attack / hold / decay / curve), anti-click fades, voice limit]]></changelog>
         <source>https://github.com/kazenotodoroki/todoroki-reapack/raw/287125830a49dd130fcaf735d80b3637f1f88959/FX/RS%20Trig%20Sampler.jsfx</source>
+      </version>
+    </reapack>
+    <reapack name="Todoroki Harmony.jsfx" type="effect" desc="Harmony - chords by degree, voicing, MIDI channels per voice, Rain">
+      <metadata>
+        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
+{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+\widowctrl\hyphauto
+
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 Harmony\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 ChordMachineGun 2 as a JSFX on the track: the same chords, colors, voicing and voice leading engine, the same MIDI out (one channel per voice, doublings, drone), without the Ctrl / Alt / Space shortcuts: everything is on screen.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Grid of the degrees of the key (keys 1-7 or the numeric keypad play them)\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Rows: Borrow (parallel modes, scale of the chord), PLR (neo-Riemannian), Substitutions\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Colors 7 9 11 13 sus2 sus4 no3 on every chord\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Voicing: custom positions, inversions, auto inversion, voice count, voice leading\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Voices on MIDI channels (none, all, bass only, custom), doublings per voice, drone\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab MIDI keyboard: play a chord, Harmony recognises it and plays it again with the voicing, the channels and the doublings; or use it as the voice-leading reference\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Rain inside (its own MIDI channel), following the chords played\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab No synth: Harmony only sends MIDI, put an instrument after it\sa180\par}
+}
+]]></description>
+      </metadata>
+      <version name="0.9" author="Todoroki" time="2026-12-14T15:45:40Z">
+        <changelog><![CDATA[- First version: ChordMachineGun 2's grid, colors, borrowed / PLR / substitution rows,
+  voicing and voice leading engine, MIDI channels per voice, doublings, drone, CC sliders,
+  chords played on the MIDI keyboard recognised and voiced again, Rain inside]]></changelog>
+        <source>https://github.com/kazenotodoroki/todoroki-reapack/raw/fc7057b89e19c1c2bf324f188a3a9e22f7b471df/FX/Todoroki%20Harmony.jsfx</source>
+        <source file="Todoroki Harmony Rain.jsfx-inc">https://github.com/kazenotodoroki/todoroki-reapack/raw/fc7057b89e19c1c2bf324f188a3a9e22f7b471df/FX/Todoroki%20Harmony%20Rain.jsfx-inc</source>
+      </version>
+    </reapack>
+    <reapack name="Todoroki Rain.jsfx" type="effect" desc="Rain - drops, angled lines, a MIDI note on every impact">
+      <metadata>
+        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
+{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+\widowctrl\hyphauto
+
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 Rain\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Generative MIDI effect. Drops fall from an emitter at the top of the window, bounce on lines you draw (any angle) and play their note at every impact. Put a synth after it.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Emission: Uniform, Gauss, Center, or a point moved by an LFO synced to the project\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Generator on a rhythmic grid (density, intensity, humanize, lanes) and/or live MIDI in\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The drops carry the notes: pool Scale, Chord (follows a progression) or Sequence, picked by position, at random or as an arpeggio (up, down, up-down)\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Bounce, velocity loss per bounce, split on impact (number, angle, depth), walls\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Fall time in beats (follows the tempo), impacts on the grid or free\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Optional note at the birth of a drop and on the ground\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Live chords: the notes held on the MIDI input set the chord of the rain\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Opens the .rain files exported by the Chorder Android app and the ChordMachineGun progressions, with the action {\b Todoroki_Rain Import}\sa180\par}
+}
+]]></description>
+      </metadata>
+      <version name="1.1" author="Todoroki" time="2026-12-14T15:45:40Z">
+        <changelog><![CDATA[- Engine moved to Todoroki Rain.jsfx-inc (shared with Harmony), same behaviour
+- Live chords: follows the chord held on the MIDI input
+- First version: emitter (uniform, gauss, center, LFO), angled lines, splitting drops,
+  velocity loss, notes carried by the drops (scale, chord progression, sequence), grid timing, MIDI in]]></changelog>
+        <source>https://github.com/kazenotodoroki/todoroki-reapack/raw/fc7057b89e19c1c2bf324f188a3a9e22f7b471df/FX/Todoroki%20Rain.jsfx</source>
+        <source file="Todoroki Rain.jsfx-inc">https://github.com/kazenotodoroki/todoroki-reapack/raw/fc7057b89e19c1c2bf324f188a3a9e22f7b471df/FX/Todoroki%20Rain.jsfx-inc</source>
       </version>
     </reapack>
     <reapack name="Todoroki_DS-8 Distortion Compressor.jsfx" type="effect" desc="DS-8 Distortion Compressor (Distressor style)">
@@ -569,6 +624,31 @@ names the regions with a parsable scheme and writes a manifest for `namp import-
         <source file="Todoroki_Portable Clear user data (150).png">https://github.com/kazenotodoroki/todoroki-reapack/raw/a5c505f1f96a0c27658187b67181217f66e71de0/Scripts/Portable%20Backup/Todoroki_Portable%20Clear%20user%20data%20(150).png</source>
         <source file="Todoroki_Portable Clear user data (200).png">https://github.com/kazenotodoroki/todoroki-reapack/raw/a5c505f1f96a0c27658187b67181217f66e71de0/Scripts/Portable%20Backup/Todoroki_Portable%20Clear%20user%20data%20(200).png</source>
         <source file="Todoroki_Portable README.md">https://github.com/kazenotodoroki/todoroki-reapack/raw/a5c505f1f96a0c27658187b67181217f66e71de0/Scripts/Portable%20Backup/Todoroki_Portable%20README.md</source>
+      </version>
+    </reapack>
+  </category>
+  <category name="Scripts/Rain">
+    <reapack name="Todoroki_Rain Import.lua" type="script" desc="Rain Import - open a .rain (Chorder) or a ChordMachineGun progression in Rain">
+      <metadata>
+        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
+{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+\widowctrl\hyphauto
+
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 Rain Import\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Companion action of the {\b Rain} JSFX (FX/Todoroki Rain.jsfx). Opens a menu at the mouse:\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b Open a .rain file}: a Rain exported from the Chorder Android app (lines, settings, progression, sequence). Offers to set the project tempo to the Rain's tempo.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b ChordMachineGun 2 sketch A\u8230 ?G}: the chords of a sketch slot become Rain's progression, with the key of ChordMachineGun 2.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b ChordMachineGun 2 / 1: key only}.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Works on the first Rain or Harmony of the selected track; adds Rain when the track has neither. In Harmony, the import goes to the Rain tab (the key is Harmony's key).\par}
+}
+]]></description>
+      </metadata>
+      <version name="1.1" author="Todoroki" time="2026-12-14T15:45:40Z">
+        <changelog><![CDATA[- Also imports into Harmony (Rain tab), the track's first Rain or Harmony is used
+- First version: .rain files exported by Chorder (Android), ChordMachineGun 2 sketch slots,
+  key of ChordMachineGun 2 or 1, adds Rain to the selected track when it is missing]]></changelog>
+        <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/fc7057b89e19c1c2bf324f188a3a9e22f7b471df/Scripts/Rain/Todoroki_Rain%20Import.lua</source>
+        <source file="Todoroki_Rain README.md">https://github.com/kazenotodoroki/todoroki-reapack/raw/fc7057b89e19c1c2bf324f188a3a9e22f7b471df/Scripts/Rain/Todoroki_Rain%20README.md</source>
       </version>
     </reapack>
   </category>
