@@ -4,7 +4,7 @@ Every package of the **todoroki-reapack** repository, with its documentation com
 
 ReaPack repository: `https://github.com/kazenotodoroki/todoroki-reapack/raw/main/index.xml` (*Extensions → ReaPack → Import repositories*).
 
-_This file is generated automatically by `build_catalogue.py` on every push: do not edit it by hand, edit the READMEs and script headers instead._ Latest package update: 2026-12-08.
+_This file is generated automatically by `build_catalogue.py` on every push: do not edit it by hand, edit the READMEs and script headers instead._ Latest package update: 2026-12-14.
 
 ## Contents
 
@@ -14,6 +14,9 @@ _This file is generated automatically by `build_catalogue.py` on every push: do 
 | Mixing & referencing | [RefLab actions and Companion module](#pkg-todoroki-companion-module-reflab-lua) | Lua script | 1.6 | 206 | README |
 | Mixing & referencing | [Todoroki Companion](#pkg-todoroki-companion-lua) | Lua script | 1.3 | 18 | README |
 | Composition | [ChordMachineGun](#pkg-todoroki-chordmachinegun-lua) | Lua script | 1.1 | 69 | README |
+| Composition | [Harmony (JSFX)](#pkg-todoroki-harmony-jsfx) | JSFX | 0.9 | 2 | README |
+| Composition | [Rain (JSFX)](#pkg-todoroki-rain-jsfx) | JSFX | 1.1 | 2 | README |
+| Composition | [Rain Import](#pkg-todoroki-rain-import-lua) | Lua script | 1.1 | 2 | README |
 | Composition | [ChordMachineGun 2 (beta)](#pkg-beta-chordmachinegun-2) | Lua script | beta (unpublished) | – | README |
 | Drums | [RS Trig Sampler (JSFX)](#pkg-rs-trig-sampler-jsfx) | JSFX | 1.4 | 1 | README |
 | Drums | [RS Trig Kit Builder](#pkg-todoroki-rs-trig-kit-builder-lua) | Lua script | 1.5 | 5 | README |
@@ -497,6 +500,176 @@ From lowest to highest, e.g. `1 5 3 13 9`.
 #### Actions
 Every action starts with `Todoroki_ChordMachineGun …` in the action list:
 scale chords and notes (as in ChordGun), `toggle voice leading`, `toggle custom position`, `toggle MIDI channel per voice` (None ↔ All), `toggle drone`, `reset voice leading reference`, `toggle voice leading source (live - item)`, `set voice leading reference from selected notes`, `explode MIDI item to voice tracks`, `borrowed scale chord 1…7`, `PLR 1…7`, `PLR back`, and the `history` window script.
+
+<a id="pkg-todoroki-harmony-jsfx"></a>
+
+### Harmony (JSFX)
+
+**Main file**: `FX/Todoroki Harmony.jsfx`  
+**Version**: 0.9 (2026-12-14)  
+**README**: `Scripts/Harmony/Todoroki_Harmony README.md`
+
+ChordMachineGun 2 as a JSFX (`FX/Todoroki Harmony.jsfx`): it sits on the track, sends MIDI, and keeps
+the voicing engine, the MIDI channels and the doublings of ChordMachineGun 2 unchanged.
+No synth inside: put an instrument (or several, one per channel) after it.
+
+There are no Ctrl / Alt / Shift / Space combinations any more: every function is a button or a tab.
+
+#### Install
+
+ReaPack → *Todoroki Harmony*. Add **JS: Harmony** to a track, arm the track for MIDI input
+(and turn on monitoring) to play it from a keyboard.
+
+#### The PLAY page
+
+- **Header**: key, scale, octave (− / +), **STOP** (all notes off). **PLAY | RAIN** tabs.
+- **Chord**: name, notes and function of the last chord; **INVERSION** − / + for the selected degree.
+- **COLORS**: 7 9 11 13 sus2 sus4 no3, added to every chord (sus2 / sus4 / no3 are exclusive). `x` clears.
+- **Rows**: GRID (the degrees), BORROW, PLR, SUBST.
+  - *Borrow*: the chords of another scale over the selected degree — the scale of the chord,
+    another scale type on the same tonic, or the parallel scale (choose it in the panel).
+  - *PLR*: P L R N S H PR from the current triad. **GO DOWN** makes the highlighted chord the new
+    origin, **BACK** returns, the path is clickable.
+  - *Substitutions*: relative, parallel, V7/, subV7/, vii°/, chromatic mediant, bVII7/.
+  - Cells in the accent colour are outside the key.
+- **Grid**: one column per degree, every chord type of the degree; the dim cells are outside the scale.
+  A click selects the type of the degree and plays it.
+
+#### Keys (window focused)
+
+| Key | Action |
+|---|---|
+| 1 … 7 (top row or numeric keypad) | GRID tab: play the degree with its selected type. Other tabs: play the cell 1…7 of the row |
+| 0 | stop |
+| + / − | octave |
+| ← → | select the degree (no sound) |
+| ↑ ↓ | chord type of the degree (no sound) |
+| Enter | play the selected chord |
+| Tab | PLAY / RAIN |
+
+#### Panel (right, scrolls with the wheel)
+
+- **MIDI OUT**: default channel, velocity (also a slider, automatable).
+- **MIDI KEYBOARD**
+  - *Play chords*: a chord played on the keyboard is recognised (C E G, Eb G C, D F A C…), then played again
+    exactly as if its degree had been pressed: position, voice leading, bass, channels per voice,
+    doublings, drone. Chords outside the key are played as recognised. Your own notes are not passed
+    through (turn on **THRU** to hear them as well). **LATCH**: the chord keeps sounding after the keys are released.
+  - *Reference*: the chord held on the keyboard becomes the voice-leading reference; notes pass through.
+- **CONTROLLERS**: two CC faders (CC 1 and CC 11 by default, `CC` changes the number, `L` learns from a
+  controller). The faders are sliders of the JSFX: automate them with envelopes.
+- **DRONE**: ON, HOLD, channel; type the notes (`C2 G2`, `F#1`, `Bb-1` or MIDI numbers) then Enter, or `+`
+  (tonic, fifth, both, notes of the current chord, clear).
+- **VOICE LEADING**: ON, number of voices (auto…8), `R` resets the reference. The reference shown is the
+  last chord or the MIDI keyboard.
+- **BORROW ROW**: from the chord, scale type, parallel.
+- **POSITION**: custom positions (low → high: `1 5 3 7`, `3 5 7 9`, `R`, `+` = octave up), presets,
+  auto inversion.
+- **VOICES & MIDI CHANNELS** — the "split":
+  - BASS: lowest note or root in the bass (bass root adds the root under the voicing).
+  - SPLIT: none (every voice on MIDI OUT), all (voice 1 → first channel, voice 2 → next…), bass only
+    (bass → first channel, upper voices → the next one).
+  - One line per voice: click its channel to choose one (the split becomes *custom*), `+` adds doublings
+    (octave above / below, intervals, scale steps), click a doubling to remove it.
+
+#### Rain inside Harmony
+
+The RAIN tab is the Rain JSFX (same engine and settings). Its **MIDI** page has its own channel, so
+the drops can go to another instrument than the chords. With **Live chords** on, Rain plays the notes of
+the last chord of Harmony: grid, rows or chords played on the keyboard.
+
+The **Rain Import** action works on Harmony too (the first Rain or Harmony of the selected track).
+
+#### What is still in ChordMachineGun 2
+
+Progressions, modulation, sketch slots, history, next-chord hints and writing chords into MIDI items
+(drag and drop to tracks) come next, with a companion action for the item side.
+
+<a id="pkg-todoroki-rain-jsfx"></a>
+
+### Rain (JSFX)
+
+**Main file**: `FX/Todoroki Rain.jsfx`  
+**Version**: 1.1 (2026-12-14)  
+**README**: `Scripts/Rain/Todoroki_Rain README.md`
+
+Generative MIDI effect for REAPER. Drops fall from an emitter at the top, bounce on lines you draw at any angle, and play their note at every impact. Rain only sends MIDI: put a synth after it on the same track, or record the track's MIDI output.
+
+Two files:
+- **Rain** (`FX/Todoroki Rain.jsfx`): the effect, with its own window.
+- **Todoroki_Rain Import** (action): opens a `.rain` made in the Chorder Android app, or a ChordMachineGun progression, in the Rain of the selected track.
+
+#### Start
+1. Add **JS: Rain** to a track, then a synth after it.
+2. Press play (or leave **Run when stopped** on: the rain also falls when REAPER is stopped, at the project tempo).
+3. Drag the emitter at the top to move it (its small hollow square sets the width). Click the empty space to add a line. Drag a line to move it, drag its ends to turn and stretch it. Mouse wheel over a line turns it, Shift + wheel stretches it, right-click deletes it.
+
+#### Pages
+| Page | What it sets |
+|---|---|
+| **Emit** | Generator on/off, note at birth, emission (Uniform, Gauss, Center, LFO), centre, width / spread / depth, LFO period and shape, rate (1/1 … 1/16T), density (chance of a drop on each step), intensity, humanize, drift, lanes |
+| **Notes** | Pool (Scale, Chord, Sequence), pick (Position, Random, Up, Down, Up-Down), key, scale (the 21 ChordMachineGun scales), octave, range, note length, note on the ground, velocity range, follow the progression, live chords |
+| **Bounce** | Bounce (elasticity), velocity loss per bounce, split (1 = no split, up to 6 drops), split angle, split depth (how many impacts split), max bounces, walls |
+| **Time** | Fall time in beats, grid, free or on the grid timing, snap, run when stopped |
+| **MIDI** | MIDI in, thru, In low / In high, MIDI channel |
+| **Line** | The selected line: angle, length, duplicate, delete |
+
+#### Emission
+- **Uniform**: anywhere between centre − width and centre + width.
+- **Gauss**: most drops near the centre, fewer towards the sides (spread).
+- **Center**: every drop from the same point.
+- **LFO**: the emission point swings around the centre (depth) over the LFO period, in beats, synced to the project. Shapes: sine, triangle, saw, sample & hold.
+
+**Lanes** snap the birth points to N columns.
+
+#### Notes
+The notes come from the drops, not from the lines: a drop gets its note when it is born and plays it at every impact (lines and ground). Its splits keep it too. The colour of a drop is its note; a line lights up in the colour of the note that hits it.
+- **Pool**: **Scale** = the degrees of the key from the octave; **Chord** = the tones of the current chord of the progression (or of the tonic chord), and a falling drop follows the chord changes; **Sequence** = the notes of the sequence (set by a `.rain` file).
+- **Pick**: **Position** = where the drop is born (low on the left, high on the right: with LFO emission the rain becomes a melody); **Random**; **Up / Down / Up-Down** = the next note of the pool for each new drop, like an arpeggio.
+- **Range**: how many notes of the pool are used.
+- **Note on ground** and **Note at birth** play the drop's note too.
+- **Live chords**: the notes held on the track's MIDI input become the chord of the rain (the lowest is the root); the chord stays when you release. Held notes win over the progression. Turn **MIDI in** off if the played notes should only steer the harmony and not create drops.
+
+#### Staying in time
+- **Fall** is measured in beats: a drop always takes the same number of beats to fall the whole height, whatever the tempo.
+- The generator creates drops on its **rate** grid, synced to the project.
+- **On the grid** delays every impact to the next step of the **grid** division, so the rain stays in time whatever the speed of the drops. **Free** plays the impacts exactly when they happen.
+- Loops and seeks stop the waiting notes, nothing hangs.
+
+#### MIDI in
+With **MIDI in** on, each note received creates a drop that keeps this note. With Uniform emission its pitch places it between **In low** and **In high** inside the emission width; with the other emissions it falls from the emitter. Its velocity becomes the drop's intensity. **Thru** lets the played notes pass; other MIDI messages always pass.
+
+#### Import
+Run **Todoroki_Rain Import** with the track selected (Rain is added to it when missing):
+- **Open a .rain file**: a Rain exported from Chorder (*Rain → Export*): lines, every setting, progression, sequence, name. Offers to set the project tempo to the Rain's tempo.
+- **ChordMachineGun 2 sketch A…G**: the chords of a sketch slot become Rain's progression (with the key of ChordMachineGun 2); switches the notes to Chord mode when they were on Scale. **Beats per chord** sets the length of each chord.
+- **Key of ChordMachineGun 2 / 1**: only the key and scale.
+
+Everything (lines, progression, settings) is saved in the project. All settings are also automatable REAPER parameters.
+
+#### .rain file
+Plain text, one setting per line (`density 60`), plus `line x y length angle 0 0 0`, `chord root beats intervals name` and `seq notes…`. The same keys as the parameters of the effect.
+
+<a id="pkg-todoroki-rain-import-lua"></a>
+
+### Rain Import
+
+**Main file**: `Scripts/Rain/Todoroki_Rain Import.lua`  
+**Version**: 1.1 (2026-12-14)
+
+Full documentation: see [Rain (JSFX)](#pkg-todoroki-rain-jsfx).
+
+Companion action of the **Rain** JSFX (FX/Todoroki Rain.jsfx).
+Opens a menu at the mouse:
+
+- **Open a .rain file**: a Rain exported from the Chorder Android app (lines, settings,
+  progression, sequence). Offers to set the project tempo to the Rain's tempo.
+- **ChordMachineGun 2 sketch A…G**: the chords of a sketch slot become Rain's progression,
+  with the key of ChordMachineGun 2.
+- **ChordMachineGun 2 / 1: key only**.
+
+Works on the first Rain or Harmony of the selected track; adds Rain when the track has neither.
+In Harmony, the import goes to the Rain tab (the key is Harmony's key).
 
 <a id="pkg-beta-chordmachinegun-2"></a>
 
