@@ -1,0 +1,1913 @@
+// @description Harmony - ChordMachineGun as a plugin: chords by degree, voicing, voice leading, MIDI channels per voice, Rain
+// @author Todoroki
+// @version 0.9
+// @changelog
+//   - First version: ChordMachineGun 2's grid, colors, borrowed / PLR / substitution rows,
+//     voicing and voice leading engine, MIDI channels per voice, doublings, drone, CC sliders,
+//     chords played on the MIDI keyboard recognised and voiced again, Rain inside
+// @provides
+//   .
+//   Todoroki Harmony Rain.jsfx-inc
+// @about
+//   # Harmony
+//
+//   ChordMachineGun 2 as a JSFX on the track: the same chords, colors, voicing and voice
+//   leading engine, the same MIDI out (one channel per voice, doublings, drone), without
+//   the Ctrl / Alt / Space shortcuts: everything is on screen.
+//
+//   - Grid of the degrees of the key (keys 1-7 or the numeric keypad play them)
+//   - Rows: Borrow (parallel modes, scale of the chord), PLR (neo-Riemannian), Substitutions
+//   - Colors 7 9 11 13 sus2 sus4 no3 on every chord
+//   - Voicing: custom positions, inversions, auto inversion, voice count, voice leading
+//   - Voices on MIDI channels (none, all, bass only, custom), doublings per voice, drone
+//   - MIDI keyboard: play a chord, Harmony recognises it and plays it again with the voicing,
+//     the channels and the doublings; or use it as the voice-leading reference
+//   - Rain inside (its own MIDI channel), following the chords played
+//   - No synth: Harmony only sends MIDI, put an instrument after it
+desc:Harmony - chords by degree, voicing, MIDI channels per voice, Rain
+tags:MIDI chords harmony voicing voice-leading generator
+in_pin:none
+out_pin:none
+options:gmem=TodorokiRain gfx_hz=60
+slider1:2<0.25,8,0.25>-Fall (beats)
+slider2:1<0,1,1{Off,On}>-Generator
+slider3:3<0,8,1{1/1,1/2,1/4,1/8,1/16,1/32,1/4T,1/8T,1/16T}>-Rate
+slider4:60<0,100,1>-Density (%)
+slider5:80<0,100,1>-Intensity (%)
+slider6:15<0,100,1>-Humanize (%)
+slider7:0<0,3,1{Uniform,Gauss,Center,LFO}>-Emission
+slider8:0.5<0,1,0.01>-Center
+slider9:0.4<0,0.5,0.01>-Width
+slider10:8<0.25,64,0.25>-LFO period (beats)
+slider11:0<0,3,1{Sine,Triangle,Saw,S&H}>-LFO shape
+slider12:0<0,16,1>-Lanes
+slider13:0<0,100,1>-Drift (%)
+slider14:25<0,90,1>-Velocity loss (%)
+slider15:55<0,100,1>-Bounce (%)
+slider16:1<1,6,1>-Split
+slider17:60<0,180,1>-Split angle (deg)
+slider18:1<0,4,1>-Split depth
+slider19:8<1,32,1>-Max bounces
+slider20:1<0,1,1{Off,On}>-Walls
+slider21:1<0,2,1{Scale,Chord,Sequence}>-Notes
+slider22:0<0,4,1{Position,Random,Up,Down,Up-Down}>-Pick
+slider23:0<0,11,1{C,C#,D,D#,E,F,F#,G,G#,A,A#,B}>-Key
+slider24:0<0,20,1{Major,Natural Minor,Harmonic Minor,Melodic Minor,Pentatonic,Ionian,Aeolian,Dorian,Mixolydian,Phrygian,Lydian,Locrian,Lydian Dominant,Mixolydian b6,Phrygian Dominant,Harmonic Major,Double Harmonic,Hungarian Minor,Dorian #4,Lydian Augmented,Whole Tone}>-Scale
+slider25:4<1,7,1>-Octave
+slider26:8<1,24,1>-Range
+slider27:1<0,1,1{Free,Grid}>-Timing
+slider28:4<0,8,1{1/1,1/2,1/4,1/8,1/16,1/32,1/4T,1/8T,1/16T}>-Grid
+slider29:0.25<0.0625,4,0.0625>-Note length (beats)
+slider30:30<1,127,1>-Vel min
+slider31:120<1,127,1>-Vel max
+slider32:0<0,1,1{Off,On}>-Note at birth
+slider33:1<0,1,1{Off,On}>-Note on ground
+slider34:1<1,16,1>-MIDI channel
+slider35:1<0,1,1{Off,On}>-MIDI in
+slider36:36<0,127,1>-In low
+slider37:96<0,127,1>-In high
+slider38:0<0,1,1{Off,On}>-MIDI thru
+slider39:1<0,1,1{Off,On}>-Snap
+slider40:1<0,1,1{Off,On}>-Progression
+slider41:1<0,1,1{Off,On}>-Run when stopped
+slider42:1<0,1,1{Off,On}>-Live chords (held MIDI notes)
+slider43:0<0,1000000,1>-Import (set by the Rain import action)
+slider44:100<1,127,1>-Velocity
+slider45:0<0,127,1>-CC 1
+slider46:0<0,127,1>-CC 2
+
+import Todoroki Harmony Rain.jsfx-inc
+
+@init
+rain_hosted = 1;
+// ================================================================= Harmony engine
+// Port of the ChordMachineGun 2 engine (chords, scales, colors, voicing, voice leading,
+// MIDI channels per voice, doublings, drone). Notes are 0-based (C = 0); the scale tonic
+// and type are Rain's P_TONIC / P_SCALE, so Rain and Harmony always share the key.
+
+// ---------------------------------------------------------------- memory map (Rain uses < 14000)
+CT_IV = 20000;  CT_N = 20220;                   // 13 chord types: intervals (16 each), count
+MAIN_PAT = 20240;                               // main scale: 12 flags by pitch class
+SNOTE = 20260;                                  // main scale notes (tonic register, 0-based)
+SC_LIST = 20280; SC_INN = 20460;                // per degree: 13 chord types (in-scale first), in-scale count
+SEL_T = 20480; INV = 20500; BOR_T = 20520;      // per degree: selected position, inversion, borrowed position
+HCOL = 20540;                                    // 7 colors on/off
+CTX_PAT = 20560; CTX_NOTE = 20580;              // active context (main / borrowed / PLR / substitutions)
+CTX_LIST = 20600; CTX_INN = 20780;
+NATL = 20800;                                   // natural pcs of the letters C D E F G A B
+CHIV = 20820;                                   // current chord intervals (with colors), up to 24
+HAS = 20850;                                    // colors work array, 24
+PCS = 20880; FUNC = 20900; FPC = 20920; FIV = 20940;  // chord info
+VC = 21000; REF = 21020; REFT = 21040; PREV = 21060; VTAGREF = 21080;
+MEMREF = 21100; MEMT = 21120;                   // reference kept from the last chord played
+CAND = 21200; CANDN = 21800;                    // 9 voices x 64 candidates
+VCUR = 21820; CIDX = 21840; CCOST = 21860; COUNTS = 21880; VBEST = 21900;
+ALLOWED = 21920;                                // 9 voices x 12
+REQ = 22040; KEEPPC = 22060;
+SH_PC = 22100; SH_J = 22120; ROT_PC = 22140; ROT_J = 22160;
+VOICES = 22200; VTAGS = 22220;
+OUT = 22300;                                    // notes to play: pitch chan voice, up to 128
+PLAYN = 22700;                                // sounding notes: pitch chan
+DR = 23000; DRS = 23020;                        // drone pitches, drone sounding (pitch chan)
+DB = 23100; DBN = 23240;                        // doublings: 16 voices x 8 tokens, count
+VCH = 23260;                                    // custom channel per voice (-1 = default)
+HELDH = 23300;                                  // keys held on the MIDI input (velocity)
+KBLAST = 23440; KBHELD = 23460;                 // last keyboard chord, keys held now (sorted)
+TPLT = 23500;                                    // chord templates: n + 7 intervals
+WORK = 24100; WORK2 = 24140;                    // small scratch arrays
+RQ = 24200; RQN = 64;                           // requests from the interface: 4 values each
+HSET = 24500;                                     // settings
+PLRP = 24700;                                   // PLR path: pc q
+BCTX_NOTE = 24800; BCTX_LIST = 24820; BCTX_INN = 25000; // borrowed context cache
+SUBQ = 25020;                                   // substitution definitions: pc type
+PLRQ = 25040;                                   // PLR row: pc q
+
+MAXSTEPS = 120000;                              // voicing search budget per window
+
+// ---------------------------------------------------------------- settings (HSET)
+S_OCT = 0; S_VL = 1; S_VOICES = 2; S_CHMODE = 3; S_FIRSTCH = 4; S_BASS = 5; S_POSON = 6;
+S_AUTOINV = 7; S_BORROW = 8; S_PARST = 9; S_DRONE = 10; S_DRCH = 11; S_DRHOLD = 12;
+S_OUTCH = 13; S_LIVE = 14; S_LATCH = 15; S_INTHRU = 16; S_CC1 = 17; S_CC2 = 18; S_ROW = 19;
+S_SELDEG = 20; S_HINTS = 21; S_LEN = 22; S_SELMODE = 23; S_PLRF = 24;
+NSET = 30;
+
+function hs_defaults() (
+  memset(HSET, 0, NSET);
+  HSET[S_OCT] = 3; HSET[S_DRCH] = -1; HSET[S_DRHOLD] = 1; HSET[S_OUTCH] = 1; HSET[S_LIVE] = 1;
+  HSET[S_CC1] = 1; HSET[S_CC2] = 11; HSET[S_PARST] = -1; HSET[S_HINTS] = 1; HSET[S_LEN] = 1;
+);
+hs_defaults();
+memset(SEL_T, 0, 12); memset(INV, 0, 12); memset(BOR_T, 0, 12); memset(HCOL, 0, 7);
+memset(VCH, -1, 16); memset(DBN, 0, 16);
+dr_n = 0; plr_n = 0;
+strcpy(#pos, "1 3 5 7");
+
+// ---------------------------------------------------------------- chord types (same order as ChordMachineGun)
+function ct_def(t pat disp code) local(k n) (
+  n = 0; k = 0;
+  loop(strlen(pat), str_getchar(pat, k) == '1' ? ( CT_IV[t * 16 + n] = k; n += 1; ); k += 1; );
+  CT_N[t] = n; strcpy(500 + t, disp); strcpy(520 + t, code);
+);
+ct_def(0, "10001001", "", "major");       ct_def(1, "10010001", "m", "minor");
+ct_def(2, "10000001", "5", "power");      ct_def(3, "10100001", "sus2", "sus2");
+ct_def(4, "10000101", "sus4", "sus4");    ct_def(5, "1001001", "dim", "dim");
+ct_def(6, "100010001", "aug", "aug");     ct_def(7, "1000100101", "6", "maj6");
+ct_def(8, "1001000101", "m6", "min6");    ct_def(9, "10001001001", "7", "7");
+ct_def(10, "100010010001", "maj7", "maj7"); ct_def(11, "10010001001", "m7", "min7");
+ct_def(12, "10000010", "5-", "flat5");
+NTYPES = 13;
+T_MAJOR = 0; T_MINOR = 1; T_DIM = 5; T_AUG = 6; T_DOM7 = 9; T_SUS4 = 4;
+
+strcpy(600, "C"); strcpy(601, "Db"); strcpy(602, "D"); strcpy(603, "Eb"); strcpy(604, "E"); strcpy(605, "F");
+strcpy(606, "Gb"); strcpy(607, "G"); strcpy(608, "Ab"); strcpy(609, "A"); strcpy(610, "Bb"); strcpy(611, "B");
+NATL[0] = 0; NATL[1] = 2; NATL[2] = 4; NATL[3] = 5; NATL[4] = 7; NATL[5] = 9; NATL[6] = 11;
+strcpy(#letters, "CDEFGAB");
+
+// ---------------------------------------------------------------- chord templates (recognition)
+tpl_n = 0;
+function tpl_add(name ivs) local(k n c v) (
+  n = 0; k = 0; v = 0;
+  // ivs: "0 4 7" (numbers separated by spaces)
+  loop(strlen(ivs) + 1,
+    c = k < strlen(ivs) ? str_getchar(ivs, k) : 32;
+    (c >= '0' && c <= '9') ? v = v * 10 + (c - '0') : ( c == 32 ? ( TPLT[tpl_n * 8 + 1 + n] = v; n += 1; v = 0; ); );
+    k += 1;
+  );
+  TPLT[tpl_n * 8] = n; strcpy(700 + tpl_n, name); tpl_n += 1;
+);
+tpl_add("", "0 4 7"); tpl_add("m", "0 3 7"); tpl_add("7", "0 4 7 10"); tpl_add("maj7", "0 4 7 11");
+tpl_add("m7", "0 3 7 10"); tpl_add("m7b5", "0 3 6 10"); tpl_add("dim7", "0 3 6 9"); tpl_add("dim", "0 3 6");
+tpl_add("aug", "0 4 8"); tpl_add("sus4", "0 5 7"); tpl_add("sus2", "0 2 7"); tpl_add("7sus4", "0 5 7 10");
+tpl_add("6", "0 4 7 9"); tpl_add("m6", "0 3 7 9"); tpl_add("add9", "0 2 4 7"); tpl_add("m(add9)", "0 2 3 7");
+tpl_add("9", "0 2 4 7 10"); tpl_add("maj9", "0 2 4 7 11"); tpl_add("m9", "0 2 3 7 10"); tpl_add("m(maj7)", "0 3 7 11");
+tpl_add("7#5", "0 4 8 10"); tpl_add("7b9", "0 1 4 7 10"); tpl_add("6/9", "0 2 4 7 9"); tpl_add("13", "0 2 4 7 9 10");
+tpl_add("maj7#11", "0 4 6 7 11"); tpl_add("m11", "0 2 3 5 7 10"); tpl_add("7", "0 4 10"); tpl_add("maj7", "0 4 11");
+tpl_add("m7", "0 3 10"); tpl_add("9", "0 2 4 10"); tpl_add("maj9", "0 2 4 11"); tpl_add("m9", "0 2 3 10");
+tpl_add("13", "0 4 9 10"); tpl_add("7b9", "0 1 4 10"); tpl_add("5", "0 7");
+tpl_add("m(add11)", "0 3 5 7"); tpl_add("add11", "0 4 5 7"); tpl_add("add#11", "0 4 6 7"); tpl_add("m(b6)", "0 3 7 8");
+tpl_add("(b6)", "0 4 7 8"); tpl_add("7sus2", "0 2 7 10"); tpl_add("maj7sus2", "0 2 7 11"); tpl_add("maj7sus4", "0 5 7 11");
+tpl_add("9sus4", "0 2 5 7 10"); tpl_add("m7(11)", "0 3 5 7 10"); tpl_add("7(13)", "0 4 7 9 10"); tpl_add("maj7(13)", "0 4 7 9 11");
+tpl_add("maj9#11", "0 2 4 6 7 11"); tpl_add("m6/9", "0 2 3 7 9"); tpl_add("9#11", "0 2 4 6 7 10"); tpl_add("m7(b6)", "0 3 7 8 10");
+tpl_add("susb2", "0 1 7"); tpl_add("5-", "0 6"); tpl_add("sus2sus4", "0 2 5 7"); tpl_add("m7b5(9)", "0 2 3 6 10");
+tpl_add("maj7#5", "0 4 8 11"); tpl_add("m13", "0 2 3 7 9 10"); tpl_add("maj13", "0 2 4 7 9 11");
+
+// ---------------------------------------------------------------- small helpers
+function set_hs(i v) ( HSET[i] = v; settings_changed = 1; );
+function vl_on() ( HSET[S_VL] >= 0.5; );
+function sort_arr(a n) local(i j t) (
+  i = 1;
+  loop(max(0, n - 1),
+    t = a[i]; j = i - 1;
+    while (j >= 0 && a[j] > t) ( a[j + 1] = a[j]; j -= 1; );
+    a[j + 1] = t; i += 1;
+  );
+);
+function lowest_at_or_above(pc fl) ( fl + imod(pc - fl, 12); );
+
+// ---------------------------------------------------------------- scale
+function pat_of(dst tonic st) local(k) (
+  memset(dst, 0, 12);
+  k = 0; loop(12, SCL[st * 12 + k] ? dst[imod(tonic + k, 12)] = 1; k += 1; );
+);
+
+function ct_in_pat(root0 t pat) local(k ok) (
+  ok = 1; k = 0;
+  loop(CT_N[t], !pat[imod(root0 + CT_IV[t * 16 + k], 12)] ? ok = 0; k += 1; );
+  ok;
+);
+
+// chord lists of a set of degree roots: in-scale types first (in type order), then the others
+function build_lists(notes n pat lists inn) local(d t k c) (
+  d = 0;
+  loop(n,
+    k = 0; c = 0;
+    t = 0; loop(NTYPES, ct_in_pat(notes[d], t, pat) ? ( lists[d * 13 + k] = t; k += 1; c += 1; ); t += 1; );
+    t = 0; loop(NTYPES, !ct_in_pat(notes[d], t, pat) ? ( lists[d * 13 + k] = t; k += 1; ); t += 1; );
+    inn[d] = c;
+    d += 1;
+  );
+);
+
+// names of n notes into strings dst..dst+n-1: one letter per degree for 7-note scales
+function spell(notes n dst usemain) local(li dz tpc k L acc cost ok best bestcost bestli c used pc) (
+  bestli = -1; bestcost = 1000;
+  n == 7 ? (
+    tpc = imod(notes[0], 12);
+    li = 0;
+    loop(7,
+      dz = imod(tpc - NATL[li] + 6, 12) - 6;
+      abs(dz) <= 1 ? (
+        cost = 0; ok = 1; k = 0;
+        loop(7,
+          L = (li + k) % 7;
+          acc = imod(imod(notes[k], 12) - NATL[L] + 6, 12) - 6;
+          abs(acc) > 1 ? ok = 0 : (
+            cost += abs(acc);
+            // on a tie, stay consistent with the main scale's spelling
+            usemain ? (
+              pc = imod(notes[k], 12);
+              NAMEOK[pc] ? (
+                sprintf(#spc, "%c%s", str_getchar(#letters, L), acc == 1 ? "#" : acc == -1 ? "b" : "");
+                strcmp(#spc, 580 + pc) ? cost += 0.01;
+              );
+            );
+          );
+          k += 1;
+        );
+        (ok && cost < bestcost) ? ( bestcost = cost; bestli = li; );
+      );
+      li += 1;
+    );
+  );
+  bestli >= 0 ? (
+    k = 0;
+    loop(7,
+      L = (bestli + k) % 7;
+      acc = imod(imod(notes[k], 12) - NATL[L] + 6, 12) - 6;
+      sprintf(dst + k, "%c%s", str_getchar(#letters, L), acc == 1 ? "#" : acc == -1 ? "b" : "");
+      k += 1;
+    );
+  ) : (
+    // sharps, or flats when two notes would share a letter
+    used = 0; ok = 1; k = 0;
+    loop(n, c = str_getchar(40 + imod(notes[k], 12), 0) - 'A'; (used & (2 ^ c)) ? ok = 0; used |= 2 ^ c; k += 1; );
+    k = 0; loop(n, strcpy(dst + k, (ok ? 40 : 600) + imod(notes[k], 12)); k += 1; );
+  );
+);
+
+// main scale: notes, chord lists, names (560+deg), names by pitch class (580+pc), headers (620+deg)
+function update_scale() local(t st k d c sym) (
+  t = Pi(P_TONIC); st = max(0, min(20, Pi(P_SCALE)));
+  pat_of(MAIN_PAT, t, st);
+  n_deg = 0; k = 0;
+  loop(12, MAIN_PAT[imod(t + k, 12)] ? ( SNOTE[n_deg] = t + k; n_deg += 1; ); k += 1; );
+  build_lists(SNOTE, n_deg, MAIN_PAT, SC_LIST, SC_INN);
+  spell(SNOTE, n_deg, 560, 0);
+  memset(WORK, 0, 12); main_flats = 0;
+  d = 0;
+  loop(n_deg,
+    strcpy(580 + imod(SNOTE[d], 12), 560 + d); WORK[imod(SNOTE[d], 12)] = 1;
+    k = 0; loop(strlen(560 + d), str_getchar(560 + d, k) == 'b' ? main_flats = 1; k += 1; );
+    d += 1;
+  );
+  k = 0; loop(12, NAMEOK[k] = WORK[k]; k += 1; );
+  // roman headers from the first chord of each degree
+  d = 0;
+  loop(n_deg,
+    c = SC_LIST[d * 13];
+    strcpy(#rom, d == 0 ? "I" : d == 1 ? "II" : d == 2 ? "III" : d == 3 ? "IV" : d == 4 ? "VC" : d == 5 ? "VI" : "VII");
+    // ChordMachineGun: upper case when the code contains "major" or is "7"
+    sym = (c == 0 || c == 9);
+    !sym ? ( k = 0; loop(strlen(#rom), str_setchar(#rom, k, str_getchar(#rom, k) + 32); k += 1; ); );
+    c == 6 ? strcat(#rom, "+");
+    c == 5 ? strcat(#rom, "o");
+    (c == 7 || c == 8) ? strcat(#rom, "6");
+    (c == 9 || c == 10 || c == 11) ? strcat(#rom, "7");
+    strcpy(620 + d, #rom);
+    d += 1;
+  );
+  pentatonic = (st == 4);
+  deg_count = pentatonic ? min(5, n_deg) : n_deg;
+  scale_sig = t * 100 + st;
+);
+NAMEOK = 25100;
+
+// name of a pitch class in the main scale (sharps / flats otherwise)
+function pc_name(pc) ( pc = imod(pc, 12); NAMEOK[pc] ? 580 + pc : (main_flats ? 600 + pc : 40 + pc); );
+
+// active context: 0 main, otherwise borrowed / PLR / substitutions (names 640+k, names by pc 660+pc)
+CTXOK = 25120;
+function ctx_main() local(k) (
+  ctx_kind = 0; ctx_n = n_deg; ctx_tonic = Pi(P_TONIC);
+  memcpy(CTX_PAT, MAIN_PAT, 12); memcpy(CTX_NOTE, SNOTE, 12);
+  memcpy(CTX_LIST, SC_LIST, 13 * 12); memcpy(CTX_INN, SC_INN, 12);
+  memset(CTXOK, 0, 12);
+);
+function name_ctx(pc) ( pc = imod(pc, 12); (ctx_kind && CTXOK[pc]) ? 660 + pc : pc_name(pc); );
+
+// ---------------------------------------------------------------- colors
+function scale_step_above(rootpc nst) local(n pc k) (
+  !CTX_PAT[imod(rootpc, 12)] ? -1 : (
+    n = 0; pc = 0;
+    loop(12, CTX_PAT[imod(rootpc + pc, 12)] ? ( WORK2[n] = pc; n += 1; ); pc += 1; );
+    n != 7 ? -1 : WORK2[nst];
+  );
+);
+
+// quality name (template index) for a pitch-class set with a known root, -1 if none
+function quality_for_root(rootpc set n) local(k j ok r cnt res) (
+  // set: 12 flags; n: unused (counted here)
+  cnt = 0; k = 0; loop(12, set[k] ? cnt += 1; k += 1; );
+  res = -1; k = 0;
+  while (res < 0 && k < tpl_n) (
+    TPLT[k * 8] == cnt ? (
+      ok = 1; j = 0;
+      loop(cnt, !set[imod(rootpc + TPLT[k * 8 + 1 + j], 12)] ? ok = 0; j += 1; );
+      ok ? res = k;
+    );
+    k += 1;
+  );
+  res;
+);
+
+// chord type t on root0 with the active colors -> CHIV / chn, display string #cdisp
+function apply_colors(root0 t) local(rpc k third major minorish iv nl q set any) (
+  any = 0; k = 0; loop(7, HCOL[k] ? any = 1; k += 1; );
+  chn = CT_N[t]; k = 0; loop(chn, CHIV[k] = CT_IV[t * 16 + k]; k += 1; );
+  strcpy(#cdisp, 500 + t);
+  any ? (
+    rpc = imod(root0, 12);
+    memset(HAS, 0, 24); k = 0; loop(chn, HAS[CHIV[k]] = 1; k += 1; );
+    strcpy(#labs, ""); nl = 0; strcpy(#lab1, "");
+    third = HAS[4] ? 4 : HAS[3] ? 3 : -1;
+    (HCOL[6] && third >= 0) ? (
+      HAS[third] = 0; third = -1; strcpy(#lab1, "no3"); nl = 1;
+    ) : (HCOL[4] && third >= 0) ? (
+      HAS[third] = 0; third = -1;
+      iv = scale_step_above(rpc, 1); iv < 0 ? iv = 2;
+      (iv != 1 && iv != 2) ? iv = 2;
+      HAS[iv] = 1; strcpy(#lab1, iv == 1 ? "susb2" : "sus2"); nl = 1;
+    ) : (HCOL[5] && third >= 0) ? (
+      HAS[third] = 0; third = -1; HAS[5] = 1; strcpy(#lab1, "sus4"); nl = 1;
+    );
+    major = third == 4; minorish = third == 3;
+    (HCOL[0] && !(HAS[10] || HAS[11])) ? (
+      iv = scale_step_above(rpc, 6);
+      (iv != 9 && iv != 10 && iv != 11) ? iv = major ? 11 : 10;
+      !HAS[iv] ? ( HAS[iv] = 1; nl == 0 ? strcpy(#lab1, iv == 11 ? "maj7" : iv == 9 ? "dim7" : "7") : ( strcat(#labs, nl > 1 ? "," : ""); strcat(#labs, iv == 11 ? "maj7" : iv == 9 ? "dim7" : "7"); ); nl += 1; );
+    );
+    HCOL[1] ? (
+      iv = scale_step_above(rpc, 1); iv != 2 ? iv = 2;
+      !HAS[iv] ? ( HAS[12 + iv] = 1; nl == 0 ? strcpy(#lab1, "9") : ( strcat(#labs, nl > 1 ? "," : ""); strcat(#labs, "9"); ); nl += 1; );
+    );
+    HCOL[2] ? (
+      iv = scale_step_above(rpc, 3); iv < 0 ? iv = 5;
+      (iv != 5 && iv != 6) ? iv = 5;
+      (iv == 5 && major) ? iv = 6;
+      !HAS[iv] ? ( HAS[12 + iv] = 1; nl == 0 ? strcpy(#lab1, iv == 6 ? "#11" : "11") : ( strcat(#labs, nl > 1 ? "," : ""); strcat(#labs, iv == 6 ? "#11" : "11"); ); nl += 1; );
+    );
+    (HCOL[3] && !HAS[9]) ? (
+      iv = scale_step_above(rpc, 5); iv < 0 ? iv = minorish ? 8 : 9;
+      (iv != 8 && iv != 9) ? iv = 9;
+      !HAS[iv] ? ( HAS[12 + iv] = 1; nl == 0 ? strcpy(#lab1, iv == 8 ? "b13" : "13") : ( strcat(#labs, nl > 1 ? "," : ""); strcat(#labs, iv == 8 ? "b13" : "13"); ); nl += 1; );
+    );
+    nl > 0 ? (
+      chn = 0; k = 0; memset(WORK, 0, 12);
+      loop(24, HAS[k] ? ( CHIV[chn] = k; chn += 1; WORK[imod(rpc + k, 12)] = 1; ); k += 1; );
+      q = quality_for_root(rpc, WORK, 0);
+      q >= 0 ? strcpy(#cdisp, 700 + q) : (
+        // "(labels)": labels after the first one are in #labs
+        strcpy(#base, 500 + t); strcpy(#rest, #lab1); nl > 1 ? ( strcat(#rest, ","); strcat(#rest, #labs); );
+        (third < 0 && (!strncmp(#lab1, "sus", 3) || !strcmp(#lab1, "no3"))) ? (
+          (!strcmp(500 + t, "m") || !strcmp(500 + t, "")) ? strcpy(#base, "");
+          (strcmp(#lab1, "no3") && !strlen(#base)) ? ( strcpy(#base, #lab1); strcpy(#rest, #labs); );
+        );
+        strcpy(#cdisp, #base);
+        strlen(#rest) ? ( strcat(#cdisp, "("); strcat(#cdisp, #rest); strcat(#cdisp, ")"); );
+      );
+    );
+  );
+);
+
+// ---------------------------------------------------------------- chord info
+// function codes: 1 3 5 6 7 9 11 13
+function interval_function(iv) local(m) (
+  iv >= 12 && ((m = iv % 12) >= 1 && m <= 3) ? 9 :
+  iv >= 12 && (m == 5 || m == 6) ? 11 :
+  iv >= 12 && (m == 8 || m == 9) ? 13 :
+  ( iv = iv % 12;
+    iv == 0 ? 1 : (iv >= 2 && iv <= 5) ? 3 : (iv >= 6 && iv <= 8) ? 5 : iv == 9 ? 6 : 7; );
+);
+
+function chord_info(root0) local(k pc f) (
+  info_root = imod(root0, 12);
+  memset(FUNC, 0, 12); memset(FPC, -1, 14); memset(FIV, -1, 14); npcs = 0;
+  k = 0;
+  loop(chn,
+    pc = imod(info_root + CHIV[k], 12);
+    f = interval_function(CHIV[k]);
+    FIV[f] < 0 ? FIV[f] = CHIV[k];
+    FUNC[pc] == 0 ? ( PCS[npcs] = pc; npcs += 1; FUNC[pc] = f; FPC[f] = pc; );
+    k += 1;
+  );
+);
+
+function leading_tone_pc() local(lt) ( lt = imod(ctx_tonic + 11, 12); CTX_PAT[lt] ? lt : -1; );
+
+// ---------------------------------------------------------------- positions (custom voicing)
+MAJREF = 25140; MAJREF[0] = 0; MAJREF[1] = 2; MAJREF[2] = 4; MAJREF[3] = 5; MAJREF[4] = 7; MAJREF[5] = 9; MAJREF[6] = 11;
+
+function diatonic_interval(deg nst) (
+  (ctx_n != 7 || deg < 0) ? MAJREF[nst % 7] : imod(CTX_NOTE[(deg + nst) % ctx_n] - CTX_NOTE[deg], 12);
+);
+
+// parses #pos into SH_PC (pitch class) / SH_J (extra octaves), shn; pos_err = 0 if fine
+function parse_position(rootpc deg) local(i n c st tlen jumps acc nat num j cc iv dg pre_ok k sfx) (
+  shn = 0; pos_err = 0; n = strlen(#pos); i = 0;
+  while (i <= n && !pos_err) (
+    c = i < n ? str_getchar(#pos, i) : 32;
+    (c == 32 || c == ',' || c == ';' || c == '-' || c == '/' || c >= 128 || c == 9) ? i += 1 : (
+      // one token
+      st = i;
+      while (i < n && (c = str_getchar(#pos, i)) != 32 && c != ',' && c != ';' && c != '-' && c != '/' && c < 128 && c != 9) ( i += 1; );
+      strcpy_substr(#tok, #pos, st, i - st);
+      jumps = 0; strcpy(#tk, ""); k = 0;
+      loop(strlen(#tok), cc = str_getchar(#tok, k); (cc == '+' || cc == 39) ? jumps += 1 : ( sprintf(#tc, "%c", cc); strcat(#tk, #tc); ); k += 1; );
+      (!stricmp(#tk, "R") || !stricmp(#tk, "T") || !stricmp(#tk, "F")) ? iv = 0 : (
+        acc = 0; nat = 0; num = 0; j = 0; tlen = strlen(#tk);
+        // "maj7" prefix
+        !strncmp(#tk, "maj", 3) ? ( nat = 1; j = 3; ) : (
+          while (j < tlen && ((cc = str_getchar(#tk, j)) == 'b' || cc == '#' || cc == 'M' || cc == 'm')) (
+            (cc == 'b' || cc == 'm') ? acc -= 1 : cc == '#' ? acc += 1 : nat = 1;
+            j += 1;
+          );
+        );
+        pre_ok = j < tlen && (cc = str_getchar(#tk, j)) >= '0' && cc <= '9';
+        while (j < tlen && (cc = str_getchar(#tk, j)) >= '0' && cc <= '9') ( num = num * 10 + cc - '0'; j += 1; );
+        // suffix: M / m, optionally "aj"
+        sfx = j < tlen ? str_getchar(#tk, j) : 0;
+        (sfx == 'M' || sfx == 'm') ? ( nat = 1; j += 1; while (j < tlen && ((cc = str_getchar(#tk, j)) == 'a' || cc == 'j')) ( j += 1; ); );
+        (!pre_ok || j < tlen || num < 1 || num > 15) ? ( pos_err = 1; strcpy(#poserr, "unknown token: "); strcat(#poserr, #tok); ) : (
+          dg = (num - 1) % 7 + 1;
+          (acc != 0 || nat) ? iv = imod(MAJREF[dg - 1] + acc, 12) :
+          dg == 1 ? iv = 0 :
+          dg == 3 ? iv = FIV[3] >= 0 ? FIV[3] : diatonic_interval(deg, 2) :
+          dg == 5 ? iv = FIV[5] >= 0 ? FIV[5] : diatonic_interval(deg, 4) :
+          dg == 7 ? iv = FIV[7] >= 0 ? FIV[7] : diatonic_interval(deg, 6) :
+          dg == 6 ? iv = FIV[6] >= 0 ? FIV[6] : FIV[13] >= 0 ? FIV[13] : diatonic_interval(deg, 5) :
+          dg == 2 ? iv = FIV[9] >= 0 ? FIV[9] : diatonic_interval(deg, 1) :
+          iv = FIV[11] >= 0 ? FIV[11] : diatonic_interval(deg, 3);
+        );
+      );
+      !pos_err && shn < 16 ? ( SH_PC[shn] = imod(rootpc + iv, 12); SH_J[shn] = jumps; shn += 1; );
+    );
+  );
+  (!pos_err && shn == 0) ? ( pos_err = 1; strcpy(#poserr, "empty position"); );
+  !pos_err;
+);
+
+// rotation for an inversion: ROT_PC / ROT_J, rot_oct
+function rotate_shape(inversion) local(r k) (
+  rot_oct = 0;
+  (shn == 0 || inversion == 0) ? (
+    memcpy(ROT_PC, SH_PC, shn); memcpy(ROT_J, SH_J, shn);
+  ) : (
+    rot_oct = floor(inversion / shn); r = inversion - rot_oct * shn;
+    k = 0; loop(shn, ROT_PC[k] = SH_PC[(k + r) % shn]; ROT_J[k] = SH_J[(k + r) % shn]; k += 1; );
+  );
+);
+
+function stack_shape(rootpitch inversion) local(k p) (
+  rotate_shape(inversion);
+  k = 0;
+  loop(shn,
+    p = k == 0 ? lowest_at_or_above(ROT_PC[0], rootpitch) : lowest_at_or_above(ROT_PC[k], VC[k - 1] + 1);
+    VC[k] = p + 12 * ROT_J[k];
+    // the next note stacks above this one without its extra octaves (as ChordMachineGun)
+    k += 1;
+  );
+  k = 0; loop(shn, VC[k] += rot_oct * 12; k += 1; );
+  vn = shn; sort_arr(VC, vn);
+);
+
+// ---------------------------------------------------------------- close voicing (ChordGun)
+function chord_notes_array(root0 octave inversion) local(k len oct r) (
+  vn = chn; k = 0; loop(chn, VC[k] = root0 + CHIV[k] + (octave + 1) * 12; k += 1; );
+  len = vn; oct = 0;
+  inversion < 0 ? ( oct = floor(inversion / len); inversion += abs(oct) * len; );
+  loop(inversion,
+    r = VC[0]; k = 0; loop(vn - 1, VC[k] = VC[k + 1]; k += 1; ); VC[vn - 1] = r + 12;
+  );
+  k = 0; loop(vn, VC[k] += oct * 12; k += 1; );
+);
+
+function fit_voice_count(N) local(fi f k removed pc kk) (
+  sort_arr(VC, vn);
+  WORK2[0] = 5; WORK2[1] = 11; WORK2[2] = 9; WORK2[3] = 13; WORK2[4] = 6; WORK2[5] = 7;
+  while (vn > N) (
+    removed = 0; fi = 0;
+    while (!removed && fi < 6) (
+      f = WORK2[fi]; k = vn - 1;
+      while (!removed && k >= 1) (
+        FUNC[imod(VC[k], 12)] == f ? (
+          kk = k; loop(vn - 1 - k, VC[kk] = VC[kk + 1]; kk += 1; ); vn -= 1; removed = 1;
+        );
+        k -= 1;
+      );
+      fi += 1;
+    );
+    !removed ? vn -= 1;
+  );
+  WORK2[0] = info_root; WORK2[1] = FPC[5] >= 0 ? FPC[5] : info_root; WORK2[2] = FPC[3] >= 0 ? FPC[3] : info_root; WORK2[3] = info_root;
+  k = 0;
+  while (vn < N) ( pc = WORK2[k % 4]; VC[vn] = lowest_at_or_above(pc, VC[vn - 1] + 1); vn += 1; k += 1; );
+);
+
+// ---------------------------------------------------------------- voice leading search
+function align_reference(N) local(i pos lo hi f) (
+  refn == N ? ( memcpy(PREV, REF, N); aligned = 1; ) : (
+    aligned = 0; i = 0;
+    loop(N,
+      pos = N == 1 ? 1 : 1 + i * (refn - 1) / (N - 1);
+      lo = floor(pos); hi = min(lo + 1, refn); f = pos - lo;
+      PREV[i] = floor(REF[lo - 1] * (1 - f) + REF[hi - 1] * f + 0.5);
+      i += 1;
+    );
+  );
+);
+
+function missing_required() local(m k) (
+  !s_coverage ? 0 : ( m = 0; k = 0; loop(reqn, COUNTS[REQ[k]] == 0 ? m += 1; k += 1; ); m; );
+);
+
+function step_penalty(i N) local(c d j a b tg move) (
+  c = abs(VCUR[i] - PREV[i]);
+  (i == 0 && s_anchor_on) ? ( d = abs(VCUR[0] - s_anchor); d > 7 ? c += (d - 7) * 2; );
+  aligned ? (
+    j = 0;
+    loop(i,
+      (VCUR[i] != PREV[i] && VCUR[j] != PREV[j]) ? (
+        a = imod(PREV[i] - PREV[j], 12); b = imod(VCUR[i] - VCUR[j], 12);
+        (a == b && (a == 0 || a == 7)) ? c += 1000;
+      );
+      j += 1;
+    );
+    tg = s_tags_on ? VTAGREF[i] : 0;
+    move = VCUR[i] - PREV[i];
+    (tg == 7 && move != 0 && (move > 0 || move < -2)) ? c += 6 :
+    (tg == 2 && s_tonic >= 0 && s_has_tonic && move != 1) ? c += (i == N - 1) ? 5 : 1;
+    (i < N - 1 && VCUR[i] > PREV[i + 1]) ? c += 4;
+    (i > 0 && VCUR[i] < PREV[i - 1]) ? c += 4;
+  );
+  (i >= 2 && VCUR[i] - VCUR[i - 1] > 12) ? c += 6;
+  (i == 1 && VCUR[1] - VCUR[0] > 24) ? c += 3;
+  c;
+);
+
+function final_penalty(N) local(c pc cn f extra dlo dhi iv) (
+  c = 0;
+  s_coverage ? (
+    missing_required() > 0 ? c = 1000000000 : (
+      pc = 0;
+      loop(12,
+        (cn = COUNTS[pc]) > 1 ? (
+          f = FUNC[pc]; extra = cn - 1;
+          (s_leading >= 0 && pc == s_leading && f != 1) ? c += 10 * extra :
+          f == 3 ? c += 5 * extra : f == 7 ? c += 10 * extra : f == 6 ? c += 3 * extra :
+          (f == 9 || f == 11 || f == 13) ? c += 10 * extra : f == 5 ? c += extra;
+        );
+        pc += 1;
+      );
+    );
+  );
+  (aligned && N >= 2) ? (
+    dlo = VCUR[0] - PREV[0]; dhi = VCUR[N - 1] - PREV[N - 1];
+    (dlo != 0 && dhi != 0 && (dlo > 0) == (dhi > 0) && abs(dhi) > 2) ? (
+      iv = imod(VCUR[N - 1] - VCUR[0], 12);
+      (iv == 0 || iv == 7) ? c += 6;
+    );
+  );
+  c;
+);
+
+// Lua 5.4 table.sort (auxsort with middle pivot, as for arrays under 100 items),
+// comparator |a - ref| < |b - ref|. Same result as ChordMachineGun, ties included.
+LSTK = 25200;
+function lsl(a b rv) ( abs(a - rv) < abs(b - rv); );
+function lua_sort_dist(arr n rv) local(sp lo up p t i j pv done) (
+  sp = 0; LSTK[0] = 0; LSTK[1] = n - 1; sp = 1;
+  while (sp > 0) (
+    sp -= 1; lo = LSTK[sp * 2]; up = LSTK[sp * 2 + 1];
+    done = 0;
+    while (!done && lo < up) (
+      lsl(arr[up], arr[lo], rv) ? ( t = arr[lo]; arr[lo] = arr[up]; arr[up] = t; );
+      up - lo == 1 ? done = 1 : (
+        p = floor((lo + up) / 2);
+        lsl(arr[p], arr[lo], rv) ? ( t = arr[p]; arr[p] = arr[lo]; arr[lo] = t; ) : (
+          lsl(arr[up], arr[p], rv) ? ( t = arr[p]; arr[p] = arr[up]; arr[up] = t; );
+        );
+        up - lo == 2 ? done = 1 : (
+          pv = arr[p]; t = arr[up - 1]; arr[p] = t; arr[up - 1] = pv;
+          // partition
+          i = lo; j = up - 1;
+          while (
+            i += 1; while (lsl(arr[i], pv, rv)) ( i += 1; );
+            j -= 1; while (lsl(pv, arr[j], rv)) ( j -= 1; );
+            j < i ? (
+              t = arr[up - 1]; arr[up - 1] = arr[i]; arr[i] = t;
+              0;
+            ) : (
+              t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+              1;
+            );
+          );
+          p = i;
+          p - lo < up - p ? (
+            LSTK[sp * 2] = lo; LSTK[sp * 2 + 1] = p - 1; sp += 1;
+            lo = p + 1;
+          ) : (
+            LSTK[sp * 2] = p + 1; LSTK[sp * 2 + 1] = up; sp += 1;
+            up = p - 1;
+          );
+        );
+      );
+    );
+  );
+);
+
+// depth-first search with pruning (iterative: EEL2 has no recursion). Result in VBEST, 1 if found
+function search_voicing(N window) local(i p k j t ok nsteps advanced c total bestc found) (
+  ok = 1; i = 0;
+  loop(N,
+    CANDN[i] = 0;
+    p = PREV[i] - window;
+    loop(2 * window + 1,
+      (p >= 24 && p <= 100 && ALLOWED[i * 12 + imod(p, 12)] && CANDN[i] < 64) ? ( CAND[i * 64 + CANDN[i]] = p; CANDN[i] += 1; );
+      p += 1;
+    );
+    // closest first, sorted exactly like Lua's table.sort (same choice on equal distances)
+    lua_sort_dist(CAND + i * 64, CANDN[i], PREV[i]);
+    CANDN[i] == 0 ? ok = 0;
+    i += 1;
+  );
+  found = 0;
+  ok ? (
+    bestc = 1000000000000; memset(COUNTS, 0, 12); nsteps = 0;
+    i = 0; CIDX[0] = -1; CCOST[0] = 0;
+    while (i >= 0 && nsteps < MAXSTEPS) (
+      CIDX[i] >= 0 ? COUNTS[imod(VCUR[i], 12)] -= 1;
+      CIDX[i] += 1;
+      advanced = 0;
+      while (!advanced && CIDX[i] < CANDN[i]) (
+        p = CAND[i * 64 + CIDX[i]];
+        (i == 0 || p > VCUR[i - 1]) ? (
+          VCUR[i] = p; COUNTS[imod(p, 12)] += 1;
+          missing_required() <= N - 1 - i ? (
+            c = CCOST[i] + step_penalty(i, N);
+            c < bestc ? advanced = 1 : ( COUNTS[imod(p, 12)] -= 1; CIDX[i] += 1; );
+          ) : ( COUNTS[imod(p, 12)] -= 1; CIDX[i] += 1; );
+        ) : CIDX[i] += 1;
+        nsteps += 1;
+      );
+      advanced ? (
+        i == N - 1 ? (
+          total = c + final_penalty(N);
+          total < bestc ? ( bestc = total; memcpy(VBEST, VCUR, N); found = 1; );
+        ) : (
+          i += 1; CCOST[i] = c; CIDX[i] = -1;
+        );
+      ) : (
+        i -= 1;
+      );
+    );
+  );
+  found;
+);
+
+function search_with_fallback(N) local(found) (
+  found = search_voicing(N, 7);
+  !found ? found = search_voicing(N, 12);
+  !found ? found = search_voicing(N, 19);
+  !found ? found = search_voicing(N, 26);
+  found ? ( memcpy(VC, VBEST, N); vn = N; );
+  found;
+);
+
+// free voice leading: the bass is set by the inversion
+function voice_lead_auto(N inversion anchor) local(M idx bass fi f pc cnt k i) (
+  M = npcs; idx = imod(inversion, M); bass = PCS[idx];
+  memset(KEEPPC, 0, 12); k = 0; loop(M, KEEPPC[PCS[k]] = 1; k += 1; );
+  WORK2[0] = 5; WORK2[1] = 1; WORK2[2] = 11; WORK2[3] = 9; WORK2[4] = 13; WORK2[5] = 6; WORK2[6] = 7;
+  cnt = M; fi = 0;
+  while (fi < 7 && cnt > N) (
+    f = WORK2[fi]; pc = FPC[f];
+    (pc >= 0 && KEEPPC[pc] && pc != bass) ? ( KEEPPC[pc] = 0; cnt -= 1; );
+    fi += 1;
+  );
+  reqn = 0; pc = 0; loop(12, KEEPPC[pc] ? ( REQ[reqn] = pc; reqn += 1; ); pc += 1; );
+  i = 0;
+  loop(N,
+    k = 0; loop(12, ALLOWED[i * 12 + k] = i == 0 ? (k == bass) : (FUNC[k] != 0); k += 1; );
+    i += 1;
+  );
+  align_reference(N);
+  s_coverage = 1; s_anchor_on = 1; s_anchor = anchor; s_leading = leading_tone_pc();
+  s_tags_on = aligned; memcpy(VTAGREF, REFT, N);
+  s_tonic = imod(ctx_tonic, 12); s_has_tonic = FUNC[s_tonic] != 0;
+  search_with_fallback(N);
+);
+
+// voice leading of a custom position: shape kept, closest register (and inversion)
+function voice_lead_shape(inversion anchor autoinv) local(r rmax N bass i j c d a b bestc found) (
+  bestc = 1000000000000; found = 0;
+  r = autoinv ? 0 : inversion; rmax = autoinv ? shn : 1;
+  loop(rmax,
+    rotate_shape(r);
+    N = shn;
+    align_reference(N);
+    bass = PREV[0] - 12;
+    loop(25,
+      imod(bass, 12) == ROT_PC[0] ? (
+        VCUR[0] = bass;
+        i = 1; loop(N - 1, VCUR[i] = lowest_at_or_above(ROT_PC[i], VCUR[i - 1] + 1) + 12 * ROT_J[i]; i += 1; );
+        (VCUR[0] >= 24 && VCUR[N - 1] <= 115) ? (
+          c = 0; i = 0; loop(N, c += abs(VCUR[i] - PREV[i]); i += 1; );
+          d = abs(VCUR[0] - anchor); d > 7 ? c += (d - 7) * 2;
+          aligned ? (
+            i = 1;
+            loop(N - 1,
+              j = 0;
+              loop(i,
+                (VCUR[i] != PREV[i] && VCUR[j] != PREV[j]) ? (
+                  a = imod(PREV[i] - PREV[j], 12); b = imod(VCUR[i] - VCUR[j], 12);
+                  (a == b && (a == 0 || a == 7)) ? c += 1000;
+                );
+                j += 1;
+              );
+              i += 1;
+            );
+          );
+          c < bestc ? ( bestc = c; memcpy(VBEST, VCUR, N); found = N; );
+        );
+      );
+      bass += 1;
+    );
+    autoinv ? r += 1;
+  );
+  found ? ( memcpy(VC, VBEST, found); vn = found; );
+  found;
+);
+
+// ---------------------------------------------------------------- doublings, channels
+function diatonic_shift(p n) local(dir cnt q guard) (
+  n == 0 ? p : (
+    dir = n > 0 ? 1 : -1; cnt = 0; q = p; guard = 0;
+    while (cnt < abs(n) && guard < 48) ( q += dir; guard += 1; CTX_PAT[imod(q, 12)] ? cnt += 1; );
+    q;
+  );
+);
+
+// token: kind (1 = semitones, 2 = scale steps) * 1000 + n + 500
+function db_apply(p tok) local(kind n) (
+  kind = floor(tok / 1000); n = tok - kind * 1000 - 500;
+  kind == 1 ? p + n : kind == 2 ? diatonic_shift(p, n) : -1000;
+);
+
+// channel 0..15 of voice v (1-based), -1 = default channel
+function voice_channel(v) local(md f c) (
+  md = HSET[S_CHMODE]; f = HSET[S_FIRSTCH];
+  md == 1 ? min(15, f + v - 1) :
+  md == 2 ? (v == 1 ? f : min(15, f + 1)) :
+  md == 3 ? ( c = VCH[v - 1]; c >= 0 ? min(15, c) : -1; ) : -1;
+);
+function out_chan(c) ( c >= 0 ? c : max(0, min(15, HSET[S_OUTCH] - 1)); );
+
+function voices_distinct(n) local(v c seen ok) (
+  seen = 0; ok = 1; v = 1;
+  loop(n, c = voice_channel(v); (c < 0 || (seen & (2 ^ c))) ? ok = 0 : seen |= 2 ^ c; v += 1; );
+  ok;
+);
+
+function is_drone(p) local(k r) ( r = 0; HSET[S_DRONE] ? ( k = 0; loop(dr_n, DR[k] == p ? r = 1; k += 1; ); ); r; );
+
+function out_add(p c v) local(k dup) (
+  (p >= 0 && p <= 127 && out_n < 128) ? (
+    dup = 0; k = 0; loop(out_n, (OUT[k * 3] == p && OUT[k * 3 + 1] == c) ? dup = 1; k += 1; );
+    !dup ? ( OUT[out_n * 3] = p; OUT[out_n * 3 + 1] = c; OUT[out_n * 3 + 2] = v; out_n += 1; );
+  );
+);
+
+function out_sort() local(i j p c v) (
+  i = 1;
+  loop(max(0, out_n - 1),
+    p = OUT[i * 3]; c = OUT[i * 3 + 1]; v = OUT[i * 3 + 2]; j = i - 1;
+    while (j >= 0 && OUT[j * 3] > p) ( OUT[j * 3 + 3] = OUT[j * 3]; OUT[j * 3 + 4] = OUT[j * 3 + 1]; OUT[j * 3 + 5] = OUT[j * 3 + 2]; j -= 1; );
+    OUT[j * 3 + 3] = p; OUT[j * 3 + 4] = c; OUT[j * 3 + 5] = v; i += 1;
+  );
+);
+
+// ---------------------------------------------------------------- reference (voice leading)
+// identifies the chord of n sorted pitches at ptr: id_root (-1 if unknown), id_q (template), id_bass
+function identify(ptr n) local(k j r ok score best ti cnt) (
+  memset(WORK, 0, 12); cnt = 0; k = 0;
+  loop(n, !WORK[imod(ptr[k], 12)] ? ( WORK[imod(ptr[k], 12)] = 1; WORK2[cnt] = imod(ptr[k], 12); cnt += 1; ); k += 1; );
+  id_bass = n > 0 ? imod(ptr[0], 12) : -1; id_root = -1; id_q = -1; best = -1000000;
+  ti = 0;
+  loop(tpl_n,
+    TPLT[ti * 8] == cnt ? (
+      k = 0;
+      loop(cnt,
+        r = WORK2[k]; ok = 1; j = 0;
+        loop(cnt, !WORK[imod(r + TPLT[ti * 8 + 1 + j], 12)] ? ok = 0; j += 1; );
+        ok ? ( score = -ti + (r == id_bass ? 100 : 0); score > best ? ( best = score; id_root = r; id_q = ti; ); );
+        k += 1;
+      );
+    );
+    ti += 1;
+  );
+  id_root;
+);
+
+// REFT from REF (7 = seventh, 2 = leading tone as the chord's third)
+function tags_from_pitches() local(k iv lt) (
+  identify(REF, refn);
+  lt = leading_tone_pc();
+  k = 0;
+  loop(refn,
+    REFT[k] = 0;
+    id_root >= 0 ? (
+      iv = imod(REF[k] - id_root, 12);
+      (iv == 10 || iv == 11 || (!strcmp(700 + id_q, "dim7") && iv == 9)) ? REFT[k] = 7 :
+      (lt >= 0 && imod(REF[k], 12) == lt && iv == 4) ? REFT[k] = 2;
+    );
+    k += 1;
+  );
+);
+
+// keyboard chord (held now, or the last one) is used when it is newer than our last chord
+function resolve_reference() local(k) (
+  refn = 0; ref_external = 0; ref_src = 0;
+  vl_on() ? (
+    (HSET[S_LIVE] == 0 && kb_held_n >= 2) ? (
+      refn = 0; k = 0; loop(kb_held_n, !is_drone(KBHELD[k]) ? ( REF[refn] = KBHELD[k]; refn += 1; ); k += 1; );
+      ref_src = 1;
+    ) : (HSET[S_LIVE] == 0 && kb_last_n >= 2 && kb_last_seq > mem_seq) ? (
+      refn = 0; k = 0; loop(kb_last_n, !is_drone(KBLAST[k]) ? ( REF[refn] = KBLAST[k]; refn += 1; ); k += 1; );
+      ref_src = 1;
+    );
+    refn >= 1 ? (
+      while (refn > 8) ( k = 0; loop(refn - 1, REF[k] = REF[k + 1]; k += 1; ); refn -= 1; );
+      ref_external = 1; tags_from_pitches();
+    ) : mem_n > 0 ? (
+      memcpy(REF, MEMREF, mem_n); memcpy(REFT, MEMT, mem_n); refn = mem_n; ref_src = 2;
+    );
+  );
+  refn;
+);
+
+// ---------------------------------------------------------------- the voicing (buildChordVoicing)
+// root0 = root note in the tonic register, chord intervals already in CHIV (apply_colors or custom),
+// deg = degree in the active context (-1 when unknown), inversion; result in VOICES / OUT / #cname
+function build_voicing(root0 deg inversion) local(octave rootpitch useref anchor nv nn k p vi t lt f bass c) (
+  octave = HSET[S_OCT];
+  chord_info(root0);
+  rootpitch = root0 + (octave + 1) * 12;
+  resolve_reference();
+  useref = vl_on() && refn >= 1;
+  anchor = ref_external ? REF[0] : rootpitch;
+  nv = HSET[S_VOICES];
+  vn = 0; pos_failed = 0;
+  HSET[S_POSON] ? (
+    parse_position(info_root, deg) ? (
+      useref ? voice_lead_shape(inversion, anchor, HSET[S_AUTOINV]);
+      vn == 0 ? stack_shape(rootpitch, inversion);
+    ) : pos_failed = 1;
+  );
+  vn == 0 ? (
+    useref ? (
+      nn = nv > 0 ? nv : max(npcs, min(refn, 4));
+      nn < 2 ? nn = npcs;
+      voice_lead_auto(nn, inversion, anchor);
+    );
+    vn == 0 ? (
+      chord_notes_array(root0, octave, inversion);
+      nv > 0 ? fit_voice_count(nv);
+    );
+  );
+  sort_arr(VC, vn);
+  lt = leading_tone_pc();
+  k = 0;
+  loop(vn,
+    f = FUNC[imod(VC[k], 12)];
+    VTAGS[k] = f == 7 ? 7 : (lt >= 0 && imod(VC[k], 12) == lt && f == 3) ? 2 : 0;
+    k += 1;
+  );
+  // bass voice
+  HSET[S_BASS] ? (
+    bass = VC[0] - imod(VC[0] - info_root, 12);
+    bass >= VC[0] ? bass -= 12;
+    VOICES[0] = bass; k = 0; loop(vn, VOICES[k + 1] = VC[k]; k += 1; ); nvoices = vn + 1;
+  ) : ( memcpy(VOICES, VC, vn); nvoices = vn; );
+  // notes: drone first (a chord note on the same pitch and channel merges into it), voices + doublings
+  out_n = 0;
+  HSET[S_DRONE] ? ( k = 0; loop(dr_n, out_add(DR[k], HSET[S_DRCH] >= 0 ? min(15, HSET[S_DRCH]) : -1, 0); k += 1; ); );
+  vi = 1;
+  loop(nvoices,
+    p = VOICES[vi - 1]; c = voice_channel(vi);
+    out_add(p, c, vi);
+    vi <= 16 ? ( k = 0; loop(DBN[vi - 1], t = db_apply(p, DB[(vi - 1) * 8 + k]); t > -1000 ? out_add(t, c, vi); k += 1; ); );
+    vi += 1;
+  );
+  out_sort();
+  // name: root + display, "/bass" when the lowest note is not the root
+  strcpy(#cname, deg >= 0 && ctx_kind ? 640 + deg : name_ctx(info_root));
+  strcat(#cname, #cdisp);
+  imod(VOICES[0], 12) != info_root ? ( strcat(#cname, "/"); strcat(#cname, name_ctx(VOICES[0])); );
+  // voices as text
+  strcpy(#cnotes, ""); k = 0;
+  loop(nvoices, sprintf(#tn, "%s%d", name_ctx(VOICES[k]), floor(VOICES[k] / 12) - 1); k ? strcat(#cnotes, "  "); strcat(#cnotes, #tn); k += 1; );
+  chord_root_pc = info_root;
+);
+
+// ================================================================= contexts, playing, live input
+
+// ---------------------------------------------------------------- borrowed degrees (CMG "Ctrl" row)
+// mode 0 "from chord": the scale of the selected chord's root, major or minor after the chord
+//      1 "scale type": same scale type as the main scale, on the selected chord's root
+//      2 "parallel":   another mode on the main tonic (modal interchange)
+function parallel_st() local(st v) (
+  v = HSET[S_PARST];
+  (v < 0 || v > 20) ? ( st = max(0, min(20, Pi(P_SCALE))); v = SCL[st * 12 + 4] ? 1 : 0; );
+  v;
+);
+
+function headers_ctx(n) local(d c k) (
+  d = 0;
+  loop(n,
+    c = CTX_LIST[d * 13];
+    strcpy(#rom, d == 0 ? "I" : d == 1 ? "II" : d == 2 ? "III" : d == 3 ? "IV" : d == 4 ? "VC" : d == 5 ? "VI" : "VII");
+    !(c == 0 || c == 9) ? ( k = 0; loop(strlen(#rom), str_setchar(#rom, k, str_getchar(#rom, k) + 32); k += 1; ); );
+    c == 6 ? strcat(#rom, "+");
+    c == 5 ? strcat(#rom, "o");
+    strcpy(680 + d, #rom);
+    d += 1;
+  );
+);
+
+function ctx_names_from(n) local(d) (
+  spell(CTX_NOTE, n, 640, 1);
+  memset(CTXOK, 0, 12);
+  d = 0; loop(n, strcpy(660 + imod(CTX_NOTE[d], 12), 640 + d); CTXOK[imod(CTX_NOTE[d], 12)] = 1; d += 1; );
+);
+
+function ctx_borrow() local(d root tonic st mt t k x) (
+  d = max(0, min(deg_count - 1, HSET[S_SELDEG]));
+  root = SNOTE[d]; t = SC_LIST[d * 13 + SEL_T[d]];
+  mt = Pi(P_TONIC);
+  HSET[S_BORROW] == 1 ? ( st = max(0, min(20, Pi(P_SCALE))); tonic = imod(root, 12); ) :
+  HSET[S_BORROW] == 2 ? ( st = parallel_st(); tonic = mt; ) :
+  ( st = (t == 1 || t == 11 || t == 8 || t == 5 || t == 12) ? 1 : 0; tonic = imod(root, 12); );
+  ctx_kind = 1; ctx_tonic = tonic; ctx_st = st;
+  pat_of(CTX_PAT, tonic, st);
+  ctx_n = 0; k = 0;
+  loop(12, x = tonic + k; CTX_PAT[imod(x, 12)] ? ( CTX_NOTE[ctx_n] = mt + imod(x - mt, 12); ctx_n += 1; ); k += 1; );
+  build_lists(CTX_NOTE, ctx_n, CTX_PAT, CTX_LIST, CTX_INN);
+  ctx_names_from(ctx_n);
+  headers_ctx(ctx_n);
+  strcpy(#ctxlabel, 640);
+  strcat(#ctxlabel, (st == 0 || st == 5) ? " major" : (st == 1 || st == 6) ? " minor" : " ");
+  !(st == 0 || st == 5 || st == 1 || st == 6) ? strcat(#ctxlabel, 60 + st);
+);
+
+// is a chord (root0, type t) outside the main scale?
+function outside_main(root0 t) ( !ct_in_pat(root0, t, MAIN_PAT); );
+
+// ---------------------------------------------------------------- neo-Riemannian row (CMG "Alt" row)
+// q: 0 major, 1 minor. Ops: P L R N(RLP) S(LPR) H(LPL) PR
+function plr_step(op) (
+  op == 'P' ? plr_q = 1 - plr_q :
+  op == 'R' ? ( plr_q == 0 ? ( plr_pc = imod(plr_pc + 9, 12); plr_q = 1; ) : ( plr_pc = imod(plr_pc + 3, 12); plr_q = 0; ); ) :
+  op == 'L' ? ( plr_q == 0 ? ( plr_pc = imod(plr_pc + 4, 12); plr_q = 1; ) : ( plr_pc = imod(plr_pc + 8, 12); plr_q = 0; ); );
+);
+function plr_apply(pc q k) (
+  plr_pc = pc; plr_q = q;
+  k == 0 ? plr_step('P') : k == 1 ? plr_step('L') : k == 2 ? plr_step('R') :
+  k == 3 ? ( plr_step('R'); plr_step('L'); plr_step('P'); ) :
+  k == 4 ? ( plr_step('L'); plr_step('P'); plr_step('R'); ) :
+  k == 5 ? ( plr_step('L'); plr_step('P'); plr_step('L'); ) :
+  ( plr_step('P'); plr_step('R'); );
+);
+strcpy(800, "P"); strcpy(801, "L"); strcpy(802, "R"); strcpy(803, "N"); strcpy(804, "S"); strcpy(805, "H"); strcpy(806, "PR");
+strcpy(810, "parallel"); strcpy(811, "leading tone"); strcpy(812, "relative"); strcpy(813, "nebenverw.");
+strcpy(814, "slide"); strcpy(815, "hex. pole"); strcpy(816, "mediant");
+
+// name of a triad: scale spelling, otherwise the usual black-key names
+function triad_name(dst pc q) (
+  pc = imod(pc, 12);
+  NAMEOK[pc] ? strcpy(dst, 580 + pc) : (
+    q ? strcpy(dst, pc == 1 ? "C#" : pc == 3 ? "Eb" : pc == 6 ? "F#" : pc == 8 ? "G#" : pc == 10 ? "Bb" : 40 + pc)
+      : strcpy(dst, pc == 1 ? "Db" : pc == 3 ? "Eb" : pc == 6 ? "F#" : pc == 8 ? "Ab" : pc == 10 ? "Bb" : 40 + pc);
+  );
+  q ? strcat(dst, "m");
+);
+
+// the PLR path restarts from the selected grid chord when it changes
+function plr_origin_key() ( HSET[S_SELDEG] * 100000 + SEL_T[HSET[S_SELDEG]] * 1000 + Pi(P_TONIC) * 50 + Pi(P_SCALE); );
+function plr_state() local(d t key) (
+  key = plr_origin_key();
+  (key != plr_origin || plr_n == 0) ? (
+    d = max(0, min(deg_count - 1, HSET[S_SELDEG])); t = SC_LIST[d * 13 + SEL_T[d]];
+    PLRP[0] = imod(SNOTE[d], 12);
+    PLRP[1] = (t == 1 || t == 11 || t == 8 || t == 5 || t == 12) ? 1 : 0;
+    plr_n = 1; plr_origin = key; HSET[S_PLRF] = 0;
+  );
+);
+
+function ctx_plr() local(k apc aq mt) (
+  plr_state();
+  apc = PLRP[(plr_n - 1) * 2]; aq = PLRP[(plr_n - 1) * 2 + 1];
+  mt = Pi(P_TONIC);
+  ctx_kind = 2; ctx_tonic = mt; ctx_n = 7;
+  memcpy(CTX_PAT, MAIN_PAT, 12);
+  memset(CTXOK, 0, 12);
+  k = 0; loop(n_deg, strcpy(660 + imod(SNOTE[k], 12), 560 + k); CTXOK[imod(SNOTE[k], 12)] = 1; k += 1; );
+  triad_name(#ctxlabel, apc, aq);
+  k = 0;
+  loop(7,
+    plr_apply(apc, aq, k);
+    PLRQ[k * 2] = plr_pc; PLRQ[k * 2 + 1] = plr_q;
+    CTX_NOTE[k] = mt + imod(plr_pc - mt, 12);
+    CTX_LIST[k * 13] = plr_q ? T_MINOR : T_MAJOR; CTX_INN[k] = 1;
+    triad_name(680 + k, plr_pc, plr_q);
+    triad_name(640 + k, plr_pc, plr_q);
+    plr_q ? strcpy_substr(640 + k, 640 + k, 0, strlen(640 + k) - 1);
+    k += 1;
+  );
+);
+
+// ---------------------------------------------------------------- substitutions (CMG "Ctrl+Alt" row)
+strcpy(820, "R"); strcpy(821, "P"); strcpy(822, "V7/"); strcpy(823, "subV7/"); strcpy(824, "viio/"); strcpy(825, "M3"); strcpy(826, "bVII7/");
+strcpy(830, "relative"); strcpy(831, "parallel"); strcpy(832, "sec. dominant"); strcpy(833, "tritone sub");
+strcpy(834, "leading dim."); strcpy(835, "chrom. mediant"); strcpy(836, "backdoor");
+
+// family of a chord type: 0 major (M), 1 minor (m), 2 diminished (o), 3 augmented (+), 4 no third (s)
+function family(t) local(h4 h3 h7 h8 h6 k iv) (
+  h3 = h4 = h6 = h7 = h8 = 0; k = 0;
+  loop(CT_N[t], iv = CT_IV[t * 16 + k]; iv == 3 ? h3 = 1; iv == 4 ? h4 = 1; iv == 6 ? h6 = 1; iv == 7 ? h7 = 1; iv == 8 ? h8 = 1; k += 1; );
+  h4 ? ((h8 && !h7) ? 3 : 0) : h3 ? ((h6 && !h7) ? 2 : 1) : 4;
+);
+
+// spelled pitch class: the scale's name, flats if asked, otherwise the usual names
+function spell_pc(dst pc flat) (
+  pc = imod(pc, 12);
+  NAMEOK[pc] ? strcpy(dst, 580 + pc) : flat ? strcpy(dst, 600 + pc) :
+  strcpy(dst, pc == 1 ? "C#" : pc == 3 ? "Eb" : pc == 6 ? "F#" : pc == 8 ? "Ab" : pc == 10 ? "Bb" : 40 + pc);
+);
+
+function ctx_subs() local(d t r q k mt pc ty) (
+  d = max(0, min(deg_count - 1, HSET[S_SELDEG])); t = SC_LIST[d * 13 + SEL_T[d]];
+  r = imod(SNOTE[d], 12); q = family(t);
+  spell_pc(#ctxlabel, r, 0);
+  strcat(#ctxlabel, q == 1 ? "m" : q == 2 ? "dim" : q == 3 ? "aug" : "");
+  // (pc, type) of the 7 substitutions
+  q == 1 ? ( SUBQ[0] = r + 3; SUBQ[1] = T_MAJOR; ) : q == 2 ? ( SUBQ[0] = r + 8; SUBQ[1] = T_DOM7; ) : ( SUBQ[0] = r + 9; SUBQ[1] = T_MINOR; );
+  SUBQ[2] = r; SUBQ[3] = (q == 1 || q == 2) ? T_MAJOR : T_MINOR;
+  SUBQ[4] = r + 7; SUBQ[5] = T_DOM7;
+  SUBQ[6] = r + 1; SUBQ[7] = T_DOM7;
+  SUBQ[8] = r + 11; SUBQ[9] = T_DIM;
+  SUBQ[10] = r + 4; SUBQ[11] = q == 1 ? T_MINOR : T_MAJOR;
+  SUBQ[12] = r + 10; SUBQ[13] = T_DOM7;
+  mt = Pi(P_TONIC);
+  ctx_kind = 3; ctx_tonic = mt; ctx_n = 7;
+  memcpy(CTX_PAT, MAIN_PAT, 12);
+  memset(CTXOK, 0, 12);
+  k = 0; loop(n_deg, strcpy(660 + imod(SNOTE[k], 12), 560 + k); CTXOK[imod(SNOTE[k], 12)] = 1; k += 1; );
+  k = 0;
+  loop(7,
+    pc = imod(SUBQ[k * 2], 12); ty = SUBQ[k * 2 + 1];
+    CTX_NOTE[k] = mt + imod(pc - mt, 12);
+    CTX_LIST[k * 13] = ty; CTX_INN[k] = 1;
+    // the leading tone keeps the scale's name, otherwise a sharp
+    k == 4 ? ( NAMEOK[pc] ? strcpy(640 + k, 580 + pc) : strcpy(640 + k, 40 + pc); ) : spell_pc(640 + k, pc, ty == T_DOM7 && k != 2);
+    strcpy(680 + k, 640 + k); strcat(680 + k, 500 + ty);
+    k += 1;
+  );
+);
+
+// sets the context of a row: 0 main grid, 1 borrowed, 2 PLR, 3 substitutions
+function ctx_row(row) ( row == 1 ? ctx_borrow() : row == 2 ? ctx_plr() : row == 3 ? ctx_subs() : ctx_main(); );
+
+// ---------------------------------------------------------------- MIDI out
+function vel() ( max(1, min(127, floor(slider44 + 0.5))); );
+
+function stop_playing(ofs) local(k) (
+  k = 0; loop(play_n, midisend(ofs, $x80 | out_chan(PLAYN[k * 2 + 1]), PLAYN[k * 2], 0); k += 1; );
+  play_n = 0;
+);
+
+function stop_drone(ofs) local(k) (
+  k = 0; loop(drs_n, midisend(ofs, $x80 | DRS[k * 2 + 1], DRS[k * 2], 0); k += 1; );
+  drs_n = 0;
+);
+
+function drone_chan() ( HSET[S_DRCH] >= 0 ? min(15, HSET[S_DRCH]) : -1; );
+
+// starts the held drone unless it already sounds with the same notes
+function start_drone(ofs) local(k same c) (
+  c = out_chan(drone_chan());
+  same = drs_n == dr_n; k = 0;
+  loop(dr_n, (DRS[k * 2] != DR[k] || DRS[k * 2 + 1] != c) ? same = 0; k += 1; );
+  !same ? (
+    stop_drone(ofs);
+    k = 0; loop(dr_n, midisend(ofs, $x90 | c, DR[k], vel()); DRS[k * 2] = DR[k]; DRS[k * 2 + 1] = c; k += 1; );
+    drs_n = dr_n;
+  );
+);
+
+function refresh_drone(ofs) (
+  (HSET[S_DRONE] && HSET[S_DRHOLD] && dr_n > 0) ? ( drs_n > 0 ? start_drone(ofs); ) : stop_drone(ofs);
+);
+
+function stop_all(ofs) local(c p) (
+  c = 0; loop(16, midisend(ofs, $xB0 | c, 123, 0); c += 1; );
+  p = 0; loop(128, midisend(ofs, $x80 | out_chan(-1), p, 0); p += 1; );
+  play_n = 0; drs_n = 0;
+);
+
+// plays OUT (playScaleChord): the previous chord stops, a held drone keeps sounding
+function play_out(ofs) local(hold k p c onheld j isdrone dc) (
+  stop_playing(ofs);
+  hold = HSET[S_DRONE] && HSET[S_DRHOLD];
+  dc = out_chan(drone_chan());
+  k = 0;
+  loop(out_n,
+    p = OUT[k * 3]; c = out_chan(OUT[k * 3 + 1]); isdrone = OUT[k * 3 + 2] == 0;
+    onheld = 0;
+    hold ? ( j = 0; loop(dr_n, (DR[j] == p && dc == c) ? onheld = 1; j += 1; ); );
+    !(hold && (isdrone || onheld)) ? (
+      midisend(ofs, $x90 | c, p, vel());
+      PLAYN[play_n * 2] = p; PLAYN[play_n * 2 + 1] = c; play_n += 1;
+    );
+    k += 1;
+  );
+  (hold && HSET[S_DRONE] && dr_n > 0) ? start_drone(ofs);
+);
+
+// ---------------------------------------------------------------- after a chord
+function commit_reference() (
+  vl_on() ? ( memcpy(MEMREF, VC, vn); memcpy(MEMT, VTAGS, vn); mem_n = vn; mem_seq = kb_seq; );
+);
+
+// Rain follows the chord (its "Live chords" switch)
+function feed_rain() local(k n iv) (
+  memset(WORK, 0, 12); k = 0; loop(nvoices, WORK[imod(VOICES[k] - chord_root_pc, 12)] = 1; k += 1; );
+  LCH[0] = chord_root_pc; LCH[1] = 4; n = 0; iv = 0;
+  loop(12, WORK[iv] && n < 16 ? ( LCH[3 + n] = iv; n += 1; ); iv += 1; );
+  LCH[2] = n; live_ok = n > 0;
+);
+
+function after_chord(ofs sound) (
+  sound ? play_out(ofs);
+  commit_reference();
+  feed_rain();
+  chord_count += 1;
+  last_t = chord_type; last_pc = chord_root_pc;
+);
+
+// plays degree k (position pos) of row `row`: 0 = the grid (main scale)
+function play_cell(row k pos ofs sound) local(root0 t inversion) (
+  ctx_row(row);
+  k < ctx_n ? (
+    root0 = CTX_NOTE[k]; t = CTX_LIST[k * 13 + pos];
+    inversion = row == 0 ? INV[k] : 0;
+    apply_colors(root0, t);
+    chord_type = t;
+    build_voicing(root0, k, inversion);
+    // label of borrowed chords
+    row == 0 ? strcpy(#clabel, "") :
+    row == 1 ? ( strcpy(#clabel, 680 + k); strcat(#clabel, " of "); strcat(#clabel, #ctxlabel); ) :
+    row == 2 ? ( strcpy(#clabel, 800 + k); strcat(#clabel, " of "); strcat(#clabel, #ctxlabel); ) :
+    ( strcpy(#clabel, 820 + k); (k >= 2 && k != 5) ? strcat(#clabel, #ctxlabel); strcat(#clabel, "  ·  "); strcat(#clabel, 830 + k); strcat(#clabel, " of "); strcat(#clabel, #ctxlabel); );
+    after_chord(ofs, sound);
+  );
+  ctx_main();
+);
+
+// a chord recognised on the MIDI input: the grid chord when it is one, otherwise as played
+function tpl_to_type(q) (
+  !strcmp(700 + q, "") ? 0 : !strcmp(700 + q, "m") ? 1 : !strcmp(700 + q, "5") ? 2 :
+  !strcmp(700 + q, "sus2") ? 3 : !strcmp(700 + q, "sus4") ? 4 : !strcmp(700 + q, "dim") ? 5 :
+  !strcmp(700 + q, "aug") ? 6 : !strcmp(700 + q, "6") ? 7 : !strcmp(700 + q, "m6") ? 8 :
+  !strcmp(700 + q, "7") ? 9 : !strcmp(700 + q, "maj7") ? 10 : !strcmp(700 + q, "m7") ? 11 :
+  !strcmp(700 + q, "5-") ? 12 : -1;
+);
+
+function play_recognised(ofs) local(d t pos k found root0 mt n iv) (
+  identify(KBHELD, kb_held_n) >= 0 ? (
+    t = tpl_to_type(id_q);
+    found = -1; d = 0;
+    loop(deg_count, imod(SNOTE[d], 12) == id_root ? found = d; d += 1; );
+    (found >= 0 && t >= 0) ? (
+      pos = 0; k = 0; loop(13, SC_LIST[found * 13 + k] == t ? pos = k; k += 1; );
+      HSET[S_SELDEG] = found; SEL_T[found] = pos;
+      play_cell(0, found, pos, ofs, 1);
+      live_label = 1;
+    ) : (
+      // as played: its notes over the recognised root
+      ctx_main();
+      mt = Pi(P_TONIC); root0 = mt + imod(id_root - mt, 12);
+      memset(WORK, 0, 12); k = 0; loop(kb_held_n, WORK[imod(KBHELD[k] - id_root, 12)] = 1; k += 1; );
+      chn = 0; iv = 0; loop(12, WORK[iv] ? ( CHIV[chn] = iv; chn += 1; ); iv += 1; );
+      strcpy(#cdisp, 700 + id_q);
+      chord_type = -1;
+      build_voicing(root0, -1, 0);
+      strcpy(#clabel, "as played");
+      after_chord(ofs, 1);
+    );
+  );
+);
+
+// ---------------------------------------------------------------- MIDI input
+KBEP = 25300;                                    // keys of the current episode
+function kb_rebuild() local(p) (
+  kb_held_n = 0; p = 0;
+  loop(128, HELDH[p] > 0 ? ( KBHELD[kb_held_n] = p; kb_held_n += 1; ); p += 1; );
+);
+
+// returns 1 when the message was used (not to be passed on)
+function h_midi_in(ofs m1 m2 m3) local(st used k) (
+  st = m1 & $xF0; used = 0;
+  (st == $x90 && m3 > 0) ? (
+    kb_held_n == 0 ? kb_best = 0;        // a new episode
+    HELDH[m2] = m3; kb_seq += 1; kb_rebuild();
+    (kb_held_n >= 2 && kb_held_n >= kb_best) ? ( memcpy(KBLAST, KBHELD, kb_held_n); kb_last_n = kb_held_n; kb_last_seq = kb_seq; kb_best = kb_held_n; );
+    HSET[S_LIVE] == 1 ? ( live_due = live_clock + srate * 0.03; used = !HSET[S_INTHRU]; );
+  ) : (st == $x80 || st == $x90) ? (
+    HELDH[m2] = 0; kb_rebuild();
+    HSET[S_LIVE] == 1 ? (
+      used = !HSET[S_INTHRU];
+      (kb_held_n == 0 && !HSET[S_LATCH]) ? ( live_due = 0; stop_playing(ofs); );
+    );
+  ) : st == $xB0 ? (
+    cc_learn == 1 ? ( HSET[S_CC1] = m2; cc_learn = 0; ) : cc_learn == 2 ? ( HSET[S_CC2] = m2; cc_learn = 0; );
+    m2 == HSET[S_CC1] ? ( slider45 = m3; sliderchange(slider45); cc_send = 1; used = 1; ) :
+    m2 == HSET[S_CC2] ? ( slider46 = m3; sliderchange(slider46); cc_send = 2; used = 1; );
+  );
+  used;
+);
+
+// CC sliders: sent on every channel the voices use (the default channel without split)
+function send_cc(ofs num val) local(v c mask n) (
+  mask = 0; n = max(nvoices, max(HSET[S_VOICES], 4) + HSET[S_BASS]);
+  v = 1; loop(n, c = out_chan(voice_channel(v)); mask |= 2 ^ c; v += 1; );
+  c = 0; loop(16, (mask & (2 ^ c)) ? midisend(ofs, $xB0 | c, num, max(0, min(127, floor(val + 0.5)))); c += 1; );
+);
+
+// ---------------------------------------------------------------- requests from the interface
+// kind 1: grid cell (deg, pos)   2: row cell (row, k)   3: stop   4: drone changed   5: show only (deg, pos)
+function rq_push(kind a b) local(i) (
+  i = rq_head % RQN;
+  RQ[i * 4] = kind; RQ[i * 4 + 1] = a; RQ[i * 4 + 2] = b;
+  rq_head += 1;
+);
+
+
+// ================================================================= display data (computed in @block)
+
+ROWOUT = 25600;                                  // row cells: outside the main scale
+DRSTG = 25620;                                   // drone edited in the window, copied by @block (request 13)
+// strings: 900+k row labels, 910+k row subs, 920 row context label, 940+i PLR path names
+
+function chord_name_of(dst ptr n) local(k) (
+  identify(ptr, n);
+  id_root >= 0 ? (
+    strcpy(dst, pc_name(id_root)); strcat(dst, 700 + id_q);
+    id_bass != id_root ? ( strcat(dst, "/"); strcat(dst, pc_name(id_bass)); );
+  ) : (
+    strcpy(dst, ""); k = 0;
+    loop(n, k ? strcat(dst, "-"); strcat(dst, pc_name(ptr[k])); k += 1; );
+  );
+);
+
+function notes_text(dst ptr n) local(k) (
+  strcpy(dst, ""); k = 0;
+  loop(n, k ? strcat(dst, "  "); sprintf(#tn2, "%s%d", pc_name(ptr[k]), floor(ptr[k] / 12) - 1); strcat(dst, #tn2); k += 1; );
+);
+
+// row of the "Borrow / PLR / Substitutions" tabs, for the interface
+function h_row_display() local(row k t i) (
+  row = HSET[S_ROW];
+  row_n = 0;
+  row >= 1 ? (
+    ctx_row(row);
+    row_n = min(7, ctx_n);
+    strcpy(920, #ctxlabel);
+    k = 0;
+    loop(row_n,
+      row == 1 ? (
+        t = CTX_LIST[k * 13 + min(BOR_T[k], 12)];
+        strcpy(900 + k, 640 + k); strcat(900 + k, 500 + t);
+        strcpy(910 + k, 680 + k);
+        ROWOUT[k] = outside_main(CTX_NOTE[k], t);
+      ) : row == 2 ? (
+        strcpy(900 + k, 800 + k); strcat(900 + k, "   "); strcat(900 + k, 680 + k);
+        strcpy(910 + k, 810 + k);
+        ROWOUT[k] = outside_main(CTX_NOTE[k], CTX_LIST[k * 13]);
+      ) : (
+        strcpy(900 + k, 680 + k);
+        strcpy(910 + k, 820 + k); (k >= 2 && k != 5) ? strcat(910 + k, #ctxlabel);
+        ROWOUT[k] = outside_main(CTX_NOTE[k], CTX_LIST[k * 13]);
+      );
+      k += 1;
+    );
+    row == 2 ? (
+      i = 0;
+      loop(min(plr_n, 32), triad_name(940 + i, PLRP[i * 2], PLRP[i * 2 + 1]); i += 1; );
+      plr_path_n = min(plr_n, 32);
+    );
+    ctx_main();
+  );
+  row_sig_done = row_sig_req;
+);
+
+function h_ref_display() (
+  ref_shown = 0;
+  vl_on() ? (
+    resolve_reference() > 0 ? (
+      memcpy(WORK + 20, REF, refn); sort_arr(WORK + 20, refn);
+      chord_name_of(#refname, WORK + 20, refn);
+      notes_text(#refnotes, REF, refn);
+      strcpy(#refsrc, ref_src == 1 ? "MIDI keyboard" : "last chord");
+      ref_shown = 1;
+    );
+  );
+  kb_held_n >= 2 ? ( chord_name_of(#kbname, KBHELD, kb_held_n); kb_shown = 1; ) : kb_shown = 0;
+);
+
+// PLR navigation (from the interface)
+function plr_descend(k) (
+  plr_state(); ctx_plr();
+  plr_n < 32 ? ( PLRP[plr_n * 2] = PLRQ[k * 2]; PLRP[plr_n * 2 + 1] = PLRQ[k * 2 + 1]; plr_n += 1; );
+  ctx_main();
+);
+function plr_back() ( plr_state(); plr_n > 1 ? plr_n -= 1; );
+function plr_jump(n) ( plr_state(); (n >= 1 && n < plr_n) ? plr_n = n; );
+
+// extra request kinds: 6 refresh the row, 7 reset the voice leading reference,
+// 9 PLR go down (k), 10 PLR back, 11 PLR jump (n), 12 drone from the current chord
+function h_requests2(kind a b) local(k) (
+  kind == 6 ? h_row_display() :
+  kind == 7 ? ( mem_n = 0; mem_seq = kb_seq; kb_last_n = 0; ) :
+  kind == 9 ? ( plr_descend(a); h_row_display(); ) :
+  kind == 10 ? ( plr_back(); h_row_display(); ) :
+  kind == 11 ? ( plr_jump(a); h_row_display(); ) :
+  kind == 12 ? (
+    dr_n = 0; k = 0; loop(min(nvoices, 16), DR[dr_n] = VOICES[k]; dr_n += 1; k += 1; );
+    refresh_drone(0);
+  ) :
+  kind == 13 ? (
+    memcpy(DR, DRSTG, 16); dr_n = drstg_n;
+    (a && dr_n) ? HSET[S_DRONE] = 1;
+    refresh_drone(0);
+  );
+);
+
+function h_requests() local(i kind a b) (
+  while (rq_tail < rq_head) (
+    i = rq_tail % RQN; kind = RQ[i * 4]; a = RQ[i * 4 + 1]; b = RQ[i * 4 + 2];
+    kind == 1 ? ( play_cell(0, a, b, 0, 1); live_label = 0; ) :
+    kind == 2 ? ( play_cell(a, b, a == 1 ? min(12, BOR_T[b]) : 0, 0, 1); live_label = 0; ) :
+    kind == 3 ? stop_all(0) :
+    kind == 4 ? refresh_drone(0) :
+    kind == 5 ? play_cell(0, a, b, 0, 0) :
+    h_requests2(kind, a, b);
+    rq_tail += 1;
+  );
+);
+
+// all of Harmony's per-block work (after the MIDI input)
+function h_block() (
+  (update_scale_sig = Pi(P_TONIC) * 100 + Pi(P_SCALE)) != scale_sig ? ( update_scale(); ctx_main(); );
+  h_requests();
+  (live_due > 0 && live_clock >= live_due) ? ( live_due = 0; kb_held_n >= 2 ? play_recognised(0); );
+  live_clock += samplesblock;
+  cc_dirty_ui ? ( cc_send = cc_dirty_ui; cc_dirty_ui = 0; );
+  (live_clock - ref_clock > srate * 0.15) ? ( ref_clock = live_clock; h_ref_display(); );
+  cc_send == 1 ? send_cc(0, HSET[S_CC1], slider45) : cc_send == 2 ? send_cc(0, HSET[S_CC2], slider46);
+  cc_send = 0;
+);
+
+// ================================================================= interface (@gfx)
+
+C_ACC2 = $x8FD6C9;
+
+function seg_bar(x y w h n first sel lab_base) local(k cw r) (
+  r = -1; cw = (w - (n - 1) * 2 * sc) / n; k = 0;
+  loop(n, box(x + k * (cw + 2 * sc), y, cw, h, lab_base + k, sel == k, C_ACC) ? r = k; k += 1; );
+  r;
+);
+
+// simple text field: id 1 = position, 2 = drone notes
+function text_field(x y w h id src) local(tw th) (
+  hex(C_PANEL2, 1); gfx_rect(x, y, w, h);
+  tf_focus == id ? ( hex(C_ACC, 1); gfx_rect(x, y, w, h, 0); );
+  F(1); hex(C_TEXT, 1); gfx_x = x + 8 * sc; gfx_measurestr("A", tw, th); gfx_y = y + (h - th) / 2;
+  gfx_drawstr(tf_focus == id ? #tfbuf : src);
+  tf_focus == id && (floor(time_precise() * 2) % 2) ? ( gfx_measurestr(#tfbuf, tw, th); hex(C_TEXT, 1); gfx_rect(x + 8 * sc + tw + sc, y + 5 * sc, sc, h - 10 * sc); );
+  click && inside(x, y, w, h) && tf_focus != id ? ( tf_focus = id; strcpy(#tfbuf, src); );
+);
+
+// "C2 G2 Bb3" or MIDI numbers -> DR list; 1 if fine
+function parse_notes_into_drone(s) local(n i st c len p base acc oct neg ok cnt k2) (
+  n = strlen(s); i = 0; cnt = 0; ok = 1;
+  while (i < n && ok) (
+    c = str_getchar(s, i);
+    (c == 32 || c == ',' || c == ';') ? i += 1 : (
+      st = i; while (i < n && (c = str_getchar(s, i)) != 32 && c != ',' && c != ';') ( i += 1; );
+      strcpy_substr(#nt, s, st, i - st); len = strlen(#nt);
+      c = str_getchar(#nt, 0);
+      (c >= '0' && c <= '9') ? (
+        p = 0; k2 = 0; loop(len, p = p * 10 + str_getchar(#nt, k2) - '0'; k2 += 1; );
+      ) : (
+        c >= 'a' ? c -= 32;
+        base = c == 'C' ? 0 : c == 'D' ? 2 : c == 'E' ? 4 : c == 'F' ? 5 : c == 'G' ? 7 : c == 'A' ? 9 : c == 'B' ? 11 : -100;
+        acc = 0; k2 = 1;
+        while (k2 < len && ((c = str_getchar(#nt, k2)) == '#' || c == 'b')) ( acc += c == '#' ? 1 : -1; k2 += 1; );
+        neg = 0; k2 < len && str_getchar(#nt, k2) == '-' ? ( neg = 1; k2 += 1; );
+        oct = 0; k2 >= len ? base = -100;
+        while (k2 < len) ( c = str_getchar(#nt, k2); (c >= '0' && c <= '9') ? oct = oct * 10 + c - '0' : base = -100; k2 += 1; );
+        neg ? oct = -oct;
+        p = (oct + 1) * 12 + base + acc;
+      );
+      (p >= 0 && p <= 127 && cnt < 16) ? ( DRSTG[20 + cnt] = p; cnt += 1; ) : ok = 0;
+    );
+  );
+  ok ? (
+    sort_arr(DRSTG + 20, cnt); drstg_n = 0; k2 = 0;
+    loop(cnt, (drstg_n == 0 || DRSTG[drstg_n - 1] != DRSTG[20 + k2]) ? ( DRSTG[drstg_n] = DRSTG[20 + k2]; drstg_n += 1; ); k2 += 1; );
+  );
+  ok;
+);
+
+function drone_text(dst) local(k) (
+  strcpy(dst, ""); k = 0;
+  loop(dr_n, k ? strcat(dst, " "); sprintf(#tn3, "%s%d", pc_name(DR[k]), floor(DR[k] / 12) - 1); strcat(dst, #tn3); k += 1; );
+);
+
+function doubling_label(dst tok) local(kind n a) (
+  kind = floor(tok / 1000); n = tok - kind * 1000 - 500; a = abs(n);
+  kind == 2 ? sprintf(dst, "%s%d steps", n < 0 ? "-" : "+", a + 1) :
+  a == 12 ? sprintf(dst, "%s8ve", n < 0 ? "-" : "+") :
+  a == 24 ? sprintf(dst, "%s15ma", n < 0 ? "-" : "+") :
+  a == 0 ? strcpy(dst, "=") : (
+    sprintf(dst, "%s%s", n < 0 ? "-" : "+", a % 12 == 1 ? "m2" : a % 12 == 2 ? "M2" : a % 12 == 3 ? "m3" : a % 12 == 4 ? "M3" :
+      a % 12 == 5 ? "P4" : a % 12 == 6 ? "TT" : a % 12 == 7 ? "P5" : a % 12 == 8 ? "m6" : a % 12 == 9 ? "M6" : a % 12 == 10 ? "m7" : a % 12 == 11 ? "M7" : "8ve");
+    a > 12 ? strcat(dst, "+8");
+  );
+);
+
+function cc_label(dst n) (
+  n == 1 ? strcpy(dst, "CC 1  Modulation") : n == 11 ? strcpy(dst, "CC 11  Expression") : n == 7 ? strcpy(dst, "CC 7  Volume") :
+  n == 74 ? strcpy(dst, "CC 74  Brightness") : n == 2 ? strcpy(dst, "CC 2  Breath") : n == 21 ? strcpy(dst, "CC 21") : sprintf(dst, "CC %d", n);
+);
+
+function choose_cc(cur) local(r) (
+  r = gfx_showmenu("CC 1  Modulation|CC 2  Breath|CC 7  Volume|CC 11  Expression|CC 21|CC 64  Sustain|CC 74  Brightness|CC 71  Resonance|CC 91  Reverb|CC 93  Chorus");
+  r == 1 ? 1 : r == 2 ? 2 : r == 3 ? 7 : r == 4 ? 11 : r == 5 ? 21 : r == 6 ? 64 : r == 7 ? 74 : r == 8 ? 71 : r == 9 ? 91 : r == 10 ? 93 : cur;
+);
+
+function section(x y w title) (
+  hex(C_LINE, 1); gfx_rect(x, y, w, sc);
+  F(3); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 8 * sc; gfx_drawstr(title);
+  y + 26 * sc;
+);
+
+strcpy(980, "GRID"); strcpy(981, "BORROW"); strcpy(982, "PLR"); strcpy(983, "SUBST");
+strcpy(984, "Reference"); strcpy(985, "Play chords");
+strcpy(986, "From chord"); strcpy(987, "Scale type"); strcpy(988, "Parallel");
+strcpy(989, "Lowest note"); strcpy(990, "Root");
+strcpy(991, "None"); strcpy(992, "All"); strcpy(993, "Bass only");
+strcpy(994, "7"); strcpy(995, "9"); strcpy(996, "11"); strcpy(997, "13"); strcpy(998, "sus2"); strcpy(999, "sus4"); strcpy(1000, "no3");
+strcpy(1001, "PLAY"); strcpy(1002, "RAIN");
+
+// ---------------------------------------------------------------- right panel
+function h_panel(x y0 w h) local(y k v r c n K vy ch) (
+  y = y0 - panel_scroll;
+  // MIDI OUT
+  y = section(x, y, w, "MIDI OUT");
+  sprintf(#v, "%d", HSET[S_OUTCH]); r = fader_draw(x, y, (w - 3 * sc) / 2, 26 * sc, "CHANNEL", #v, (HSET[S_OUTCH] - 1) / 15, 601);
+  r == -2 ? HSET[S_OUTCH] = 1 : r >= 0 ? HSET[S_OUTCH] = 1 + floor(r * 15 + 0.5);
+  sprintf(#v, "%d", slider44); r = fader_draw(x + (w + 3 * sc) / 2, y, (w - 3 * sc) / 2, 26 * sc, "VELOCITY", #v, (slider44 - 1) / 126, 602);
+  r == -2 ? ( slider44 = 100; slider_automate(slider44); ) : r >= 0 ? ( slider44 = 1 + floor(r * 126 + 0.5); slider_automate(slider44); );
+  y += 34 * sc;
+  // KEYBOARD
+  y = section(x, y, w, "MIDI KEYBOARD");
+  r = seg_bar(x, y, w, 26 * sc, 2, 0, HSET[S_LIVE], 984); r >= 0 ? HSET[S_LIVE] = r;
+  y += 29 * sc;
+  box(x, y, (w - 3 * sc) / 2, 26 * sc, "LATCH", HSET[S_LATCH], C_ACC) ? HSET[S_LATCH] = !HSET[S_LATCH];
+  box(x + (w + 3 * sc) / 2, y, (w - 3 * sc) / 2, 26 * sc, "THRU", HSET[S_INTHRU], C_ACC) ? HSET[S_INTHRU] = !HSET[S_INTHRU];
+  y += 30 * sc;
+  F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y;
+  HSET[S_LIVE] ? para("Play chords: a chord played on the keyboard is\nrecognised and played again with the voicing,\nchannels and doublings below (as if its degree\nwas pressed). It also sets the chord of Rain.") :
+                 para("Reference: the keyboard chord is the voice-leading\nreference; your notes pass through.");
+  y = gfx_y + 10 * sc;
+  // CONTROLLERS
+  y = section(x, y, w, "CONTROLLERS");
+  k = 1;
+  loop(2,
+    c = k == 1 ? HSET[S_CC1] : HSET[S_CC2];
+    cc_label(#ccl, c);
+    v = k == 1 ? slider45 : slider46;
+    sprintf(#v, "%d", v);
+    r = fader_draw(x, y, w - 74 * sc, 26 * sc, #ccl, #v, v / 127, 610 + k);
+    r == -2 ? r = 0;
+    r >= 0 ? ( k == 1 ? ( slider45 = floor(r * 127 + 0.5); slider_automate(slider45); ) : ( slider46 = floor(r * 127 + 0.5); slider_automate(slider46); ); cc_dirty_ui = k; );
+    box(x + w - 72 * sc, y, 34 * sc, 26 * sc, "CC", 0, C_ACC) ? ( c = choose_cc(c); k == 1 ? HSET[S_CC1] = c : HSET[S_CC2] = c; );
+    box(x + w - 36 * sc, y, 36 * sc, 26 * sc, "L", cc_learn == k, C_ACC) ? cc_learn = cc_learn == k ? 0 : k;
+    y += 29 * sc; k += 1;
+  );
+  F(1); hex(cc_learn ? C_ACC : C_FAINT, 1); gfx_x = x; gfx_y = y;
+  gfx_drawstr(cc_learn ? "move a MIDI controller... (L to cancel)" : "the CC follows the same number from your controller");
+  y += 22 * sc;
+  // DRONE
+  y = section(x, y, w, "DRONE");
+  box(x, y, 70 * sc, 26 * sc, "ON", HSET[S_DRONE], C_ACC) ? ( HSET[S_DRONE] = !HSET[S_DRONE]; rq_push(4, 0, 0); );
+  box(x + 73 * sc, y, 90 * sc, 26 * sc, "HOLD", HSET[S_DRHOLD], C_ACC) ? ( HSET[S_DRHOLD] = !HSET[S_DRHOLD]; rq_push(4, 0, 0); );
+  HSET[S_DRCH] >= 0 ? sprintf(#v, "ch %d", HSET[S_DRCH] + 1) : strcpy(#v, "ch default");
+  box(x + 166 * sc, y, w - 166 * sc, 26 * sc, #v, HSET[S_DRCH] >= 0, C_ACC) ? (
+    gfx_x = x + 166 * sc; gfx_y = y + 26 * sc;
+    r = gfx_showmenu("Default channel|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16");
+    r == 1 ? HSET[S_DRCH] = -1 : r > 1 ? HSET[S_DRCH] = r - 2;
+    rq_push(4, 0, 0);
+  );
+  y += 30 * sc;
+  drone_text(#drt);
+  text_field(x, y, w - 36 * sc, 26 * sc, 2, #drt);
+  box(x + w - 33 * sc, y, 33 * sc, 26 * sc, "+", 0, C_ACC) ? (
+    gfx_x = x + w - 33 * sc; gfx_y = y + 26 * sc;
+    sprintf(#mn, "Scale tonic|Scale fifth|Tonic + fifth|Notes of the current chord|Clear");
+    r = gfx_showmenu(#mn);
+    c = 12 * (HSET[S_OCT]) + Pi(P_TONIC);
+    memcpy(DRSTG, DR, 16); drstg_n = dr_n;
+    r == 1 ? ( DRSTG[drstg_n] = c; drstg_n = min(16, drstg_n + 1); ) :
+    r == 2 ? ( DRSTG[drstg_n] = c + 7; drstg_n = min(16, drstg_n + 1); ) :
+    r == 3 ? ( DRSTG[0] = c; DRSTG[1] = c + 7; drstg_n = 2; ) :
+    r == 4 ? rq_push(12, 0, 0) :
+    r == 5 ? drstg_n = 0;
+    (r >= 1 && r != 4) ? ( sort_arr(DRSTG, drstg_n); rq_push(13, r != 5, 0); );
+  );
+  y += 30 * sc;
+  F(1); hex(C_FAINT, 1); gfx_x = x; gfx_y = y; gfx_drawstr("type notes (C2 G2, F#1, or MIDI numbers), Enter");
+  y += 22 * sc;
+  // VOICE LEADING
+  y = section(x, y, w, "VOICE LEADING");
+  box(x, y, 70 * sc, 26 * sc, "ON", HSET[S_VL], C_ACC) ? ( HSET[S_VL] = !HSET[S_VL]; !HSET[S_VL] ? rq_push(7, 0, 0); );
+  HSET[S_VOICES] == 0 ? strcpy(#v, "auto") : sprintf(#v, "%d", HSET[S_VOICES]);
+  r = fader_draw(x + 73 * sc, y, w - 73 * sc - 36 * sc, 26 * sc, "VOICES", #v, HSET[S_VOICES] == 0 ? 0 : (HSET[S_VOICES] - 1) / 7, 620);
+  r == -2 ? HSET[S_VOICES] = 0 : r >= 0 ? ( v = floor(r * 7 + 0.5); HSET[S_VOICES] = v == 0 ? 0 : v + 1; );
+  box(x + w - 33 * sc, y, 33 * sc, 26 * sc, "R", 0, C_ACC) ? rq_push(7, 0, 0);
+  y += 30 * sc;
+  HSET[S_VL] ? (
+    hex(C_PANEL2, 1); gfx_rect(x, y, w, 44 * sc);
+    ref_shown ? (
+      F(2); hex(C_TEXT, 1); gfx_x = x + 8 * sc; gfx_y = y + 5 * sc; gfx_drawstr(#refname);
+      F(1); hex(C_ACC, 1); gfx_measurestr(#refsrc, k, c); gfx_x = x + w - k - 8 * sc; gfx_y = y + 7 * sc; gfx_drawstr(#refsrc);
+      hex(C_DIM, 1); gfx_x = x + 8 * sc; gfx_y = y + 25 * sc; gfx_drawstr(#refnotes);
+    ) : ( F(1); hex(C_DIM, 1); gfx_x = x + 8 * sc; gfx_y = y + 15 * sc; gfx_drawstr(HSET[S_LIVE] ? "play a chord..." : "play a chord on the keyboard..."); );
+    y += 48 * sc;
+  );
+  // BORROW
+  y = section(x, y, w, "BORROW ROW");
+  r = seg_bar(x, y, w, 26 * sc, 3, 0, HSET[S_BORROW], 986); r >= 0 ? ( HSET[S_BORROW] = r; row_sig_req += 1; );
+  y += 29 * sc;
+  HSET[S_BORROW] == 2 ? (
+    strcpy(#v, 560); strcat(#v, " "); strcat(#v, 60 + parallel_st());
+    box(x, y, w, 26 * sc, #v, 0, C_ACC) ? (
+      gfx_x = x; gfx_y = y + 26 * sc;
+      r = gfx_showmenu("Major|Natural Minor|Harmonic Minor|Melodic Minor|Pentatonic|Ionian|Aeolian|Dorian|Mixolydian|Phrygian|Lydian|Locrian|Lydian Dominant|Mixolydian b6|Phrygian Dominant|Harmonic Major|Double Harmonic|Hungarian Minor|Dorian #4|Lydian Augmented|Whole Tone");
+      r > 0 ? ( HSET[S_PARST] = r - 1; row_sig_req += 1; );
+    );
+    y += 30 * sc;
+  );
+  // POSITION
+  y = section(x, y, w, "POSITION");
+  box(x, y, 90 * sc, 26 * sc, "CUSTOM", HSET[S_POSON], C_ACC) ? HSET[S_POSON] = !HSET[S_POSON];
+  box(x + 93 * sc, y, w - 93 * sc, 26 * sc, "AUTO INVERSION", HSET[S_AUTOINV], C_ACC) ? HSET[S_AUTOINV] = !HSET[S_AUTOINV];
+  y += 30 * sc;
+  text_field(x, y, w - 36 * sc, 26 * sc, 1, #pos);
+  box(x + w - 33 * sc, y, 33 * sc, 26 * sc, "v", 0, C_ACC) ? (
+    gfx_x = x + w - 33 * sc; gfx_y = y + 26 * sc;
+    r = gfx_showmenu("Close   1 3 5 7|Open   1 5 3 7|Drop 2   5 1 3 7|Drop 3   3 1 5 7|Shell   1 3 7|Shell inverted   1 7 3|Rootless A   3 5 7 9|Rootless B   7 9 3 5|Ninth / thirteenth   1 5 3 13 9|Open triad   1 5 3");
+    r == 1 ? strcpy(#pos, "1 3 5 7") : r == 2 ? strcpy(#pos, "1 5 3 7") : r == 3 ? strcpy(#pos, "5 1 3 7") : r == 4 ? strcpy(#pos, "3 1 5 7") :
+    r == 5 ? strcpy(#pos, "1 3 7") : r == 6 ? strcpy(#pos, "1 7 3") : r == 7 ? strcpy(#pos, "3 5 7 9") : r == 8 ? strcpy(#pos, "7 9 3 5") :
+    r == 9 ? strcpy(#pos, "1 5 3 13 9") : r == 10 ? strcpy(#pos, "1 5 3");
+    r > 0 ? HSET[S_POSON] = 1;
+  );
+  y += 30 * sc;
+  F(1); hex(pos_failed ? C_RED : C_FAINT, 1); gfx_x = x; gfx_y = y;
+  gfx_drawstr(pos_failed ? #poserr : "low -> high: 1 3 5 7 9 11 13, b9, #11, R, + = octave up");
+  y += 22 * sc;
+  // VOICES & CHANNELS
+  y = section(x, y, w, "VOICES & MIDI CHANNELS");
+  F(3); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 8 * sc; gfx_drawstr("BASS");
+  r = seg_bar(x + 50 * sc, y, w - 50 * sc, 26 * sc, 2, 0, HSET[S_BASS], 989); r >= 0 ? HSET[S_BASS] = r;
+  y += 29 * sc;
+  F(3); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 8 * sc; gfx_drawstr("SPLIT");
+  r = seg_bar(x + 50 * sc, y, w - 50 * sc, 26 * sc, 3, 0, HSET[S_CHMODE] == 3 ? -1 : HSET[S_CHMODE], 991); r >= 0 ? HSET[S_CHMODE] = r;
+  y += 29 * sc;
+  sprintf(#v, "%d", HSET[S_FIRSTCH] + 1);
+  r = fader_draw(x, y, w, 26 * sc, "FIRST CHANNEL", #v, HSET[S_FIRSTCH] / 15, 621);
+  r == -2 ? HSET[S_FIRSTCH] = 0 : r >= 0 ? HSET[S_FIRSTCH] = floor(r * 15 + 0.5);
+  y += 30 * sc;
+  F(1); hex(HSET[S_CHMODE] == 3 ? C_ACC : C_FAINT, 1); gfx_x = x; gfx_y = y;
+  gfx_drawstr(HSET[S_CHMODE] == 0 ? "all voices on the MIDI OUT channel" : HSET[S_CHMODE] == 1 ? "voice 1 -> first channel, voice 2 -> next..." :
+              HSET[S_CHMODE] == 2 ? "bass -> first channel, upper voices -> next" : "custom: channel chosen per voice");
+  y += 20 * sc;
+  K = nvoices > 0 ? nvoices : (HSET[S_VOICES] > 0 ? HSET[S_VOICES] : 4) + HSET[S_BASS];
+  v = 1;
+  loop(min(K, 16),
+    vy = y;
+    hex(C_PANEL2, 1); gfx_rect(x, vy, w, 26 * sc);
+    ch = voice_channel(v);
+    ch >= 0 ? sprintf(#v, "ch %d", ch + 1) : strcpy(#v, "def.");
+    F(3); hex(ch >= 0 ? C_ACC : C_DIM, 1); gfx_x = x + 6 * sc; gfx_y = vy + 8 * sc; gfx_drawstr(#v);
+    click && inside(x, vy, 44 * sc, 26 * sc) ? (
+      gfx_x = x; gfx_y = vy + 26 * sc;
+      r = gfx_showmenu("Default channel|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16");
+      r > 0 ? (
+        k = 1; loop(16, VCH[k - 1] = voice_channel(k); k += 1; );
+        VCH[v - 1] = r == 1 ? -1 : r - 2; HSET[S_CHMODE] = 3;
+      );
+    );
+    F(1); hex(C_TEXT, 0.8); gfx_x = x + 48 * sc; gfx_y = vy + 7 * sc;
+    v == 1 ? gfx_drawstr(HSET[S_BASS] ? "Bass root" : "Bass") : (v == K && K >= 3) ? gfx_drawstr("Soprano") : ( sprintf(#vn, "Voice %d", v); gfx_drawstr(#vn); );
+    v <= nvoices ? ( hex(C_DIM, 1); gfx_x = x + 118 * sc; sprintf(#vn, "%s%d", pc_name(VOICES[v - 1]), floor(VOICES[v - 1] / 12) - 1); gfx_drawstr(#vn); );
+    // doublings
+    c = x + 158 * sc; k = 0;
+    loop(DBN[v - 1],
+      doubling_label(#dl, DB[(v - 1) * 8 + k]);
+      gfx_measurestr(#dl, n, r); n += 12 * sc;
+      c + n < x + w - 30 * sc ? (
+        hex(inside(c, vy + 4 * sc, n, 18 * sc) ? C_RED : C_LINE, 1); gfx_rect(c, vy + 4 * sc, n, 18 * sc);
+        hex(C_TEXT, 1); gfx_x = c + 6 * sc; gfx_y = vy + 7 * sc; gfx_drawstr(#dl);
+        click && inside(c, vy + 4 * sc, n, 18 * sc) ? (
+          r = k; loop(DBN[v - 1] - k - 1, DB[(v - 1) * 8 + r] = DB[(v - 1) * 8 + r + 1]; r += 1; ); DBN[v - 1] -= 1;
+        );
+        c += n + 3 * sc;
+      );
+      k += 1;
+    );
+    box(x + w - 26 * sc, vy + 3 * sc, 22 * sc, 20 * sc, "+", 0, C_ACC) && DBN[v - 1] < 8 ? (
+      gfx_x = x + w - 26 * sc; gfx_y = vy + 26 * sc;
+      r = gfx_showmenu("Octave above|Octave below|Two octaves above||#Chromatic interval|Perfect fifth +|Perfect fourth +|Major third +|Minor third +|Major sixth +|Minor sixth +|Perfect fifth -|Perfect fourth -||#Scale interval|Third +|Fourth +|Fifth +|Sixth +|Third -|Sixth -||Clear this voice");
+      c = r == 1 ? 1512 : r == 2 ? 1488 : r == 3 ? 1524 : r == 5 ? 1507 : r == 6 ? 1505 : r == 7 ? 1504 : r == 8 ? 1503 :
+          r == 9 ? 1509 : r == 10 ? 1508 : r == 11 ? 1493 : r == 12 ? 1495 :
+          r == 14 ? 2502 : r == 15 ? 2503 : r == 16 ? 2504 : r == 17 ? 2505 : r == 18 ? 2498 : r == 19 ? 2495 : r == 20 ? -1 : 0;
+      c == -1 ? DBN[v - 1] = 0 : c > 0 ? (
+        n = 1; k = 0; loop(DBN[v - 1], DB[(v - 1) * 8 + k] == c ? n = 0; k += 1; );
+        n ? ( DB[(v - 1) * 8 + DBN[v - 1]] = c; DBN[v - 1] += 1; );
+      );
+    );
+    y += 28 * sc; v += 1;
+  );
+  y += 10 * sc;
+  panel_content = y + panel_scroll - y0;
+);
+
+// ---------------------------------------------------------------- the PLAY page
+function h_play_page(x y w h) local(n cw k t hx hy rh rows by sel selcol inscale lab kk r yy) (
+  // chord display
+  F(4); hex(C_TEXT, 1); gfx_x = x; gfx_y = y; gfx_drawstr(chord_count ? #cname : "-");
+  strlen(#clabel) ? ( F(1); hex(C_ACC, 1); gfx_x += 12 * sc; gfx_y = y + 9 * sc; gfx_drawstr(#clabel); );
+  F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 30 * sc; gfx_drawstr(#cnotes);
+  (HSET[S_DRONE] && dr_n) ? ( drone_text(#drt2); gfx_drawstr("      drone  "); gfx_drawstr(#drt2); );
+  // inversion of the selected degree
+  k = HSET[S_SELDEG];
+  sprintf(#v, "%s%d", INV[k] > 0 ? "+" : "", INV[k]);
+  F(3); hex(C_DIM, 1); gfx_x = x + w - 190 * sc; gfx_y = y + 8 * sc; gfx_drawstr("INVERSION");
+  box(x + w - 110 * sc, y, 30 * sc, 26 * sc, "-", 0, C_ACC) ? ( INV[k] = max(-8, INV[k] - 1); rq_push(1, k, SEL_T[k]); );
+  F(2); hex(C_TEXT, 1); gfx_measurestr(#v, kk, r); gfx_x = x + w - 65 * sc - kk / 2; gfx_y = y + 6 * sc; gfx_drawstr(#v);
+  box(x + w - 30 * sc, y, 30 * sc, 26 * sc, "+", 0, C_ACC) ? ( INV[k] = min(8, INV[k] + 1); rq_push(1, k, SEL_T[k]); );
+  y += 52 * sc;
+  // colors
+  F(3); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 8 * sc; gfx_drawstr("COLORS");
+  k = 0; cw = 46 * sc;
+  loop(7,
+    box(x + 62 * sc + k * (cw + 2 * sc), y, cw, 26 * sc, 994 + k, HCOL[k], C_ACC) ? (
+      HCOL[k] = !HCOL[k];
+      (HCOL[k] && k >= 4) ? ( kk = 4; loop(3, kk != k ? HCOL[kk] = 0; kk += 1; ); );
+    );
+    k += 1;
+  );
+  box(x + 62 * sc + 7 * (cw + 2 * sc), y, 26 * sc, 26 * sc, "x", 0, C_ACC) ? memset(HCOL, 0, 7);
+  y += 36 * sc;
+  // rows
+  r = seg_bar(x, y, min(w, 420 * sc), 26 * sc, 4, 0, HSET[S_ROW], 980); r >= 0 ? ( HSET[S_ROW] = r; row_sig_req += 1; );
+  F(1); hex(C_FAINT, 1); gfx_x = x + min(w, 420 * sc) + 12 * sc; gfx_y = y + 7 * sc;
+  gfx_drawstr(HSET[S_ROW] ? "keys 1-7: this row" : "keys 1-7: degrees   arrows: select   Enter: play   0: stop");
+  y += 32 * sc;
+  HSET[S_ROW] ? (
+    // context label (+ PLR path)
+    F(3); hex(C_ACC, 1); gfx_x = x; gfx_y = y;
+    gfx_drawstr(HSET[S_ROW] == 1 ? "SCALE OF " : HSET[S_ROW] == 2 ? "PLR  " : "AROUND "); gfx_drawstr(920);
+    HSET[S_ROW] == 2 ? (
+      F(1); kk = gfx_x + 16 * sc; k = 0;
+      loop(plr_path_n,
+        gfx_measurestr(940 + k, cw, r);
+        hex(k == plr_path_n - 1 ? C_ACC : inside(kk, y - 2 * sc, cw, 16 * sc) ? C_TEXT : C_DIM, 1);
+        gfx_x = kk; gfx_y = y; gfx_drawstr(940 + k);
+        (click && k < plr_path_n - 1 && inside(kk, y - 2 * sc, cw, 16 * sc)) ? rq_push(11, k + 1, 0);
+        kk += cw;
+        k < plr_path_n - 1 ? ( hex(C_FAINT, 1); gfx_x = kk + 4 * sc; gfx_drawstr("->"); kk += 24 * sc; );
+        k += 1;
+      );
+      box(x + w - 150 * sc, y - 4 * sc, 72 * sc, 20 * sc, "GO DOWN", 0, C_ACC) ? rq_push(9, HSET[S_PLRF], 0);
+      box(x + w - 74 * sc, y - 4 * sc, 74 * sc, 20 * sc, "BACK", 0, C_ACC) ? rq_push(10, 0, 0);
+    );
+    y += 20 * sc;
+    cw = (w - 6 * 3 * sc) / 7; k = 0;
+    loop(row_n,
+      hx = x + k * (cw + 3 * sc);
+      sel = HSET[S_ROW] == 2 && k == HSET[S_PLRF];
+      hex(inside(hx, y, cw, 42 * sc) || sel ? C_LINE : C_PANEL2, 1); gfx_rect(hx, y, cw, 42 * sc);
+      hex(C_ACC, 1); gfx_rect(hx, y, cw, 2 * sc);
+      sel ? gfx_rect(hx, y, cw, 42 * sc, 0);
+      F(3); hex(C_DIM, 1); gfx_x = hx + 5 * sc; gfx_y = y + 6 * sc; sprintf(#v, "%d", k + 1); gfx_drawstr(#v);
+      F(2); hex(ROWOUT[k] ? C_ACC : C_TEXT, 1); gfx_x = hx + 18 * sc; gfx_y = y + 5 * sc; gfx_drawstr(900 + k);
+      F(1); hex(C_DIM, 1); gfx_x = hx + 18 * sc; gfx_y = y + 24 * sc; gfx_drawstr(910 + k);
+      click && inside(hx, y, cw, 42 * sc) ? ( HSET[S_ROW] == 2 ? HSET[S_PLRF] = k; rq_push(2, HSET[S_ROW], k); );
+      k += 1;
+    );
+    y += 50 * sc;
+  );
+  // the grid: degrees x chord types
+  n = deg_count; n < 1 ? n = 1;
+  cw = (w - (n - 1) * 3 * sc) / n;
+  rows = 13;
+  rh = max(16 * sc, min(30 * sc, (h - (y - grid_top0) - 24 * sc - rows * 2 * sc) / rows));
+  k = 0;
+  loop(n,
+    hx = x + k * (cw + 3 * sc);
+    selcol = k == HSET[S_SELDEG];
+    F(3); hex(selcol ? C_ACC : C_DIM, 1);
+    sprintf(#v, "%d  ", k + 1); strcat(#v, 620 + k);
+    gfx_measurestr(#v, kk, r); gfx_x = hx + (cw - kk) / 2; gfx_y = y; gfx_drawstr(#v);
+    t = 0;
+    loop(rows,
+      by = y + 20 * sc + t * (rh + 2 * sc);
+      inscale = t < SC_INN[k];
+      sel = t == SEL_T[k];
+      lab = SC_LIST[k * 13 + t];
+      strcpy(#v, 560 + k); strcat(#v, 500 + lab);
+      (sel && selcol) ? hex(C_ACC, 1) : sel ? hex(C_LINE, 1) : inside(hx, by, cw, rh) ? hex(C_LINE, 1) : inscale ? hex(C_PANEL2, 1) : hex(C_VOID, 1);
+      gfx_rect(hx, by, cw, rh);
+      (sel && !selcol) ? ( hex(C_ACC, 1); gfx_rect(hx, by, 2 * sc, rh); );
+      F(sel ? 2 : 1); hex((sel && selcol) ? $x000000 : inscale ? C_TEXT : C_FAINT, 1);
+      gfx_measurestr(#v, kk, r); gfx_x = hx + (cw - kk) / 2; gfx_y = by + (rh - r) / 2; gfx_drawstr(#v);
+      click && inside(hx, by, cw, rh) ? ( HSET[S_SELDEG] = k; SEL_T[k] = t; row_sig_req += 1; rq_push(1, k, t); );
+      t += 1;
+    );
+    k += 1;
+  );
+);
+
+// ---------------------------------------------------------------- keys (window focused)
+function h_keys() local(c d) (
+  while ((c = gfx_getchar()) > 0) (
+    tf_focus ? (
+      c == 13 ? (
+        tf_focus == 1 ? strcpy(#pos, #tfbuf) : tf_focus == 2 ? ( parse_notes_into_drone(#tfbuf) ? rq_push(13, drstg_n > 0, 0); );
+        tf_focus = 0;
+      ) : c == 27 ? tf_focus = 0 :
+      c == 8 ? ( strlen(#tfbuf) ? strcpy_substr(#tfbuf, #tfbuf, 0, strlen(#tfbuf) - 1); ) :
+      (c >= 32 && c < 127) ? ( sprintf(#tch, "%c", c); strcat(#tfbuf, #tch); );
+    ) : (
+      d = c - '1';
+      (d >= 0 && d < 7) ? (
+        HSET[S_ROW] ? ( d < row_n ? ( HSET[S_ROW] == 2 ? HSET[S_PLRF] = d; rq_push(2, HSET[S_ROW], d); ); ) :
+        d < deg_count ? ( HSET[S_SELDEG] = d; row_sig_req += 1; rq_push(1, d, SEL_T[d]); );
+      ) :
+      c == '0' ? rq_push(3, 0, 0) :
+      (c == '+' || c == '=') ? HSET[S_OCT] = min(8, HSET[S_OCT] + 1) :
+      (c == '-' || c == '_') ? HSET[S_OCT] = max(-1, HSET[S_OCT] - 1) :
+      c == 13 ? rq_push(1, HSET[S_SELDEG], SEL_T[HSET[S_SELDEG]]) :
+      c == 1818584692 ? ( HSET[S_SELDEG] = max(0, HSET[S_SELDEG] - 1); row_sig_req += 1; rq_push(5, HSET[S_SELDEG], SEL_T[HSET[S_SELDEG]]); ) :
+      c == 1919379572 ? ( HSET[S_SELDEG] = min(deg_count - 1, HSET[S_SELDEG] + 1); row_sig_req += 1; rq_push(5, HSET[S_SELDEG], SEL_T[HSET[S_SELDEG]]); ) :
+      c == 30064 ? ( d = HSET[S_SELDEG]; SEL_T[d] = max(0, SEL_T[d] - 1); row_sig_req += 1; rq_push(5, d, SEL_T[d]); ) :
+      c == 1685026670 ? ( d = HSET[S_SELDEG]; SEL_T[d] = min(12, SEL_T[d] + 1); row_sig_req += 1; rq_push(5, d, SEL_T[d]); ) :
+      c == 9 ? h_tab = !h_tab;
+    );
+  );
+);
+
+// ---------------------------------------------------------------- the whole window
+function h_gfx() local(top x w pw r k t) (
+  hex(C_VOID, 1); gfx_rect(0, 0, gfx_w, gfx_h);
+  top = 44 * sc;
+  h_tab == 1 ? rain_gfx(0, top, gfx_w, gfx_h - top) : (
+    pw = min(360 * sc, gfx_w * 0.38);
+    w = gfx_w - pw - 36 * sc;
+    grid_top0 = top + 14 * sc;
+    h_play_page(12 * sc, top + 14 * sc, w, gfx_h - top - 14 * sc);
+    hex(C_PANEL, 1); gfx_rect(gfx_w - pw - 12 * sc, top + 10 * sc, pw, gfx_h - top - 20 * sc);
+    // the panel scrolls with the wheel
+    inside(gfx_w - pw - 12 * sc, top, pw, gfx_h - top) && wheel != 0 ? (
+      panel_scroll = max(0, min(max(0, panel_content - (gfx_h - top - 30 * sc)), panel_scroll - wheel / 120 * 40 * sc));
+      wheel = 0;
+    );
+    h_panel(gfx_w - pw, top + 20 * sc, pw - 24 * sc, gfx_h - top - 30 * sc);
+  );
+  // header, drawn last (the panel scrolls under it)
+  hex(C_VOID, 1); gfx_rect(0, 0, gfx_w, top);
+  hex(C_LINE, 1); gfx_rect(0, top - sc, gfx_w, sc);
+  F(4); hex(C_TEXT, 1); gfx_x = 12 * sc; gfx_y = 10 * sc; gfx_drawstr("HARMONY");
+  x = gfx_x + 24 * sc;
+  k = 0;
+  loop(2,
+    F(3); hex(h_tab == k ? C_TEXT : C_DIM, 1); gfx_measurestr(1001 + k, t, r);
+    gfx_x = x; gfx_y = 16 * sc; gfx_drawstr(1001 + k);
+    h_tab == k ? ( hex(C_ACC, 1); gfx_rect(x, 16 * sc + r + 5 * sc, t, 2 * sc); );
+    click && inside(x - 6 * sc, 6 * sc, t + 12 * sc, 32 * sc) ? h_tab = k;
+    x += t + 22 * sc;
+    k += 1;
+  );
+  // key, scale, octave, stop
+  x = gfx_w - 12 * sc;
+  box(x - 60 * sc, 8 * sc, 60 * sc, 28 * sc, "STOP", 0, C_RED) ? rq_push(3, 0, 0);
+  x -= 66 * sc;
+  box(x - 28 * sc, 8 * sc, 28 * sc, 28 * sc, "+", 0, C_ACC) ? HSET[S_OCT] = min(8, HSET[S_OCT] + 1);
+  sprintf(#v, "OCT %d", HSET[S_OCT]);
+  F(3); hex(C_TEXT, 1); gfx_measurestr(#v, t, r); gfx_x = x - 34 * sc - t; gfx_y = 16 * sc; gfx_drawstr(#v);
+  x -= 40 * sc + t;
+  box(x - 28 * sc, 8 * sc, 28 * sc, 28 * sc, "-", 0, C_ACC) ? HSET[S_OCT] = max(-1, HSET[S_OCT] - 1);
+  x -= 36 * sc;
+  pmenu(x - 200 * sc, 8 * sc, 200 * sc, 28 * sc, P_SCALE, "Major|Natural Minor|Harmonic Minor|Melodic Minor|Pentatonic|Ionian|Aeolian|Dorian|Mixolydian|Phrygian|Lydian|Locrian|Lydian Dominant|Mixolydian b6|Phrygian Dominant|Harmonic Major|Double Harmonic|Hungarian Minor|Dorian #4|Lydian Augmented|Whole Tone");
+  x -= 204 * sc;
+  pmenu(x - 90 * sc, 8 * sc, 90 * sc, 28 * sc, P_TONIC, "C|C#|D|D#|E|F|F#|G|G#|A|A#|B");
+  x -= 100 * sc;
+  kb_shown ? ( F(2); hex(C_ACC, 1); gfx_measurestr(#kbname, t, r); gfx_x = x - t; gfx_y = 14 * sc; gfx_drawstr(#kbname); );
+  // the row shown above the grid is recomputed by @block when something changed
+  rq_sig = HSET[S_ROW] * 1000000 + HSET[S_SELDEG] * 10000 + SEL_T[HSET[S_SELDEG]] * 100 + HSET[S_BORROW] * 10 + HSET[S_PARST] + Pi(P_TONIC) * 0.01 + Pi(P_SCALE) * 0.0001 + row_sig_req * 1000000000;
+  rq_sig != last_rq_sig ? ( last_rq_sig = rq_sig; rq_push(6, 0, 0); );
+  h_keys();
+);
+
+// ================================================================= state
+function h_serialize() local(ver) (
+  ver = 1; file_var(0, ver);
+  file_mem(0, HSET, NSET);
+  file_mem(0, SEL_T, 12); file_mem(0, INV, 12); file_mem(0, BOR_T, 12); file_mem(0, HCOL, 7);
+  file_var(0, dr_n); dr_n = max(0, min(16, dr_n)); file_mem(0, DR, 16);
+  file_mem(0, DB, 128); file_mem(0, DBN, 16); file_mem(0, VCH, 16);
+  file_string(0, #pos);
+  file_var(0, plr_n); plr_n = max(0, min(32, plr_n)); file_mem(0, PLRP, 64); file_var(0, plr_origin);
+);
+
+update_scale(); ctx_main();
+last_cc1 = slider45; last_cc2 = slider46;
+
+@slider
+slider43 != last_import ? ( last_import = slider43; do_import(); );
+update_steps();
+slider45 != last_cc1 ? ( last_cc1 = slider45; cc_send = 1; );
+slider46 != last_cc2 ? ( last_cc2 = slider46; cc_send = 2; );
+
+@block
+rain_begin_block();
+while (midirecv(ofs, m1, m2, m3)) (
+  hused = h_midi_in(ofs, m1, m2, m3);
+  rain_midi_in(ofs, m1, m2, m3);
+  !hused ? midisend(ofs, m1, m2, m3);
+);
+h_block();
+last_cc1 = slider45; last_cc2 = slider46;
+rain_block();
+
+@serialize
+rain_serialize();
+h_serialize();
+
+@gfx 1180 760
+ui_begin();
+h_gfx();
+ui_end();

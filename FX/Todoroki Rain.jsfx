@@ -1,0 +1,99 @@
+// @description Rain - drops fall, bounce on angled lines and play a MIDI note on every impact
+// @author Todoroki
+// @version 1.1
+// @changelog
+//   - Engine moved to Todoroki Rain.jsfx-inc (shared with Harmony), same behaviour
+//   - Live chords: follows the chord held on the MIDI input
+//   - First version: emitter (uniform, gauss, center, LFO), angled lines, splitting drops,
+//     velocity loss, notes carried by the drops (scale, chord progression, sequence), grid timing, MIDI in
+// @about
+//   # Rain
+//
+//   Generative MIDI effect. Drops fall from an emitter at the top of the window, bounce on
+//   lines you draw (any angle) and play their note at every impact. Put a synth after it.
+//
+//   - Emission: Uniform, Gauss, Center, or a point moved by an LFO synced to the project
+//   - Generator on a rhythmic grid (density, intensity, humanize, lanes) and/or live MIDI in
+//   - The drops carry the notes: pool Scale, Chord (follows a progression) or Sequence,
+//     picked by position, at random or as an arpeggio (up, down, up-down)
+//   - Bounce, velocity loss per bounce, split on impact (number, angle, depth), walls
+//   - Fall time in beats (follows the tempo), impacts on the grid or free
+//   - Optional note at the birth of a drop and on the ground
+//   - Live chords: the notes held on the MIDI input set the chord of the rain
+//   - Opens the .rain files exported by the Chorder Android app and the ChordMachineGun
+//     progressions, with the action **Todoroki_Rain Import**
+// @provides
+//   .
+//   Todoroki Rain.jsfx-inc
+desc:Rain - drops, angled lines, a MIDI note on every impact
+tags:MIDI generator generative rain physics bounce
+in_pin:none
+out_pin:none
+options:gmem=TodorokiRain gfx_hz=60
+
+slider1:2<0.25,8,0.25>-Fall (beats)
+slider2:1<0,1,1{Off,On}>-Generator
+slider3:3<0,8,1{1/1,1/2,1/4,1/8,1/16,1/32,1/4T,1/8T,1/16T}>-Rate
+slider4:60<0,100,1>-Density (%)
+slider5:80<0,100,1>-Intensity (%)
+slider6:15<0,100,1>-Humanize (%)
+slider7:0<0,3,1{Uniform,Gauss,Center,LFO}>-Emission
+slider8:0.5<0,1,0.01>-Center
+slider9:0.4<0,0.5,0.01>-Width
+slider10:8<0.25,64,0.25>-LFO period (beats)
+slider11:0<0,3,1{Sine,Triangle,Saw,S&H}>-LFO shape
+slider12:0<0,16,1>-Lanes
+slider13:0<0,100,1>-Drift (%)
+slider14:25<0,90,1>-Velocity loss (%)
+slider15:55<0,100,1>-Bounce (%)
+slider16:1<1,6,1>-Split
+slider17:60<0,180,1>-Split angle (deg)
+slider18:1<0,4,1>-Split depth
+slider19:8<1,32,1>-Max bounces
+slider20:1<0,1,1{Off,On}>-Walls
+slider21:1<0,2,1{Scale,Chord,Sequence}>-Notes
+slider22:0<0,4,1{Position,Random,Up,Down,Up-Down}>-Pick
+slider23:0<0,11,1{C,C#,D,D#,E,F,F#,G,G#,A,A#,B}>-Key
+slider24:0<0,20,1{Major,Natural Minor,Harmonic Minor,Melodic Minor,Pentatonic,Ionian,Aeolian,Dorian,Mixolydian,Phrygian,Lydian,Locrian,Lydian Dominant,Mixolydian b6,Phrygian Dominant,Harmonic Major,Double Harmonic,Hungarian Minor,Dorian #4,Lydian Augmented,Whole Tone}>-Scale
+slider25:4<1,7,1>-Octave
+slider26:8<1,24,1>-Range
+slider27:1<0,1,1{Free,Grid}>-Timing
+slider28:4<0,8,1{1/1,1/2,1/4,1/8,1/16,1/32,1/4T,1/8T,1/16T}>-Grid
+slider29:0.25<0.0625,4,0.0625>-Note length (beats)
+slider30:30<1,127,1>-Vel min
+slider31:120<1,127,1>-Vel max
+slider32:0<0,1,1{Off,On}>-Note at birth
+slider33:1<0,1,1{Off,On}>-Note on ground
+slider34:1<1,16,1>-MIDI channel
+slider35:1<0,1,1{Off,On}>-MIDI in
+slider36:36<0,127,1>-In low
+slider37:96<0,127,1>-In high
+slider38:0<0,1,1{Off,On}>-MIDI thru
+slider39:1<0,1,1{Off,On}>-Snap
+slider40:1<0,1,1{Off,On}>-Progression
+slider41:1<0,1,1{Off,On}>-Run when stopped
+slider42:1<0,1,1{Off,On}>-Live chords (held MIDI notes)
+slider43:0<0,1000000,1>-Import (set by the Rain import action)
+
+import Todoroki Rain.jsfx-inc
+
+@init
+
+@slider
+slider43 != last_import ? ( last_import = slider43; do_import(); );
+update_steps();
+
+@block
+rain_begin_block();
+while (midirecv(ofs, m1, m2, m3)) (
+  rain_midi_in(ofs, m1, m2, m3) ? 0 : midisend(ofs, m1, m2, m3);
+);
+rain_block();
+
+@serialize
+rain_serialize();
+
+@gfx 960 600
+ui_begin();
+rain_gfx(0, 0, gfx_w, gfx_h);
+ui_end();
