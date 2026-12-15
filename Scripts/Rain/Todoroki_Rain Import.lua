@@ -1,7 +1,11 @@
 -- @description Rain Import - open a .rain (Chorder) or a ChordMachineGun progression in Rain
 -- @author Todoroki
--- @version 1.1
+-- @version 1.4
 -- @changelog
+--   - Lines: "ignore impacts" percentage (8th number of a "line")
+--   - Extra sources ("src" lines of a .rain): place, rhythm, density, notes, channel
+--   - Rain's notes come from one choice (Scale, Play, Progression, Sequence): imports set Progression,
+--     older .rain files are converted
 --   - Also imports into Harmony (Rain tab), the track's first Rain or Harmony is used
 --   - First version: .rain files exported by Chorder (Android), ChordMachineGun 2 sketch slots,
 --     key of ChordMachineGun 2 or 1, adds Rain to the selected track when it is missing
@@ -87,6 +91,8 @@ local function clearTransfer()
   reaper.gmem_write(100, -1)
   reaper.gmem_write(1000, -1)
   reaper.gmem_write(2000, -1)
+  reaper.gmem_write(4100, -1)
+  for i = 0, 63 do reaper.gmem_write(4200 + i, 0) end
   reaper.gmem_write(3999, 0)
 end
 
@@ -124,7 +130,7 @@ end
 
 local function parseRain(text)
   if not text:find("RAIN") then return nil end
-  local doc = { params = {}, lines = {}, chords = {}, seq = {}, name = "Rain" }
+  local doc = { params = {}, lines = {}, chords = {}, seq = {}, sources = {}, name = "Rain" }
   for raw in (text .. "\n"):gmatch("([^\r\n]*)\r?\n") do
     local line = raw:match("^%s*(.-)%s*$")
     if line ~= "" and line:sub(1, 1) ~= "#" then
@@ -145,6 +151,11 @@ local function parseRain(text)
           if #list == 0 then list = { 0, 4, 7 } end
           doc.chords[#doc.chords + 1] = { pc = (tonumber(pc) or 0) % 12, beats = tonumber(beats) or 4, ints = list, name = name }
         end
+      elseif key == "src" then
+        -- extra source: x y width rate density mode octave range pick note chan mute point intensity
+        local v = {}
+        for w in rest:gmatch("%S+") do v[#v + 1] = tonumber(w) or 0 end
+        if #v >= 14 and #doc.sources < 5 then doc.sources[#doc.sources + 1] = v end
       elseif key == "seq" then
         for w in rest:gmatch("%S+") do
           local n = tonumber(w)
@@ -154,6 +165,18 @@ local function parseRain(text)
         doc.params[KEY_INDEX[key]] = tonumber(rest)
       end
     end
+  end
+  -- RAIN 1 (older files): Chord mode + "prog" / "live" switches -> one choice
+  local ver = tonumber(text:match("RAIN%s+(%d+)")) or 1
+  local m = doc.params[KEY_INDEX.mode]
+  if ver < 2 and m then
+    m = math.floor(m + 0.5)
+    if m == 2 then m = 3
+    elseif m == 1 then
+      if doc.params[KEY_INDEX.live] == 1 then m = 1
+      elseif doc.params[KEY_INDEX.prog] == 1 or #doc.chords > 0 then m = 2 end
+    end
+    doc.params[KEY_INDEX.mode] = m
   end
   return doc
 end
@@ -180,11 +203,17 @@ local function importRainFile()
   reaper.gmem_write(100, #doc.lines)
   for k, v in ipairs(doc.lines) do
     for i = 1, 7 do reaper.gmem_write(101 + (k - 1) * 7 + (i - 1), v[i]) end
+    reaper.gmem_write(4200 + (k - 1), v[8] or 0)     -- ignore impacts (%)
   end
   writeChords(doc.chords)
   reaper.gmem_write(2000, #doc.seq)
   for k, n in ipairs(doc.seq) do reaper.gmem_write(2000 + k, n) end
   writeString(3999, doc.name, 63)
+  reaper.gmem_write(4100, #doc.sources)
+  for k, v in ipairs(doc.sources) do
+    for i = 1, 14 do reaper.gmem_write(4101 + (k - 1) * 16 + (i - 1), v[i]) end
+    reaper.gmem_write(4101 + (k - 1) * 16 + 14, 0)
+  end
   trigger(track, fx)
 
   if doc.bpm then
@@ -238,12 +267,8 @@ local function sendKeyAndChords(tonic, scale, chords)
   reaper.gmem_write(1 + KEY_INDEX.scale, scale)
   if chords then
     writeChords(chords)
-    reaper.gmem_write(1 + KEY_INDEX.prog, 1)
-    reaper.gmem_write(1 + KEY_INDEX.live, 0)
-    -- Scale mode would ignore the chords: switch to Chord mode
-    if math.floor(reaper.TrackFX_GetParam(track, fx, KEY_INDEX.mode) + 0.5) == 0 then
-      reaper.gmem_write(1 + KEY_INDEX.mode, 1)
-    end
+    -- the notes now come from the imported progression
+    reaper.gmem_write(1 + KEY_INDEX.mode, 2)
   end
   trigger(track, fx)
 end

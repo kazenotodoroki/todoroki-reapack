@@ -1,8 +1,21 @@
 // @description Rain - drops fall, bounce on angled lines and play a MIDI note on every impact
 // @author Todoroki
-// @version 1.1
+// @version 1.5
 // @changelog
-//   - Engine moved to Todoroki Rain.jsfx-inc (shared with Harmony), same behaviour
+//   - FULL also covers the whole screen (REAPER's window bars hidden) when the script
+//     "Todoroki_Fullscreen" runs (js_ReaScriptAPI needed)
+//   - Smoother drops (drawn at the time of the frame); HQ / LITE switch (LITE: fewer layers of light)
+//   - Longer impact log (32 lines; the full screen fills its height); no LOG button in full screen
+//   - Lines: IGNORE IMPACTS (% of the impacts that play nothing); a click in the void deselects
+//   - SOURCES page: up to 5 more sources (place, height, width, rate, density, notes from
+//     Scale / Play / Progression / Sequence / one note, octave, range, pick, MIDI channel, mute)
+//   - Full screen (FULL, Esc to leave): the picture fills a 16:9 window, console and readouts aside
+//   - Impact console: the last notes in white, sci-fi style (LOG to hide)
+//   - MIDI trigger (MIDI page): Gate / Toggle / Restart from a note, with Learn; RESTART button
+//   - Cosmic look: nebula, neon lines, luminous drops, rings of light
+//   - RUN / STOP button (Rain starts stopped), one self-contained file
+//   - One choice for the notes: Scale, Play (MIDI in), Progression or Sequence
+//   - PRESETS menu: 8 presets, 10 slots of your own (saved with the project), rename
 //   - Live chords: follows the chord held on the MIDI input
 //   - First version: emitter (uniform, gauss, center, LFO), angled lines, splitting drops,
 //     velocity loss, notes carried by the drops (scale, chord progression, sequence), grid timing, MIDI in
@@ -22,9 +35,6 @@
 //   - Live chords: the notes held on the MIDI input set the chord of the rain
 //   - Opens the .rain files exported by the Chorder Android app and the ChordMachineGun
 //     progressions, with the action **Todoroki_Rain Import**
-// @provides
-//   .
-//   Todoroki Rain.jsfx-inc
 desc:Rain - drops, angled lines, a MIDI note on every impact
 tags:MIDI generator generative rain physics bounce
 in_pin:none
@@ -51,7 +61,7 @@ slider17:60<0,180,1>-Split angle (deg)
 slider18:1<0,4,1>-Split depth
 slider19:8<1,32,1>-Max bounces
 slider20:1<0,1,1{Off,On}>-Walls
-slider21:1<0,2,1{Scale,Chord,Sequence}>-Notes
+slider21:1<0,3,1{Scale,Play,Progression,Sequence}>-Notes from
 slider22:0<0,4,1{Position,Random,Up,Down,Up-Down}>-Pick
 slider23:0<0,11,1{C,C#,D,D#,E,F,F#,G,G#,A,A#,B}>-Key
 slider24:0<0,20,1{Major,Natural Minor,Harmonic Minor,Melodic Minor,Pentatonic,Ionian,Aeolian,Dorian,Mixolydian,Phrygian,Lydian,Locrian,Lydian Dominant,Mixolydian b6,Phrygian Dominant,Harmonic Major,Double Harmonic,Hungarian Minor,Dorian #4,Lydian Augmented,Whole Tone}>-Scale
@@ -70,14 +80,1566 @@ slider36:36<0,127,1>-In low
 slider37:96<0,127,1>-In high
 slider38:0<0,1,1{Off,On}>-MIDI thru
 slider39:1<0,1,1{Off,On}>-Snap
-slider40:1<0,1,1{Off,On}>-Progression
+slider40:1<0,1,1{Off,On}>-(unused)
 slider41:1<0,1,1{Off,On}>-Run when stopped
-slider42:1<0,1,1{Off,On}>-Live chords (held MIDI notes)
+slider42:1<0,1,1{Off,On}>-(unused)
 slider43:0<0,1000000,1>-Import (set by the Rain import action)
 
-import Todoroki Rain.jsfx-inc
 
 @init
+ext_noinit = 1;
+ext_nodenorm = 1;
+gfx_ext_retina = 1;
+
+NP = 42;
+// parameter indexes (0-based, slider = index + 1), same order as Chorder
+P_FALL=0; P_GEN=1; P_RATE=2; P_DENSITY=3; P_INTENSITY=4; P_HUMAN=5; P_EMIT=6; P_CENTER=7; P_WIDTH=8;
+P_LFORATE=9; P_LFOSHAPE=10; P_LANES=11; P_JITTER=12; P_LOSS=13; P_BOUNCE=14; P_SPLIT=15; P_SPREAD=16;
+P_GENS=17; P_LIFE=18; P_WALLS=19; P_MODE=20; P_PICK=21; P_TONIC=22; P_SCALE=23; P_OCTAVE=24; P_RANGE=25;
+P_QUANT=26; P_QDIV=27; P_GATE=28; P_VMIN=29; P_VMAX=30; P_SPAWNNOTE=31; P_GROUNDNOTE=32; P_CHAN=33;
+P_MIDIIN=34; P_INLOW=35; P_INHIGH=36; P_THRU=37; P_SNAP=38; P_PROG=39; P_FREERUN=40; P_LIVE=41;
+
+// memory map
+MAXD = 256; DSTR = 12; D0 = 0; D1 = 3072;     // drops: x y vx vy e gen bn last lt fixedpitch col idx
+OBS = 6144; OSTR = 8; MAXO = 64;              // lines: x y len ang base span oct
+OEND = 6656;                                  // ends cache: ax ay bx by
+CH = 7000; CSTR = 20; MAXC = 64;              // chords: pc beats nints ints[16]
+SEQ = 8400; MAXS = 64;
+PEND = 8500; PSTR = 5; MAXP = 512;            // pending: beat pitch vel isoff id
+ACT = 11100;                                  // active MIDI note id per pitch
+RIP = 11300; RSTR = 8; MAXR = 64;             // ripples: x y t pc e ang pitch
+SCL = 12000;                                  // 21 scales x 12
+STEPS = 12300;
+TCH = 12320;                                  // tonic chord
+PMIN = 12400; PMAX = 12450; PSTEP = 12500; PDEF = 12550;
+DIVB = 12600;
+INQ = 12700; MAXIN = 128;                     // MIDI-in notes of the block: offset pitch vel
+LFL = 13200;                                  // per line: time of the last impact, pitch class
+HELD = 13400;                                 // held MIDI notes (velocity)
+LCH = 13600;                                  // live chord, built from the held notes (CSTR)
+SRC = 19620; SRCW = 16; MAXSRC = 5;           // extra sources: x y width rate density mode octave range pick note chan mute point intensity pickpos pickdir
+RLOG = 90000; RLOGW = 8; RLOGN = 32;          // impact log: time beat source line pitch vel (up to 90255)
+ACTCH = 19800;                                // channel of each sounding note
+
+SRC_Y = 0.04;
+COOLDOWN = 0.03;
+
+function P(i) ( slider(i + 1); );
+function Pi(i) ( floor(slider(i + 1) + 0.5); );
+function pm(i mn mx st df lab) ( PMIN[i] = mn; PMAX[i] = mx; PSTEP[i] = st; PDEF[i] = df; strcpy(100 + i, lab); );
+
+function qv(i v) local(st) (
+  st = PSTEP[i];
+  st > 0 ? v = floor((v - PMIN[i]) / st + 0.5) * st + PMIN[i];
+  max(PMIN[i], min(PMAX[i], v));
+);
+
+function setp(i v) (
+  v = qv(i, v);
+  slider(i + 1) != v ? (
+    slider(i + 1) = v;
+    slider_automate(2 ^ (i + 1));
+  );
+);
+
+pm(0, 0.25, 8, 0.25, 2, "Fall");
+pm(1, 0, 1, 1, 1, "Generator");
+pm(2, 0, 8, 1, 3, "Rate");
+pm(3, 0, 100, 1, 60, "Density");
+pm(4, 0, 100, 1, 80, "Intensity");
+pm(5, 0, 100, 1, 15, "Humanize");
+pm(6, 0, 3, 1, 0, "Emission");
+pm(7, 0, 1, 0.01, 0.5, "Center");
+pm(8, 0, 0.5, 0.01, 0.4, "Width");
+pm(9, 0.25, 64, 0.25, 8, "LFO period");
+pm(10, 0, 3, 1, 0, "LFO shape");
+pm(11, 0, 16, 1, 0, "Lanes");
+pm(12, 0, 100, 1, 0, "Drift");
+pm(13, 0, 90, 1, 25, "Velocity loss");
+pm(14, 0, 100, 1, 55, "Bounce");
+pm(15, 1, 6, 1, 1, "Split");
+pm(16, 0, 180, 1, 60, "Split angle");
+pm(17, 0, 4, 1, 1, "Split depth");
+pm(18, 1, 32, 1, 8, "Max bounces");
+pm(19, 0, 1, 1, 1, "Walls");
+pm(20, 0, 3, 1, 1, "Notes from");
+pm(21, 0, 4, 1, 0, "Pick");
+pm(22, 0, 11, 1, 0, "Key");
+pm(23, 0, 20, 1, 0, "Scale");
+pm(24, 1, 7, 1, 4, "Octave");
+pm(25, 1, 24, 1, 8, "Range");
+pm(26, 0, 1, 1, 1, "Timing");
+pm(27, 0, 8, 1, 4, "Grid");
+pm(28, 0.0625, 4, 0.0625, 0.25, "Note length");
+pm(29, 1, 127, 1, 30, "Vel min");
+pm(30, 1, 127, 1, 120, "Vel max");
+pm(31, 0, 1, 1, 0, "Note at birth");
+pm(32, 0, 1, 1, 1, "Note on ground");
+pm(33, 1, 16, 1, 1, "MIDI channel");
+pm(34, 0, 1, 1, 1, "MIDI in");
+pm(35, 0, 127, 1, 36, "In low");
+pm(36, 0, 127, 1, 96, "In high");
+pm(37, 0, 1, 1, 0, "MIDI thru");
+pm(38, 0, 1, 1, 1, "Snap");
+pm(39, 0, 1, 1, 1, "(unused)");
+pm(40, 0, 1, 1, 1, "Run when stopped");
+pm(41, 0, 1, 1, 1, "(unused)");
+
+DIVB[0] = 4; DIVB[1] = 2; DIVB[2] = 1; DIVB[3] = 0.5; DIVB[4] = 0.25; DIVB[5] = 0.125;
+DIVB[6] = 2/3; DIVB[7] = 1/3; DIVB[8] = 1/6;
+
+function setscale(i s) local(k) ( k = 0; loop(12, SCL[i * 12 + k] = str_getchar(s, k) == '1'; k += 1; ); );
+setscale(0, "101011010101");  setscale(1, "101101011010");  setscale(2, "101101011001");
+setscale(3, "101101010101");  setscale(4, "101010010100");  setscale(5, "101011010101");
+setscale(6, "101101011010");  setscale(7, "101101010110");  setscale(8, "101011010110");
+setscale(9, "110101011010");  setscale(10, "101010110101"); setscale(11, "110101101010");
+setscale(12, "101010110110"); setscale(13, "101011011010"); setscale(14, "110011011010");
+setscale(15, "101011011001"); setscale(16, "110011011001"); setscale(17, "101100111001");
+setscale(18, "101100110110"); setscale(19, "101010101101"); setscale(20, "101010101010");
+
+strcpy(60, "Major"); strcpy(61, "Natural Minor"); strcpy(62, "Harmonic Minor"); strcpy(63, "Melodic Minor");
+strcpy(64, "Pentatonic"); strcpy(65, "Ionian"); strcpy(66, "Aeolian"); strcpy(67, "Dorian");
+strcpy(68, "Mixolydian"); strcpy(69, "Phrygian"); strcpy(70, "Lydian"); strcpy(71, "Locrian");
+strcpy(72, "Lydian Dominant"); strcpy(73, "Mixolydian b6"); strcpy(74, "Phrygian Dominant");
+strcpy(75, "Harmonic Major"); strcpy(76, "Double Harmonic"); strcpy(77, "Hungarian Minor");
+strcpy(78, "Dorian #4"); strcpy(79, "Lydian Augmented"); strcpy(80, "Whole Tone");
+strcpy(40, "C"); strcpy(41, "C#"); strcpy(42, "D"); strcpy(43, "D#"); strcpy(44, "E"); strcpy(45, "F");
+strcpy(46, "F#"); strcpy(47, "G"); strcpy(48, "G#"); strcpy(49, "A"); strcpy(50, "A#"); strcpy(51, "B");
+strcpy(20, "1/1"); strcpy(21, "1/2"); strcpy(22, "1/4"); strcpy(23, "1/8"); strcpy(24, "1/16");
+strcpy(25, "1/32"); strcpy(26, "1/4T"); strcpy(27, "1/8T"); strcpy(28, "1/16T");
+strcpy(30, "Scale"); strcpy(31, "Play"); strcpy(32, "Progression"); strcpy(33, "Sequence");
+strcpy(34, "Uniform"); strcpy(35, "Gauss"); strcpy(36, "Center"); strcpy(37, "LFO");
+strcpy(84, "Sine"); strcpy(85, "Triangle"); strcpy(86, "Saw"); strcpy(87, "S&H");
+strcpy(90, "Position"); strcpy(91, "Random"); strcpy(92, "Up"); strcpy(93, "Down"); strcpy(94, "Up-Down");
+
+function imod(a m) ( a - m * floor(a / m); );
+
+// ---------------------------------------------------------------- state (overwritten by @serialize)
+obs_n = 4;
+OBS[0] = 0.30; OBS[1] = 0.36; OBS[2] = 0.26; OBS[3] = 18;
+OBS[8] = 0.70; OBS[9] = 0.48; OBS[10] = 0.26; OBS[11] = -18;
+OBS[16] = 0.42; OBS[17] = 0.68; OBS[18] = 0.22; OBS[19] = -12;
+OBS[24] = 0.78; OBS[25] = 0.80; OBS[26] = 0.18; OBS[27] = 25;
+ch_n = 0;
+seq_n = 0;
+src_n = 0; play_ch = -1; rlog_head = 0; rlog_count = 0; src_sel = 0;
+rain_tmode = 0; rain_tnote = -1; rain_tch = 0; rain_logon = 1; rain_full = 0;
+strcpy(#name, "Rain");
+last_import = slider43;
+live_ok = 0;
+
+// ---------------------------------------------------------------- engine state (not saved)
+dcur = D0; dnxt = D1; dn = 0;
+pend_n = 0; id_ctr = 0;
+rip_head = 0;
+simt = 0;
+ibeat = 0;
+seq_pos = 0;
+cur_ch = TCH;
+cur_ch_i = -1;
+was_running = 0;
+rng = 12345;
+pick_pos = 0; pick_dir = 1; sh_cycle = -1000000; sh_val = 0; emit_now = 0.5;
+k = 0; loop(64, LFL[k * 2] = -100; k += 1; );
+
+function rnd() ( rand(1); );
+
+function obs_ends(k) local(o r c s e) (
+  o = OBS + k * OSTR; e = OEND + k * 4;
+  r = o[3] * $pi / 180; c = cos(r) * o[2] / 2; s = sin(r) * o[2] / 2;
+  e[0] = o[0] - c; e[1] = o[1] - s; e[2] = o[0] + c; e[3] = o[1] + s;
+);
+function all_ends() local(k) ( k = 0; loop(obs_n, obs_ends(k); k += 1; ); );
+all_ends();
+
+// ---------------------------------------------------------------- notes
+
+function update_steps() local(sc k) (
+  sc = max(0, min(20, Pi(P_SCALE)));
+  steps_n = 0; k = 0;
+  loop(12, SCL[sc * 12 + k] ? ( STEPS[steps_n] = k; steps_n += 1; ); k += 1; );
+  steps_n < 1 ? ( STEPS[0] = 0; steps_n = 1; );
+  // tonic chord: degrees 1 3 5 of the scale
+  TCH[0] = Pi(P_TONIC); TCH[1] = 4;
+  steps_n >= 5 ? (
+    TCH[2] = 3;
+    TCH[3] = STEPS[0]; TCH[4] = STEPS[2 % steps_n] + 12 * floor(2 / steps_n); TCH[5] = STEPS[4 % steps_n] + 12 * floor(4 / steps_n);
+  ) : (
+    TCH[2] = min(3, steps_n); k = 0; loop(TCH[2], TCH[3 + k] = STEPS[k]; k += 1; );
+  );
+);
+
+// the note of pool index idx: scale degree, chord tone (current chord) or step of the sequence
+function pitch_for(idx) local(root p nm mode n) (
+  root = 12 * (Pi(P_OCTAVE) + 1);
+  mode = Pi(P_MODE);
+  n = steps_n;
+  (mode == 1 || mode == 2) && cur_ch[2] >= 1 ? (
+    nm = cur_ch[2];
+    p = root + cur_ch[0] + cur_ch[3 + imod(idx, nm)] + 12 * floor(idx / nm);
+  ) : (mode == 3 && seq_n > 0) ? (
+    p = SEQ[imod(idx, seq_n)];
+  ) : (
+    p = root + Pi(P_TONIC) + STEPS[imod(idx, n)] + 12 * floor(idx / n);
+  );
+  (p >= 0 && p <= 127) ? p : -1;
+);
+
+// ---------------------------------------------------------------- sources (0 = the main one, 1..5 = SRC records)
+// the chord of a source in Play / Progression mode at beat b
+function src_chord(mode b) local(total k pos c done ch) (
+  ch = TCH;
+  mode == 1 && live_ok ? ch = LCH :
+  (mode == 2 && ch_n > 0) ? (
+    total = 0; k = 0; loop(ch_n, total += CH[k * CSTR + 1]; k += 1; );
+    total <= 0 ? ch = CH : (
+      pos = imod(max(0, b), total); k = 0; done = 0;
+      while (!done && k < ch_n) ( c = CH + k * CSTR; (pos < c[1] || k == ch_n - 1) ? ( ch = c; done = 1; ) : ( pos -= c[1]; k += 1; ); );
+    );
+  );
+  ch;
+);
+function src_pitch(s idx) local(r root p mode ch nm n) (
+  s <= 0 ? pitch_for(idx) : (
+    r = SRC + (s - 1) * SRCW; mode = r[5];
+    root = 12 * (r[6] + 1);
+    mode == 4 ? p = r[9] :
+    mode == 3 && seq_n > 0 ? p = SEQ[imod(idx, seq_n)] :
+    mode >= 1 && mode <= 2 ? ( ch = src_chord(mode, now_beat); nm = max(1, ch[2]); p = root + ch[0] + ch[3 + imod(idx, nm)] + 12 * floor(idx / nm); ) :
+    ( n = max(1, steps_n); p = root + Pi(P_TONIC) + STEPS[imod(idx, n)] + 12 * floor(idx / n); );
+    (p >= 0 && p <= 127) ? p : -1;
+  );
+);
+function src_chan(s) local(r) ( s <= 0 ? -1 : ( r = SRC + (s - 1) * SRCW; r[10] >= 1 ? r[10] - 1 : -1; ); );
+// a drop's note now: its MIDI note, or its pool index (+ 1000 x source) read in the chord / scale of its source
+function drop_pitch(fixed idx) local(s) ( s = floor(idx / 1000); fixed >= 0 ? fixed : src_pitch(s, idx - s * 1000); );
+function drop_src(idx) ( floor(idx / 1000); );
+
+// the held notes become the live chord: lowest note = root, the others as intervals
+function build_live() local(p low n k pc) (
+  low = -1; p = 0; loop(128, HELD[p] > 0 && low < 0 ? low = p; p += 1; );
+  low >= 0 ? (
+    LCH[0] = low % 12; LCH[1] = 4; n = 0;
+    pc = 0;
+    loop(12,
+      p = low; k = 0;
+      loop(128 - low, (HELD[p] > 0 && (p - low) % 12 == pc) ? k = 1; p += 1; );
+      k && n < 16 ? ( LCH[3 + n] = pc; n += 1; );
+      pc += 1;
+    );
+    LCH[2] = n; live_ok = 1;
+  );
+);
+
+function update_chord(b) local(total k pos c done) (
+  (Pi(P_MODE) == 1 && live_ok) ? ( cur_ch = LCH; cur_ch_i = -1; ) :
+  (Pi(P_MODE) == 2 && ch_n > 0) ? (
+    total = 0; k = 0; loop(ch_n, total += CH[k * CSTR + 1]; k += 1; );
+    total <= 0 ? ( cur_ch = CH; cur_ch_i = 0; ) : (
+      pos = imod(max(0, b), total);
+      k = 0; done = 0;
+      while (!done && k < ch_n) (
+        c = CH + k * CSTR;
+        (pos < c[1] || k == ch_n - 1) ? ( cur_ch = c; cur_ch_i = k; done = 1; ) : ( pos -= c[1]; k += 1; );
+      );
+    );
+  ) : ( cur_ch = TCH; cur_ch_i = -1; );
+);
+
+// ---------------------------------------------------------------- MIDI out
+
+function chan() ( max(0, min(15, Pi(P_CHAN) - 1)); );
+
+function pend_add(b p v isoff id) local(q) (
+  pend_n < MAXP ? ( q = PEND + pend_n * PSTR; q[0] = b; q[1] = p; q[2] = v; q[3] = isoff; q[4] = id; pend_n += 1; );
+);
+
+function fire_on(ofs p v c) (
+  ACT[p] ? midisend(ofs, $x80 | ACTCH[p], p, 0);
+  id_ctr += 1; ACT[p] = id_ctr; ACTCH[p] = c;
+  midisend(ofs, $x90 | c, p, v);
+  pend_add(now_beat + P(P_GATE), p + 128 * c, 0, 1, id_ctr);
+);
+
+// play_ch: channel of the note (-1: the channel of the MIDI page)
+function play(p e ofs) local(v at q c) (
+  p >= 0 && p <= 127 ? (
+    c = play_ch >= 0 ? play_ch : chan();
+    v = floor(P(P_VMIN) + max(0, min(1, e)) * (P(P_VMAX) - P(P_VMIN)) + 0.5);
+    v = max(1, min(127, v));
+    last_vel = v;
+    at = now_beat;
+    Pi(P_QUANT) ? ( q = DIVB[max(0, min(8, Pi(P_QDIV)))]; at = ceil(now_beat / q - 0.000001) * q; );
+    at - now_beat < 0.000001 ? fire_on(ofs, p, v, c) : pend_add(at, p + 128 * c, v, 0, 0);
+  );
+);
+
+// impact log (shown on the picture): source, line (-1 ground, -2 birth), pitch, velocity
+function rain_log(src ln p) local(r) (
+  r = RLOG + rlog_head * RLOGW;
+  r[0] = time_precise(); r[1] = now_beat; r[2] = src; r[3] = ln; r[4] = p; r[5] = last_vel;
+  rlog_head = (rlog_head + 1) % RLOGN; rlog_count += 1;
+);
+
+function fire_pending(b0 b1 ofs0 len) local(k q o qc qp) (
+  k = 0;
+  while (k < pend_n) (
+    q = PEND + k * PSTR;
+    q[0] <= b1 ? (
+      o = ofs0 + (b1 > b0 ? floor(max(0, min(1, (q[0] - b0) / (b1 - b0))) * (len - 1)) : 0);
+      qc = floor(q[1] / 128); qp = q[1] - qc * 128;
+      q[3] ? (
+        ACT[qp] == q[4] ? ( ACT[qp] = 0; midisend(o, $x80 | qc, qp, 0); );
+      ) : fire_on(o, qp, q[2], qc);
+      // remove: move the last one here
+      pend_n -= 1;
+      q[0] = PEND[pend_n * PSTR]; q[1] = PEND[pend_n * PSTR + 1]; q[2] = PEND[pend_n * PSTR + 2];
+      q[3] = PEND[pend_n * PSTR + 3]; q[4] = PEND[pend_n * PSTR + 4];
+    ) : k += 1;
+  );
+);
+
+function all_off(ofs) local(p) (
+  pend_n = 0;
+  p = 0; loop(128, ACT[p] ? ( ACT[p] = 0; midisend(ofs, $x80 | ACTCH[p], p, 0); ); p += 1; );
+);
+
+// ---------------------------------------------------------------- drops
+
+function ripple(x y p e ang) local(r) (
+  r = RIP + rip_head * RSTR;
+  r[0] = x; r[1] = y; r[2] = simt; r[3] = p % 12; r[4] = e; r[5] = ang; r[6] = p;
+  rip_head = (rip_head + 1) % MAXR;
+);
+
+function lfo(b) local(per ph f sh c) (
+  per = max(0.25, P(P_LFORATE)); ph = max(0, b) / per; f = ph - floor(ph); sh = Pi(P_LFOSHAPE);
+  sh == 1 ? 1 - 4 * abs(f - 0.5) :
+  sh == 2 ? 2 * f - 1 :
+  sh == 3 ? ( c = floor(ph); c != sh_cycle ? ( sh_cycle = c; sh_val = rnd() * 2 - 1; ); sh_val; ) :
+  sin(2 * $pi * ph);
+);
+
+function emit_center(b) (
+  Pi(P_EMIT) == 3 ? max(0.02, min(0.98, P(P_CENTER) + P(P_WIDTH) * lfo(b))) : P(P_CENTER);
+);
+
+function gauss() local(u1 u2) ( u1 = max(0.000001, rnd()); u2 = rnd(); sqrt(-2 * log(u1)) * cos(2 * $pi * u2); );
+
+function lanes_x(x) local(n k) (
+  n = Pi(P_LANES);
+  n > 0 ? ( k = max(0, min(n - 1, floor(x * n))); x = (k + 0.5) / n; );
+  x;
+);
+
+function emit_x() local(c w e x) (
+  c = P(P_CENTER); w = P(P_WIDTH); e = Pi(P_EMIT);
+  x = e == 1 ? c + gauss() * w * 0.5 : e == 2 ? c : e == 3 ? emit_now : c + (rnd() * 2 - 1) * w;
+  lanes_x(max(0.02, min(0.98, x)));
+);
+
+// index in the note pool
+function pick_idx(x) local(r pk k) (
+  r = max(1, Pi(P_RANGE)); pk = Pi(P_PICK);
+  pk == 1 ? floor(rnd() * r) :
+  pk == 2 ? ( k = pick_pos % r; pick_pos = (pick_pos + 1) % r; k; ) :
+  pk == 3 ? ( k = r - 1 - pick_pos % r; pick_pos = (pick_pos + 1) % r; k; ) :
+  pk == 4 ? (
+    r == 1 ? 0 : (
+      k = max(0, min(r - 1, pick_pos));
+      (pick_pos + pick_dir < 0 || pick_pos + pick_dir >= r) ? pick_dir = -pick_dir;
+      pick_pos = max(0, min(r - 1, pick_pos + pick_dir));
+      k;
+    );
+  ) :
+  max(0, min(r - 1, floor(max(0, min(1, x)) * (r - 1) + 0.5)));
+);
+
+function spawn_at(x y e idx fixed ofs) local(d j p) (
+  dn < MAXD ? (
+    d = dcur + dn * DSTR; dn += 1;
+    j = P(P_JITTER) / 100;
+    d[0] = x; d[1] = y; d[2] = (rnd() - 0.5) * 2 * j * 0.35; d[3] = 0;
+    d[4] = e; d[5] = 0; d[6] = 0; d[7] = -1; d[8] = -1; d[9] = fixed; d[11] = idx;
+    p = drop_pitch(fixed, idx);
+    d[10] = p >= 0 ? p % 12 : -1;
+    (Pi(P_SPAWNNOTE) && p >= 0) ? ( play_ch = src_chan(drop_src(idx)); play(p, e, ofs); rain_log(drop_src(idx), -2, p); play_ch = -1; ripple(x, y, p, e, 0); );
+  );
+);
+function spawn(x e idx fixed ofs) ( spawn_at(x, SRC_Y, e, idx, fixed, ofs); );
+
+function spawn_gen(ofs) local(x e) (
+  x = emit_x();
+  e = max(0.02, min(1, P(P_INTENSITY) / 100 * (1 + (rnd() - 0.5) * P(P_HUMAN) / 100)));
+  spawn(x, e, pick_idx(x), -1, ofs);
+);
+
+// pool index of an extra source (its own pick order)
+function src_pick(r x) local(n pk k) (
+  n = max(1, r[7]); pk = r[8];
+  pk == 1 ? floor(rnd() * n) :
+  pk == 2 ? ( k = r[14] % n; r[14] = (r[14] + 1) % n; k; ) :
+  pk == 3 ? ( k = n - 1 - r[14] % n; r[14] = (r[14] + 1) % n; k; ) :
+  pk == 4 ? ( n == 1 ? 0 : ( k = max(0, min(n - 1, r[14])); (r[14] + r[15] < 0 || r[14] + r[15] >= n) ? r[15] = -r[15]; r[14] = max(0, min(n - 1, r[14] + r[15])); k; ); ) :
+  max(0, min(n - 1, floor(max(0, min(1, (x - r[0] + r[2]) / max(0.0001, 2 * r[2]))) * (n - 1) + 0.5)));
+);
+function spawn_src(s ofs) local(r x e) (
+  r = SRC + (s - 1) * SRCW;
+  x = r[12] ? r[0] : r[0] + (rnd() * 2 - 1) * r[2];
+  x = max(0.02, min(0.98, x));
+  e = max(0.02, min(1, r[13] / 100 * (1 + (rnd() - 0.5) * P(P_HUMAN) / 100)));
+  spawn_at(x, max(0.02, min(0.9, r[1])), e, src_pick(r, x) + 1000 * s, -1, ofs);
+);
+function src_add(x y) local(r) (
+  src_n < MAXSRC ? (
+    r = SRC + src_n * SRCW; memset(r, 0, SRCW);
+    r[0] = x; r[1] = y; r[2] = 0.08; r[3] = 3; r[4] = 60; r[5] = 0; r[6] = 5; r[7] = 5; r[8] = 0; r[9] = 72; r[10] = 0;
+    r[11] = 0; r[12] = 0; r[13] = 70; r[14] = 0; r[15] = 1;
+    src_n += 1;
+  );
+  src_n;
+);
+function src_del(s) ( (s >= 1 && s <= src_n) ? ( memcpy(SRC + (s - 1) * SRCW, SRC + s * SRCW, (src_n - s) * SRCW); src_n -= 1; ); );
+
+function spawn_midi(p v ofs) local(lo hi t x) (
+  Pi(P_EMIT) == 0 ? (
+    lo = P(P_INLOW); hi = P(P_INHIGH);
+    t = hi > lo ? max(0, min(1, (p - lo) / (hi - lo))) : 0.5;
+    x = lanes_x(max(0.02, min(0.98, P(P_CENTER) + (t * 2 - 1) * P(P_WIDTH))));
+  ) : x = emit_x();
+  spawn(x, max(0.02, min(1, v / 127)), 0, p, ofs);
+);
+
+function keep(x y vx vy e gen bn last lt p col idx) local(d) (
+  wn < MAXD ? (
+    d = dnxt + wn * DSTR; wn += 1;
+    d[0] = x; d[1] = y; d[2] = vx; d[3] = vy; d[4] = e; d[5] = gen; d[6] = bn; d[7] = last; d[8] = lt; d[9] = p; d[10] = col; d[11] = idx;
+  );
+);
+
+function physics(h bpm ofs) local(tf g el ke spl gens life spread walls i d vx vy x0 y0 x1 y1 dxp dyp
+                                  bt bu bk k e ax ay ex ey den rwx rwy t u o len nx ny vn hx hy p bn ne col cnt gen a0 spd c off cvx cvy cn tmp) (
+  tf = P(P_FALL) * 60 / bpm; g = 2 / (tf * tf);
+  el = max(0.15, P(P_BOUNCE) / 100); ke = 1 - P(P_LOSS) / 100;
+  spl = Pi(P_SPLIT); gens = Pi(P_GENS); life = Pi(P_LIFE);
+  spread = P(P_SPREAD) * $pi / 180; walls = Pi(P_WALLS);
+  wn = 0; i = 0;
+  loop(dn,
+    d = dcur + i * DSTR;
+    vx = d[2]; vy = d[3] + g * h;
+    x0 = d[0]; y0 = d[1];
+    x1 = x0 + vx * h; y1 = y0 + vy * h;
+    dxp = x1 - x0; dyp = y1 - y0;
+    bt = 2; bu = 0; bk = -1; k = 0;
+    loop(obs_n,
+      (d[7] == k && simt - d[8] < COOLDOWN) ? 0 : (
+        e = OEND + k * 4; ax = e[0]; ay = e[1]; ex = e[2] - ax; ey = e[3] - ay;
+        den = dxp * ey - dyp * ex;
+        abs(den) > 0.000000000001 ? (
+          rwx = ax - x0; rwy = ay - y0;
+          t = (rwx * ey - rwy * ex) / den; u = (rwx * dyp - rwy * dxp) / den;
+          (t >= 0 && t <= 1 && u >= 0 && u <= 1 && t < bt) ? ( bt = t; bu = u; bk = k; );
+        );
+      );
+      k += 1;
+    );
+    bk >= 0 ? (
+      o = OBS + bk * OSTR; e = OEND + bk * 4;
+      ex = e[2] - e[0]; ey = e[3] - e[1]; len = max(0.000001, sqrt(ex * ex + ey * ey));
+      nx = -ey / len; ny = ex / len;
+      nx * vx + ny * vy > 0 ? ( nx = -nx; ny = -ny; );
+      vn = nx * vx + ny * vy;
+      vx -= (1 + el) * vn * nx; vy -= (1 + el) * vn * ny;
+      hx = x0 + bt * dxp + nx * 0.0001; hy = y0 + bt * dyp + ny * 0.0001;
+      p = drop_pitch(d[9], d[11]);
+      (o[7] > 0 && rnd() * 100 < o[7]) ? p = -1;     // this impact is ignored (the drop still bounces)
+      p >= 0 ? ( play_ch = src_chan(drop_src(d[11])); play(p, d[4], ofs); play_ch = -1; rain_log(drop_src(d[11]), bk, p);
+                 ripple(hx, hy, p, d[4], o[3]); LFL[bk * 2] = simt; LFL[bk * 2 + 1] = p % 12; );
+      bn = d[6] + 1; ne = d[4] * ke;
+      (bn <= life && ne >= 0.01) ? (
+        col = p >= 0 ? p % 12 : d[10];
+        cnt = (spl > 1 && d[5] < gens) ? spl : 1;
+        gen = d[5] + (cnt > 1 ? 1 : 0);
+        cnt == 1 ? keep(hx, hy, vx, vy, ne, gen, bn, bk, simt, d[9], col, d[11]) : (
+          a0 = atan2(vy, vx); spd = sqrt(vx * vx + vy * vy); c = 0;
+          loop(cnt,
+            off = (c / (cnt - 1) - 0.5) * spread + (rnd() - 0.5) * 0.12;
+            cvx = cos(a0 + off) * spd; cvy = sin(a0 + off) * spd;
+            cn = cvx * nx + cvy * ny;
+            cn < 0 ? ( cvx -= 2 * cn * nx; cvy -= 2 * cn * ny; );
+            keep(hx, hy, cvx, cvy, ne, gen, bn, bk, simt, d[9], col, d[11]);
+            c += 1;
+          );
+        );
+      );
+    ) : (
+      tmp = 1;
+      (x1 < 0 || x1 > 1) ? (
+        walls ? ( x1 = x1 < 0 ? -x1 : 2 - x1; vx = -vx * el; ) : tmp = 0;
+      );
+      tmp ? (
+        y1 >= 1 ? (
+          Pi(P_GROUNDNOTE) ? (
+            p = drop_pitch(d[9], d[11]);
+            p >= 0 ? ( play_ch = src_chan(drop_src(d[11])); play(p, d[4], ofs); play_ch = -1; rain_log(drop_src(d[11]), -1, p); ripple(x1, 1, p, d[4], 0); );
+          );
+        ) : keep(x1, y1, vx, vy, d[4], d[5], d[6], d[7], d[8], d[9], d[10], d[11]);
+      );
+    );
+    i += 1;
+  );
+  tmp = dcur; dcur = dnxt; dnxt = tmp; dn = wn;
+);
+
+// ---------------------------------------------------------------- import (from the Lua action, through gmem)
+
+function gstr(at dst) local(n k) (
+  n = gmem[at]; strcpy(dst, "");
+  k = 0; loop(min(n, 63), str_setchar(dst, k, gmem[at + 1 + k]); k += 1; );
+);
+
+function do_import() local(i v n k c m) (
+  i = 0;
+  loop(NP, v = gmem[1 + i]; v > -999999 ? setp(i, v); i += 1; );
+  n = gmem[100];
+  n >= 0 ? (
+    obs_n = min(MAXO, n); k = 0;
+    loop(obs_n, i = 0; loop(7, OBS[k * OSTR + i] = gmem[101 + k * 7 + i]; i += 1; ); OBS[k * OSTR + 7] = max(0, min(100, gmem[4200 + k])); k += 1; );
+    all_ends(); sel = -1;
+  );
+  n = gmem[1000];
+  n >= 0 ? (
+    ch_n = min(MAXC, n); k = 0;
+    loop(ch_n,
+      c = CH + k * CSTR; i = 0;
+      loop(CSTR, c[i] = gmem[1001 + k * CSTR + i]; i += 1; );
+      c[2] = max(0, min(16, c[2]));
+      gstr(2400 + k * 24, 300 + k);
+      k += 1;
+    );
+  );
+  n = gmem[2000];
+  n >= 0 ? ( seq_n = min(MAXS, n); k = 0; loop(seq_n, SEQ[k] = gmem[2001 + k]; k += 1; ); seq_pos = 0; );
+  gmem[3999] > 0 ? gstr(3999, #name);
+  n = gmem[4100];
+  n >= 0 ? ( src_n = min(MAXSRC, n); k = 0; loop(src_n, i = 0; loop(SRCW, SRC[k * SRCW + i] = gmem[4101 + k * SRCW + i]; i += 1; ); SRC[k * SRCW + 15] = 1; k += 1; ); );
+  update_steps();
+  import_flash = time_precise();
+);
+
+update_steps();
+
+
+// ---------------------------------------------------------------- interface helpers
+function F(i) ( gfx_setfont(i); );
+
+function rgb(r g b a) ( gfx_r = r / 255; gfx_g = g / 255; gfx_b = b / 255; gfx_a = a; );
+
+function hex(c a) ( rgb((c >> 16) & 255, (c >> 8) & 255, c & 255, a); );
+
+function hsv(h s v a) local(i f p q t) (
+  h = (h % 360) / 60; i = floor(h); f = h - i;
+  p = v * (1 - s); q = v * (1 - s * f); t = v * (1 - s * (1 - f));
+  i == 0 ? ( gfx_r = v; gfx_g = t; gfx_b = p; ) : i == 1 ? ( gfx_r = q; gfx_g = v; gfx_b = p; ) :
+  i == 2 ? ( gfx_r = p; gfx_g = v; gfx_b = t; ) : i == 3 ? ( gfx_r = p; gfx_g = q; gfx_b = v; ) :
+  i == 4 ? ( gfx_r = t; gfx_g = p; gfx_b = v; ) : ( gfx_r = v; gfx_g = p; gfx_b = q; );
+  gfx_a = a;
+);
+
+function pc_col(pc a) ( pc < 0 ? hex($xE9EAEE, a) : hsv(((pc * 7) % 12) * 30 + 200, 0.52, 1, a); );
+
+function note_str(p s) ( sprintf(s, "%s%d", 40 + (p % 12), floor(p / 12) - 1); );
+
+function inside(x y w h) ( mx >= x && mx < x + w && my >= y && my < y + h; );
+
+function wxs(x) ( WX + x * WS; );
+
+function wys(y) ( WY + y * WS; );
+
+function dist_seg(px py k) local(e ex ey l2 t) (
+  e = OEND + k * 4; ex = e[2] - e[0]; ey = e[3] - e[1]; l2 = ex * ex + ey * ey;
+  t = l2 < 0.000000001 ? 0 : max(0, min(1, ((px - e[0]) * ex + (py - e[1]) * ey) / l2));
+  sqrt((px - e[0] - t * ex) ^ 2 + (py - e[1] - t * ey) ^ 2);
+);
+
+function snapv(v st) ( floor(v / st + 0.5) * st; );
+
+function box(x y w h label on c) local(tw th) (
+  on ? ( hex(c, 0.22); gfx_rect(x, y, w, h); hex(c, 1); gfx_rect(x, y, w, h, 0); ) : ( hex(C_PANEL2, 1); gfx_rect(x, y, w, h); );
+  F(3); gfx_measurestr(label, tw, th);
+  hex(on ? C_TEXT : C_DIM, 1); gfx_x = x + (w - tw) / 2; gfx_y = y + (h - th) / 2; gfx_drawstr(label);
+  click && inside(x, y, w, h);
+);
+
+function ptext(i s) local(v) (
+  v = P(i);
+  i == P_GEN || i == P_WALLS || i == P_SPAWNNOTE || i == P_GROUNDNOTE || i == P_MIDIIN || i == P_THRU || i == P_SNAP || i == P_FREERUN ?
+    strcpy(s, v >= 0.5 ? "On" : "Off") :
+  i == P_RATE || i == P_QDIV ? strcpy(s, 20 + Pi(i)) :
+  i == P_MODE ? strcpy(s, 30 + Pi(i)) :
+  i == P_EMIT ? strcpy(s, 34 + Pi(i)) :
+  i == P_LFOSHAPE ? strcpy(s, 84 + Pi(i)) :
+  i == P_PICK ? strcpy(s, 90 + Pi(i)) :
+  i == P_TONIC ? strcpy(s, 40 + Pi(i)) :
+  i == P_SCALE ? strcpy(s, 60 + Pi(i)) :
+  i == P_QUANT ? strcpy(s, v >= 0.5 ? "Grid" : "Free") :
+  i == P_LANES && v < 0.5 ? strcpy(s, "free") :
+  PSTEP[i] >= 1 ? sprintf(s, "%d", Pi(i)) :
+  PSTEP[i] >= 0.1 ? sprintf(s, "%.1f", v) : sprintf(s, "%.2f", v);
+  i == P_FALL || i == P_GATE || i == P_LFORATE ? strcat(s, " beats") :
+  i == P_RANGE ? strcat(s, " notes") :
+  i == P_DENSITY || i == P_INTENSITY || i == P_HUMAN || i == P_JITTER || i == P_LOSS || i == P_BOUNCE ? strcat(s, " %") :
+  i == P_SPREAD ? strcat(s, " deg");
+);
+
+function fader_draw(x y w h label vtxt frac id) local(tw th r) (
+  hex(C_PANEL2, 1); gfx_rect(x, y, w, h);
+  hex(C_ACC, 0.16); gfx_rect(x, y, w * max(0, min(1, frac)), h);
+  hex(C_ACC, 1); gfx_rect(x + w * max(0, min(1, frac)) - 2 * sc, y, 2 * sc, h);
+  F(3); hex(C_DIM, 1); gfx_measurestr(label, tw, th); gfx_x = x + 8 * sc; gfx_y = y + (h - th) / 2; gfx_drawstr(label);
+  F(1); hex(C_TEXT, 1); gfx_measurestr(vtxt, tw, th); gfx_x = x + w - tw - 8 * sc; gfx_y = y + (h - th) / 2; gfx_drawstr(vtxt);
+  r = -1;
+  click && inside(x, y, w, h) ? ( uact = id; fd_x = mx; fd_v = frac; dbl ? r = -2; );
+  (mdown && uact == id && r != -2) ? r = max(0, min(1, fd_v + (mx - fd_x) / w));
+  r;
+);
+
+function pfader(x y w h i) local(r) (
+  ptext(i, #v);
+  r = fader_draw(x, y, w, h, 100 + i, #v, (P(i) - PMIN[i]) / (PMAX[i] - PMIN[i]), 10 + i);
+  r == -2 ? setp(i, PDEF[i]) : r >= 0 ? setp(i, PMIN[i] + r * (PMAX[i] - PMIN[i]));
+);
+
+function ptoggle(x y w h i) ( box(x, y, w, h, 100 + i, P(i) >= 0.5, C_ACC) ? setp(i, P(i) >= 0.5 ? 0 : 1); );
+
+function pmenu(x y w h i items) local(r tw th) (
+  hex(C_PANEL2, 1); gfx_rect(x, y, w, h);
+  F(3); hex(C_DIM, 1); gfx_measurestr(100 + i, tw, th); gfx_x = x + 8 * sc; gfx_y = y + (h - th) / 2; gfx_drawstr(100 + i);
+  ptext(i, #v); F(1); hex(C_TEXT, 1); gfx_measurestr(#v, tw, th); gfx_x = x + w - tw - 8 * sc; gfx_y = y + (h - th) / 2; gfx_drawstr(#v);
+  click && inside(x, y, w, h) ? (
+    gfx_x = x; gfx_y = y + h;
+    r = gfx_showmenu(items);
+    r > 0 ? setp(i, r - 1);
+  );
+);
+
+function para(s) local(n i st px0) (
+  n = strlen(s); st = 0; i = 0; px0 = gfx_x;
+  while (i <= n) (
+    (i == n || str_getchar(s, i) == 10) ? (
+      strcpy_substr(#ln, s, st, i - st); gfx_x = px0; gfx_drawstr(#ln); gfx_y += gfx_texth + 2 * sc; st = i + 1;
+    );
+    i += 1;
+  );
+  gfx_x = px0;
+);
+
+
+// ---------------------------------------------------------------- presets
+// a preset = the sound settings + the lines (not the key, the notes source, the MIDI routing, the progression)
+PRS = 14000; PRSTR = 560; NSLOT = 10;          // user slots: params[42] obs_n obs[64*8] ... used flag at +559
+NFAC = 8;
+strcpy(210, "Soft rain"); strcpy(211, "Storm"); strcpy(212, "Pinball"); strcpy(213, "Cascade");
+strcpy(214, "Bells"); strcpy(215, "LFO sweep"); strcpy(216, "Drizzle"); strcpy(217, "Shatter");
+k = 0; loop(NSLOT, strcpy(200 + k, ""); k += 1; );
+
+function preset_param(i) ( !(i == P_MODE || i == P_TONIC || i == P_SCALE || i == P_CHAN || i == P_MIDIIN ||
+  i == P_INLOW || i == P_INHIGH || i == P_THRU || i == P_PROG || i == P_LIVE); );
+
+function ln(x y len ang) local(o) (
+  obs_new < MAXO ? ( o = OBS + obs_new * OSTR; o[0] = x; o[1] = y; o[2] = len; o[3] = ang; o[4] = 0; o[5] = 0; o[6] = 0; o[7] = 0; obs_new += 1; );
+);
+function lines_done() local(k) (
+  obs_n = obs_new; k = 0; loop(obs_n, obs_ends(k); k += 1; ); sel = -1; clear_req = 1;
+);
+
+function fac_apply(n) local(i) (
+  i = 0; loop(NP, preset_param(i) ? setp(i, PDEF[i]); i += 1; );
+  obs_n = 0; obs_new = 0;
+  n == 0 ? (
+    setp(P_DENSITY, 55); setp(P_INTENSITY, 60); setp(P_HUMAN, 20); setp(P_BOUNCE, 50); setp(P_VMAX, 110);
+    ln(0.30, 0.36, 0.26, 18); ln(0.70, 0.48, 0.26, -18); ln(0.42, 0.68, 0.22, -12); ln(0.78, 0.80, 0.18, 25);
+  ) : n == 1 ? (
+    setp(P_FALL, 1); setp(P_RATE, 4); setp(P_DENSITY, 90); setp(P_INTENSITY, 95); setp(P_HUMAN, 30); setp(P_WIDTH, 0.5);
+    setp(P_LOSS, 15); setp(P_BOUNCE, 75); setp(P_SPLIT, 3); setp(P_SPREAD, 100); setp(P_GENS, 2); setp(P_LIFE, 12);
+    setp(P_PICK, 1); setp(P_RANGE, 12); setp(P_GATE, 0.125); setp(P_VMIN, 40); setp(P_VMAX, 127);
+    ln(0.20, 0.30, 0.22, 30); ln(0.55, 0.28, 0.25, -25); ln(0.82, 0.42, 0.20, 35); ln(0.35, 0.55, 0.28, -15);
+    ln(0.68, 0.66, 0.24, 20); ln(0.25, 0.80, 0.20, -35);
+  ) : n == 2 ? (
+    setp(P_FALL, 3); setp(P_RATE, 1); setp(P_DENSITY, 100); setp(P_INTENSITY, 100); setp(P_EMIT, 2);
+    setp(P_BOUNCE, 92); setp(P_LOSS, 6); setp(P_LIFE, 28); setp(P_PICK, 2); setp(P_RANGE, 10); setp(P_QDIV, 3);
+    ln(0.40, 0.22, 0.22, 35); ln(0.62, 0.34, 0.22, -35); ln(0.38, 0.46, 0.22, 35); ln(0.62, 0.58, 0.22, -35);
+    ln(0.38, 0.70, 0.22, 35); ln(0.62, 0.82, 0.22, -35); ln(0.10, 0.60, 0.16, 60); ln(0.90, 0.60, 0.16, -60);
+  ) : n == 3 ? (
+    setp(P_EMIT, 2); setp(P_CENTER, 0.2); setp(P_DENSITY, 100); setp(P_BOUNCE, 60); setp(P_LOSS, 20); setp(P_LIFE, 10);
+    setp(P_PICK, 2); setp(P_QDIV, 3);
+    ln(0.24, 0.20, 0.20, 20); ln(0.40, 0.34, 0.20, 20); ln(0.56, 0.48, 0.20, 20); ln(0.72, 0.62, 0.20, 20); ln(0.86, 0.78, 0.18, 20);
+  ) : n == 4 ? (
+    setp(P_FALL, 4); setp(P_RATE, 2); setp(P_DENSITY, 50); setp(P_INTENSITY, 70); setp(P_EMIT, 1); setp(P_WIDTH, 0.25);
+    setp(P_BOUNCE, 35); setp(P_LOSS, 35); setp(P_LIFE, 4); setp(P_PICK, 1); setp(P_OCTAVE, 5); setp(P_RANGE, 10);
+    setp(P_GATE, 1); setp(P_SPAWNNOTE, 1); setp(P_GROUNDNOTE, 0); setp(P_VMIN, 50); setp(P_VMAX, 110);
+    ln(0.30, 0.45, 0.30, 6); ln(0.70, 0.55, 0.30, -6); ln(0.50, 0.75, 0.40, 3);
+  ) : n == 5 ? (
+    setp(P_EMIT, 3); setp(P_LFORATE, 8); setp(P_LFOSHAPE, 0); setp(P_WIDTH, 0.45); setp(P_DENSITY, 80); setp(P_BOUNCE, 55);
+    ln(0.30, 0.36, 0.26, 18); ln(0.70, 0.48, 0.26, -18); ln(0.42, 0.68, 0.22, -12); ln(0.78, 0.80, 0.18, 25);
+  ) : n == 6 ? (
+    setp(P_EMIT, 1); setp(P_WIDTH, 0.12); setp(P_RATE, 4); setp(P_DENSITY, 35); setp(P_INTENSITY, 40); setp(P_HUMAN, 40);
+    setp(P_BOUNCE, 30); setp(P_LOSS, 40); setp(P_LIFE, 3); setp(P_PICK, 1); setp(P_RANGE, 6); setp(P_GATE, 0.125);
+    setp(P_VMIN, 20); setp(P_VMAX, 80);
+    ln(0.40, 0.50, 0.24, 15); ln(0.62, 0.70, 0.24, -15);
+  ) : (
+    setp(P_RATE, 2); setp(P_DENSITY, 70); setp(P_INTENSITY, 90); setp(P_SPLIT, 4); setp(P_SPREAD, 150); setp(P_GENS, 3);
+    setp(P_BOUNCE, 65); setp(P_LOSS, 20); setp(P_LIFE, 6); setp(P_PICK, 1); setp(P_RANGE, 14); setp(P_GATE, 0.125);
+    ln(0.38, 0.55, 0.30, 40); ln(0.62, 0.55, 0.30, -40);
+  );
+  lines_done();
+  strcpy(#name, 210 + n);
+);
+
+function slot_save(n) local(b i) (
+  b = PRS + n * PRSTR;
+  i = 0; loop(NP, b[i] = slider(i + 1); i += 1; );
+  b[42] = obs_n; memcpy(b + 43, OBS, MAXO * OSTR); b[PRSTR - 1] = 1;
+  strcpy(200 + n, #name);
+);
+function slot_load(n) local(b i) (
+  b = PRS + n * PRSTR;
+  b[PRSTR - 1] ? (
+    i = 0; loop(NP, preset_param(i) ? setp(i, b[i]); i += 1; );
+    obs_n = 0; memcpy(OBS, b + 43, MAXO * OSTR); obs_new = max(0, min(MAXO, b[42])); lines_done();
+    strcpy(#name, 200 + n);
+  );
+);
+
+// the PRESETS menu at x, y (gfx thread)
+function presets_menu(x y) local(k r) (
+  strcpy(#pm, ">Presets"); k = 0;
+  loop(NFAC, strcat(#pm, "|"); k == NFAC - 1 ? strcat(#pm, "<"); strcat(#pm, 210 + k); k += 1; );
+  strcat(#pm, "|>My presets"); k = 0;
+  loop(NSLOT,
+    strcat(#pm, "|"); k == NSLOT - 1 ? strcat(#pm, "<");
+    PRS[k * PRSTR + PRSTR - 1] ? sprintf(#pi, "%d  %s", k + 1, 200 + k) : sprintf(#pi, "#%d  (empty)", k + 1);
+    strcat(#pm, #pi); k += 1;
+  );
+  strcat(#pm, "||>Save as my preset"); k = 0;
+  loop(NSLOT,
+    strcat(#pm, "|"); k == NSLOT - 1 ? strcat(#pm, "<");
+    PRS[k * PRSTR + PRSTR - 1] ? sprintf(#pi, "%d  replace %s", k + 1, 200 + k) : sprintf(#pi, "%d  (empty)", k + 1);
+    strcat(#pm, #pi); k += 1;
+  );
+  strcat(#pm, "|>Delete my preset"); k = 0;
+  loop(NSLOT,
+    strcat(#pm, "|"); k == NSLOT - 1 ? strcat(#pm, "<");
+    PRS[k * PRSTR + PRSTR - 1] ? sprintf(#pi, "%d  %s", k + 1, 200 + k) : sprintf(#pi, "#%d  (empty)", k + 1);
+    strcat(#pm, #pi); k += 1;
+  );
+  strcat(#pm, "||Rename...");
+  gfx_x = x; gfx_y = y;
+  r = gfx_showmenu(#pm);
+  r >= 1 && r <= NFAC ? fac_apply(r - 1) :
+  r > NFAC && r <= NFAC + NSLOT ? slot_load(r - NFAC - 1) :
+  r > NFAC + NSLOT && r <= NFAC + 2 * NSLOT ? slot_save(r - NFAC - NSLOT - 1) :
+  r > NFAC + 2 * NSLOT && r <= NFAC + 3 * NSLOT ? ( PRS[(r - NFAC - 2 * NSLOT - 1) * PRSTR + PRSTR - 1] = 0; strcpy(200 + r - NFAC - 2 * NSLOT - 1, ""); ) :
+  r == NFAC + 3 * NSLOT + 1 ? ( rn_edit = 1; strcpy(#rnbuf, #name); );
+);
+
+// renaming (typed in the window)
+function rename_keys() local(c) (
+  while (rn_edit && (c = gfx_getchar()) > 0) (
+    c == 13 ? ( strlen(#rnbuf) ? strcpy(#name, #rnbuf); rn_edit = 0; ) :
+    c == 27 ? rn_edit = 0 :
+    c == 8 ? ( strlen(#rnbuf) ? strcpy_substr(#rnbuf, #rnbuf, 0, strlen(#rnbuf) - 1); ) :
+    (c >= 32 && c < 127 && strlen(#rnbuf) < 40) ? ( sprintf(#rch, "%c", c); strcat(#rnbuf, #rch); );
+  );
+);
+
+
+// ---------------------------------------------------------------- cosmic look (Rain, Pendulum, Orbit)
+// deep space background cached in an off-screen image (so the nebulae stay inside the picture),
+// twinkling stars, neon lines with a halo, luminous orbs, rings of light.
+C_RAINT = $x66D9FF; C_PDLT = $xA99BFF; C_ORBT = $x4FA8FF; C_STAR = $xF4F7FF;
+STARS = 13640;                                  // 80 stars: x y size phase (13640..13959)
+k = 0; loop(80, STARS[k * 4] = rnd(); STARS[k * 4 + 1] = rnd(); STARS[k * 4 + 2] = 0.4 + rnd() * rnd() * 1.8; STARS[k * 4 + 3] = rnd() * 6.28; k += 1; );
+
+function neb_fill(cx cy r col a) local(k) (
+  hex(col, a / 9); k = 0;
+  loop(9, gfx_circle(cx, cy, r * (1 - k / 9), 1, 1); k += 1; );
+);
+// draws the background of a picture into image img (rebuilt only when the size or the colour changes)
+function cos_bg(img x y w h tint) local(m k t tw) (
+  (IMGW[img - 100] != w || IMGH[img - 100] != h || IMGT[img - 100] != tint) ? (
+    IMGW[img - 100] = w; IMGH[img - 100] = h; IMGT[img - 100] = tint;
+    gfx_setimgdim(img, w, h);
+    gfx_dest = img;
+    m = max(w, h);
+    gfx_gradrect(0, 0, w, h, 0.045, 0.06, 0.19, 1, 0, 0, 0, 0, -0.035 / h, -0.05 / h, -0.16 / h, 0);
+    neb_fill(w * 0.5, h * 0.48, m * 0.6, $x101A55, 0.55);
+    neb_fill(w * 0.18, h * 0.22, m * 0.45, $x5A2FB0, 0.30);
+    neb_fill(w * 0.86, h * 0.70, m * 0.5, $x1E46C8, 0.26);
+    neb_fill(w * 0.62, h * 0.08, m * 0.35, $x9A2C8E, 0.15);
+    neb_fill(w * 0.5, h * 0.5, m * 0.42, tint, 0.10);
+    gfx_dest = -1;
+  );
+  gfx_x = x; gfx_y = y; gfx_a = 1; gfx_blit(img, 1, 0);
+  t = time_precise(); k = 0;
+  loop(vis_lite ? 30 : 80,
+    tw = 0.35 + 0.65 * (0.5 + 0.5 * sin(t * (0.6 + (k % 7) * 0.21) + STARS[k * 4 + 3]));
+    hex(C_STAR, 0.55 * tw);
+    STARS[k * 4 + 2] > 1.3 ? gfx_circle(x + STARS[k * 4] * w, y + STARS[k * 4 + 1] * h, STARS[k * 4 + 2] * 0.6 * sc, 1, 1) :
+      gfx_rect(x + STARS[k * 4] * w, y + STARS[k * 4 + 1] * h, max(1, sc), max(1, sc));
+    k += 1;
+  );
+);
+IMGW = 13962; IMGH = 13966; IMGT = 13970;     // cached sizes of images 100..102 (up to 13973)
+// neon line: halo of parallel lines, glow, bright core
+function glow_line(ax ay bx by col inten) local(l nx ny q) (
+  vis_lite ? ( hex(col, 0.16 * inten); gfx_line(ax, ay + sc, bx, by + sc, 1); gfx_line(ax, ay - sc, bx, by - sc, 1);
+               hex(col, min(1, 0.95 * inten)); gfx_line(ax, ay, bx, by, 1); ) : (
+  l = max(1, sqrt((bx - ax) ^ 2 + (by - ay) ^ 2)); nx = -(by - ay) / l; ny = (bx - ax) / l;
+  q = -4; loop(9, abs(q) >= 1 ? ( hex(col, (abs(q) > 2 ? 0.05 : 0.13) * inten); gfx_line(ax + nx * q * sc, ay + ny * q * sc, bx + nx * q * sc, by + ny * q * sc, 1); ); q += 1; );
+  hex(col, min(1, 0.9 * inten)); gfx_line(ax, ay, bx, by, 1); gfx_line(ax + nx * 0.6, ay + ny * 0.6, bx + nx * 0.6, by + ny * 0.6, 1);
+  hex(C_STAR, 0.45 * inten); gfx_line(ax, ay, bx, by, 1);
+  );
+);
+// luminous orb: halo, ring, white centre; flash 0..1 blooms it
+function glow_orb(x y r col fl) local(h k) (
+  h = r * (2.2 + 2.6 * fl); k = 0;
+  loop(vis_lite ? 1 : 5, hex(col, (0.045 + 0.05 * fl)); gfx_circle(x, y, h * (1 - k / 6), 1, 1); k += 1; );
+  hex(col, 1); gfx_circle(x, y, r, 0, 1); gfx_circle(x, y, r - 1, 0, 1);
+  hex(C_STAR, 0.8 + 0.2 * fl); gfx_circle(x, y, max(1, r * 0.45), 1, 1);
+);
+function glow_dot(x y r col a) ( !vis_lite ? ( hex(col, 0.22 * a); gfx_circle(x, y, r * 2.4, 1, 1); ); hex(col, a); gfx_circle(x, y, r, 0, 1); );
+function glow_ring(x y age maxr col) local(a r) (
+  a = 1 - age;
+  a > 0 ? ( r = maxr * (0.15 + 0.85 * age);
+    hex(col, 0.12 * a); gfx_circle(x, y, r + 2 * sc, 0, 1); gfx_circle(x, y, r - 2 * sc, 0, 1);
+    hex(col, 0.75 * a); gfx_circle(x, y, r, 0, 1); );
+);
+// closed shape: circle (sides < 3) or regular polygon with a vertex at the top
+function shape_r(sides adeg) local(seg a) (
+  sides < 3 ? 1 : ( seg = 2 * $pi / sides; a = adeg * $pi / 180; a -= floor(a / seg) * seg; cos($pi / sides) / cos(a - $pi / sides); );
+);
+function glow_shape(cx cy r sides col inten) local(k a0 a1) (
+  sides < 3 ? (
+    hex(col, 0.07 * inten); gfx_circle(cx, cy, r + 2 * sc, 0, 1); gfx_circle(cx, cy, r - 2 * sc, 0, 1);
+    hex(col, 0.16 * inten); gfx_circle(cx, cy, r + 1, 0, 1); gfx_circle(cx, cy, r - 1, 0, 1);
+    hex(col, 0.75 * inten); gfx_circle(cx, cy, r, 0, 1);
+  ) : (
+    k = 0;
+    loop(sides,
+      a0 = 2 * $pi * k / sides; a1 = 2 * $pi * (k + 1) / sides;
+      glow_line(cx + sin(a0) * r, cy - cos(a0) * r, cx + sin(a1) * r, cy - cos(a1) * r, col, 0.5 * inten);
+      k += 1;
+    );
+  );
+);
+memset(IMGW, -1, 4); memset(IMGH, -1, 4); memset(IMGT, -1, 4);
+
+// ---------------------------------------------------------------- console (impact log), HUD, corner buttons, MIDI trigger
+// lines to show are written by each instrument into string slots CONS.. (newest first), with their age
+CONW = 90300;                                   // age of each console line (s), 32
+CONS = 900;                                     // string slots of the console lines (900..931)
+function console_draw(x y w n title) local(k a lh tw th) (
+  gfx_setfont(6, "Consolas", floor(12 * sc)); F(6); gfx_measurestr("M", tw, lh); lh += 3 * sc;
+  hex(C_STAR, 0.45); gfx_x = x; gfx_y = y; gfx_drawstr(title);
+  (floor(time_precise() * 2) % 2) ? ( hex(C_STAR, 0.8); gfx_drawstr(" _"); );
+  hex(C_STAR, 0.18); gfx_rect(x, y + lh + 1, min(w, 260 * sc), 1);
+  y += lh + 6 * sc; k = 0;
+  loop(n,
+    a = max(0.18, 1 - CONW[k] / 6) * (k == 0 ? 1 : max(0.3, 0.88 - k * 0.025));
+    hex(C_STAR, a); gfx_x = x; gfx_y = y; gfx_drawstr(CONS + k);
+    y += lh; k += 1;
+  );
+  y;
+);
+// small square buttons in the corner of a picture; returns the index clicked (0 none)
+function corner_btn(x y lab on) local(w tw th) (
+  F(3); gfx_measurestr(lab, tw, th); w = tw + 14 * sc;
+  hex(C_VOID, 0.55); gfx_rect(x - w, y, w, 20 * sc);
+  hex(on ? C_STAR : C_DIM, on ? 0.9 : 0.8); gfx_rect(x - w, y, w, 20 * sc, 0);
+  gfx_x = x - w + 7 * sc; gfx_y = y + (20 * sc - th) / 2; gfx_drawstr(lab);
+  corner_w = w + 4 * sc;
+  click && mx >= x - w && mx < x && my >= y && my < y + 20 * sc;
+);
+// MIDI trigger: mode 0 off, 1 gate (runs while held), 2 toggle, 3 restart; note -1 = any; chan 0 = omni
+// returns 1 when the message is a trigger (it is then not used as a note), sets trig_on / trig_off / trig_restart
+function trig_match(mode note ch m1 m2 m3) local(st c) (
+  st = m1 & $xF0; c = (m1 & 15) + 1;
+  trig_on = 0; trig_off = 0; trig_restart = 0;
+  (mode > 0 && (st == $x90 || st == $x80) && (ch == 0 || ch == c) && (note < 0 || note == m2)) ? (
+    (st == $x90 && m3 > 0) ? ( mode == 1 ? ( trig_on = 1; trig_restart = 1; ) : mode == 2 ? trig_on = 2 : ( trig_on = 1; trig_restart = 1; ); ) :
+    ( mode == 1 ? trig_off = 1; );
+    1;
+  ) : 0;
+);
+function trig_label(dst mode) ( strcpy(dst, mode == 1 ? "Gate" : mode == 2 ? "Toggle" : mode == 3 ? "Restart" : "Off"); );
+rain_hosted = 0;
+rain_enabled = 0;                             // RUN / STOP button (saved with the project)
+
+// ================================================================= engine entry points
+// rain_begin_block(): first thing in @block
+function rain_begin_block() (
+  update_steps();
+  bpm = max(20, min(400, tempo));
+  // play_state: 0 stopped, 1 playing, 2 paused, 5 recording, 6 record paused
+  playing = (play_state == 1 || play_state == 5);
+  running = rain_enabled && (playing || Pi(P_FREERUN));
+  in_n = 0;
+);
+
+// a MIDI message received: returns 1 when Rain used it (a note), 0 otherwise (pass it on)
+// a MIDI trigger of Rain (also called by Harmony before its own MIDI): 1 when used
+function rain_trigger(m1 m2 m3) (
+  rain_learn && (m1 & $xF0) == $x90 && m3 > 0 ? ( rain_tnote = m2; rain_tch = (m1 & 15) + 1; rain_learn = 0; rain_tmode == 0 ? rain_tmode = 3; 1; ) :
+  trig_match(rain_tmode, rain_tnote, rain_tch, m1, m2, m3) ? (
+    trig_on == 2 ? rain_enabled = !rain_enabled : trig_on ? rain_enabled = 1;
+    trig_off ? rain_enabled = 0;
+    trig_restart ? rain_restart_req = 1;
+    1;
+  ) : 0;
+);
+function rain_midi_in(ofs m1 m2 m3) local(st) (
+  st = m1 & $xF0;
+  !rain_hosted && rain_trigger(m1, m2, m3) ? 1 :
+  (st == $x90 || st == $x80) ? (
+    held_dirty = 1; HELD[m2] = (st == $x90 && m3 > 0) ? m3 : 0;
+    (Pi(P_THRU) && !rain_hosted) ? midisend(ofs, m1, m2, m3);
+    (st == $x90 && m3 > 0 && in_n < MAXIN && Pi(P_MIDIIN)) ? ( INQ[in_n * 3] = ofs; INQ[in_n * 3 + 1] = m2; INQ[in_n * 3 + 2] = m3; in_n += 1; );
+    1;
+  ) : 0;
+);
+
+// after the MIDI input: the rain itself
+function rain_block() (
+  (held_dirty && (!rain_hosted || rain_from_keys)) ? (
+    held_dirty = 0;
+    bk = 0; bany = 0; loop(128, HELD[bk] > 0 ? bany = 1; bk += 1; );
+    bany ? build_live();   // keep the last chord when everything is released
+  );
+  running && !was_running ? ( ibeat = playing ? beat_position : 0; pick_pos = 0; pick_dir = 1; );
+  !running && was_running ? ( all_off(0); dn = 0; );
+  was_running = running;
+  clear_req ? ( clear_req = 0; dn = 0; );
+  rain_restart_req ? ( rain_restart_req = 0; dn = 0; all_off(0); ibeat = 0; pick_pos = 0; pick_dir = 1; last_end = playing ? beat_position : 0; );
+
+  running ? (
+    b_start = playing ? beat_position : ibeat;
+    // jump (loop, seek): stop what waits for the old time
+    (b_start < last_end - 0.01 || b_start > last_end + 1) ? (
+      bk = 0; loop(128, ACT[bk] ? ( ACT[bk] = 0; midisend(0, $x80 | ACTCH[bk], bk, 0); ); bk += 1; );
+      pend_n = 0;
+      last_end = b_start;
+    );
+    SUB = 64;
+    bs = 0; prev_b = b_start;
+    while (bs < samplesblock) (
+      bn = min(SUB, samplesblock - bs);
+      bh = bn / srate;
+      now_beat = b_start + (bs + bn) / srate * bpm / 60;
+      simt += bh;
+      // MIDI-in drops of this slice
+      bk = 0;
+      loop(in_n, (INQ[bk * 3] >= bs && INQ[bk * 3] < bs + bn) ? spawn_midi(INQ[bk * 3 + 1], INQ[bk * 3 + 2], INQ[bk * 3]); bk += 1; );
+      // generator on the rate grid
+      Pi(P_GEN) ? (
+        bdv = DIVB[max(0, min(8, Pi(P_RATE)))];
+        bk0 = floor(prev_b / bdv); bk1 = floor(now_beat / bdv);
+        bkk = bk0 + 1;
+        while (bkk <= bk1 && bkk - bk0 < 8) (
+          rnd() * 100 < P(P_DENSITY) ? spawn_gen(bs + floor(max(0, min(1, (bkk * bdv - prev_b) / max(0.0000001, now_beat - prev_b))) * (bn - 1)));
+          bkk += 1;
+        );
+      );
+      bsrc = 1;
+      loop(src_n,
+        bsr = SRC + (bsrc - 1) * SRCW;
+        !bsr[11] ? (
+          bdv = DIVB[max(0, min(8, bsr[3]))];
+          bk0 = floor(prev_b / bdv); bk1 = floor(now_beat / bdv); bkk = bk0 + 1;
+          while (bkk <= bk1 && bkk - bk0 < 8) (
+            rnd() * 100 < bsr[4] ? spawn_src(bsrc, bs + floor(max(0, min(1, (bkk * bdv - prev_b) / max(0.0000001, now_beat - prev_b))) * (bn - 1)));
+            bkk += 1;
+          );
+        );
+        bsrc += 1;
+      );
+      update_chord(now_beat);
+      emit_now = emit_center(now_beat);
+      physics(bh, bpm, bs);
+      fire_pending(prev_b, now_beat, bs, bn);
+      prev_b = now_beat;
+      bs += bn;
+    );
+    last_end = now_beat;
+    ibeat = now_beat;
+    cur_beat = now_beat;
+    rain_btime = time_precise();
+  );
+);
+
+function rain_serialize() (
+  ver = 6; file_var(0, ver);
+  file_var(0, obs_n);
+  obs_n = max(0, min(MAXO, obs_n));
+  file_mem(0, OBS, MAXO * OSTR);
+  file_var(0, ch_n);
+  ch_n = max(0, min(MAXC, ch_n));
+  file_mem(0, CH, MAXC * CSTR);
+  file_var(0, seq_n);
+  seq_n = max(0, min(MAXS, seq_n));
+  file_mem(0, SEQ, MAXS);
+  file_string(0, #name);
+  sk = 0; loop(ch_n, file_string(0, 300 + sk); sk += 1; );
+  ver >= 2 ? file_var(0, rain_enabled);
+  ver >= 3 ? ( file_mem(0, PRS, NSLOT * PRSTR); sk = 0; loop(NSLOT, file_string(0, 200 + sk); sk += 1; ); );
+  ver >= 4 ? ( file_var(0, src_n); src_n = max(0, min(MAXSRC, src_n)); file_mem(0, SRC, MAXSRC * SRCW); );
+  ver >= 5 ? ( file_var(0, rain_tmode); file_var(0, rain_tnote); file_var(0, rain_tch); file_var(0, rain_logon); );
+  ver >= 6 ? file_var(0, vis_lite);
+  all_ends();
+);
+
+// ================================================================= interface entry points
+// ui_begin(): start of @gfx (fonts, colours, mouse); ui_end(): end of @gfx
+function ui_begin() (
+  // ================================================================= interface
+  sc = max(1, gfx_ext_retina);
+  gfx_setfont(1, "Arial", floor(11 * sc));
+  gfx_setfont(2, "Arial", floor(13 * sc), 'b');
+  gfx_setfont(3, "Arial", floor(10 * sc), 'b');
+  gfx_setfont(4, "Arial", floor(22 * sc), 'b');
+
+
+  C_VOID = $x060709; C_PANEL = $x0E1013; C_PANEL2 = $x15181D; C_LINE = $x22262D;
+  C_TEXT = $xE9EAEE; C_DIM = $x6C727D; C_FAINT = $x353A43; C_ACC = $xAA88FF; C_RED = $xFF6B6B;
+
+  mx = mouse_x; my = mouse_y;
+  mdown = mouse_cap & 1; rdown = mouse_cap & 2;
+  click = mdown && !last_mdown; rclick = rdown && !last_rdown;
+  now = time_precise();
+  dbl = click && now - last_click_t < 0.3 && abs(mx - last_click_x) < 6 * sc && abs(my - last_click_y) < 6 * sc;
+  click ? ( last_click_t = now; last_click_x = mx; last_click_y = my; );
+  !mdown ? uact = 0;
+  wheel = mouse_wheel; mouse_wheel = 0;
+);
+
+function ui_end() (
+  uact_prev = uact;
+  last_mdown = mdown; last_rdown = rdown;
+);
+
+// the whole Rain interface in a rectangle
+// full screen: tells the script "Todoroki_Fullscreen" (if it runs) to make the FX window cover the screen
+FSREQ = 200000;                                   // gmem: +0 request counter, +1 full (1) / normal (0)
+function full_notify(on) ( gmem[FSREQ + 1] = on; gmem[FSREQ] = gmem[FSREQ] + 1; );
+
+function rain_gfx(gx gy gw gh) (
+  rgx = gx; rgy = gy; rgw = gw; rgh = gh;        // the area (gx / gy are reused below)
+  (!rain_hosted && rain_full != rain_fl_last) ? ( rain_fl_last = rain_full; full_notify(rain_full); );
+  hex(C_VOID, 1); gfx_rect(gx, gy, gw, gh);
+
+  // ---------------------------------------------------------------- layout
+  M = floor(10 * sc);
+  rain_full ? (
+    // full screen: the square picture in the middle, the sky over the whole area (16:9 or any)
+    WS = floor(max(120 * sc, min(gh - 2 * M, gw - 2 * M)));
+    WX = gx + floor((gw - WS) / 2); WY = gy + floor((gh - WS) / 2);
+    PX = gx + gw; PY = gy; PWW = 0;
+    cos_bg(100, gx, gy, gw, gh, C_RAINT);
+  ) : (
+    PW = floor(min(380 * sc, gw * 0.45));
+    WS = floor(max(120 * sc, min(gh - 2 * M - 34 * sc, gw - PW - 3 * M)));
+    WX = gx + M; WY = gy + M;
+    PX = WX + WS + M; PY = gy + M;
+    PWW = gx + gw - PX - M;
+    cos_bg(100, WX, WY, WS, WS, C_RAINT);
+  );
+
+  // ---------------------------------------------------------------- world: drawing
+
+  Pi(P_SNAP) ? (
+    hex(C_RAINT, 0.22);
+    a = 1; loop(23, b = 1; loop(23, gfx_rect(wxs(a / 24), wys(b / 24), max(1, sc), max(1, sc)); b += 1; ); a += 1; );
+  );
+
+  // emitter: a band of light where the drops are born
+  glow_line(wxs(max(0, P(P_CENTER) - (Pi(P_EMIT) == 2 ? 0.02 : P(P_WIDTH)))), wys(SRC_Y), wxs(min(1, P(P_CENTER) + (Pi(P_EMIT) == 2 ? 0.02 : P(P_WIDTH)))), wys(SRC_Y), C_RAINT, 0.55);
+  sy = wys(SRC_Y); ec = P(P_CENTER); ew = P(P_WIDTH); emode = Pi(P_EMIT); hs = 6 * sc;
+  emode == 1 ? (
+    // bell curve
+    k = 0; px0 = wxs(0); py0 = sy;
+    loop(49,
+      x = k / 48; sg = max(0.01, ew * 0.5); gg = exp(-0.5 * ((x - ec) / sg) ^ 2);
+      x1 = wxs(x); y1 = sy - gg * 14 * sc;
+      k > 0 ? ( hex(C_STAR, 0.25 + 0.5 * gg); gfx_line(px0, py0, x1, y1); );
+      px0 = x1; py0 = y1; k += 1;
+    );
+    hex(C_STAR, 0.3); gfx_line(WX, sy, WX + WS, sy);
+    hex(C_STAR, 1); gfx_rect(wxs(ec) - hs / 2, sy - hs / 2, hs, hs);
+    gfx_rect(wxs(ec + ew) - hs / 2, sy - hs / 2, hs, hs, 0);
+  ) : emode == 2 ? (
+    hex(C_STAR, 0.5); gfx_line(wxs(ec), sy - 10 * sc, wxs(ec), sy + 4 * sc);
+    hex(C_STAR, 1); gfx_rect(wxs(ec) - hs / 2, sy - hs / 2, hs, hs);
+  ) : emode == 3 ? (
+    sl = wxs(max(0, ec - ew)); sr = wxs(min(1, ec + ew));
+    hex(C_STAR, 0.25); gfx_line(sl, sy, sr, sy);
+    hex(C_STAR, 0.5); gfx_line(sl, sy - 4 * sc, sl, sy + 4 * sc); gfx_line(sr, sy - 4 * sc, sr, sy + 4 * sc);
+    hex(C_STAR, 1); gfx_rect(sr - hs / 2, sy - hs / 2, hs, hs, 0);
+    x = wxs(emit_now); hex(C_RAINT, 1); gfx_rect(x - hs / 2 - sc, sy - hs / 2 - sc, hs + 2 * sc, hs + 2 * sc);
+    hex(C_RAINT, 0.6); gfx_line(x, sy + hs, x, sy + 16 * sc);
+  ) : (
+    sl = wxs(max(0, ec - ew)); sr = wxs(min(1, ec + ew));
+    hex(C_STAR, 0.55); gfx_line(sl, sy, sr, sy); gfx_line(sl, sy + 1, sr, sy + 1);
+    n = Pi(P_LANES);
+    n > 0 ? ( k = 0; loop(n, x = wxs((k + 0.5) / n); x >= sl && x <= sr ? ( hex(C_STAR, 0.4); gfx_line(x, sy, x, sy + 5 * sc); ); k += 1; ); );
+    hex(C_STAR, 1); gfx_rect(wxs(ec) - hs / 2, sy - hs / 2, hs, hs);
+    gfx_rect(sr - hs / 2, sy - hs / 2, hs, hs, 0);
+  );
+
+  // extra sources: bands of light with their number
+  k = 1;
+  loop(src_n,
+    r = SRC + (k - 1) * SRCW;
+    ax = wxs(r[12] ? r[0] : max(0, r[0] - r[2])); bx = wxs(r[12] ? r[0] : min(1, r[0] + r[2])); ay = wys(r[1]);
+    glow_line(r[12] ? ax - 4 * sc : ax, ay, r[12] ? bx + 4 * sc : bx, ay, src_sel == k ? C_STAR : (r[11] ? C_DIM : C_PDLT), r[11] ? 0.3 : 0.8);
+    hex(src_sel == k ? C_STAR : C_PDLT, 1); gfx_circle(wxs(r[0]), ay, 3 * sc, 1, 1);
+    F(3); sprintf(#t, "%d", k + 1); gfx_x = wxs(r[0]) + 6 * sc; gfx_y = ay - 14 * sc; gfx_drawstr(#t);
+    k += 1;
+  );
+
+  // current chord, top left
+  Pi(P_MODE) == 1 && live_ok ? (
+    F(2); strcpy(#t, 40 + LCH[0]);
+    k = 0; has3 = 0; has4 = 0; has10 = 0; has11 = 0; has6 = 0;
+    loop(LCH[2], q = LCH[3 + k]; q == 3 ? has3 = 1; q == 4 ? has4 = 1; q == 6 ? has6 = 1; q == 10 ? has10 = 1; q == 11 ? has11 = 1; k += 1; );
+    has3 && !has4 ? strcat(#t, has6 ? "dim" : "m");
+    has11 ? strcat(#t, "maj7") : has10 ? strcat(#t, "7");
+    strcat(#t, rain_hosted ? "  from Harmony" : "  from MIDI in");
+    pc_col(LCH[0], 1); gfx_x = WX + 8 * sc; gfx_y = sy + 12 * sc; gfx_drawstr(#t);
+  ) : Pi(P_MODE) == 2 && cur_ch_i >= 0 && cur_ch_i < ch_n ? (
+    F(2); strlen(300 + cur_ch_i) > 0 ? strcpy(#t, 300 + cur_ch_i) : strcpy(#t, 40 + CH[cur_ch_i * CSTR]);
+    pc_col(CH[cur_ch_i * CSTR], 1); gfx_x = WX + 8 * sc; gfx_y = sy + 12 * sc; gfx_drawstr(#t);
+  );
+
+  // ground
+  gy = wys(1) - 2 * sc;
+  Pi(P_GROUNDNOTE) ? glow_line(WX, gy, WX + WS, gy, C_RAINT, 0.35) : ( hex(C_RAINT, 0.15); gfx_line(WX, gy, WX + WS, gy); );
+
+  // lines: neutral, lit in the colour of the note that just hit them
+  k = 0;
+  loop(obs_n,
+    o = OBS + k * OSTR; e = OEND + k * 4;
+    ax = wxs(e[0]); ay = wys(e[1]); bx = wxs(e[2]); by = wys(e[3]);
+    ll = max(1, sqrt((bx - ax) ^ 2 + (by - ay) ^ 2));
+    nx = -(by - ay) / ll; ny = (bx - ax) / ll;
+    age = simt - LFL[k * 2];
+    fl = age >= 0 && age < 0.6 ? 1 - age / 0.6 : 0;
+    glow_line(ax, ay, bx, by, sel == k ? C_STAR : C_RAINT, 0.85 + 0.4 * fl);
+    sel == k ? (
+      h = 9 * sc; hex(C_STAR, 1);
+      gfx_circle(ax, ay, h / 2, 0, 1); gfx_circle(bx, by, h / 2, 0, 1);
+    );
+    k += 1;
+  );
+
+  // ripples: turned square outlines + the note rising
+  k = 0;
+  loop(MAXR,
+    r = RIP + k * RSTR;
+    age = simt - r[2];
+    r[4] > 0 && age >= 0 && age < 0.9 ? (
+      x = wxs(r[0]); y = wys(r[1]);
+      glow_ring(x, y, age / 0.9, (10 + 30 * r[4]) * sc, C_RAINT);
+      age < 0.25 ? ( hex(C_STAR, 0.8 * (1 - age / 0.25)); gfx_circle(x, y, 2.5 * sc, 1, 1); );
+      age < 0.7 ? ( note_str(r[6], #t); hex(C_STAR, 1 - age / 0.7); gfx_x = x + 6 * sc; gfx_y = y - 14 * sc - age * 40 * sc; gfx_drawstr(#t); );
+    );
+    k += 1;
+  );
+
+  // drops: streaks along their speed, moved on by the time since the last audio block (smooth)
+  gdt = running ? max(0, min(0.06, time_precise() - rain_btime)) : 0;
+  k = 0;
+  loop(dn,
+    d = dcur + k * DSTR;
+    x = wxs(d[0] + d[2] * gdt); y = wys(min(1, d[1] + d[3] * gdt));
+    sp = sqrt(d[2] * d[2] + d[3] * d[3]);
+    len = max(0.006, min(0.05, sp * 0.035)) * WS;
+    ux = sp > 0.0001 ? d[2] / sp : 0; uy = sp > 0.0001 ? d[3] / sp : 1;
+    hex(C_RAINT, 0.12 + 0.2 * d[4]); gfx_line(x - ux * len * 2, y - uy * len * 2, x, y, 1);
+    hex(C_RAINT, 0.35 + 0.5 * d[4]); gfx_line(x - ux * len, y - uy * len, x, y, 1);
+    vis_lite ? ( hex(C_STAR, 0.9); gfx_circle(x, y, max(1, (1.2 + d[4]) * sc), 1, 1); ) :
+    glow_orb(x, y, (1.6 + 1.2 * d[4]) * sc, C_RAINT, 0.3 * d[4]);
+    k += 1;
+  );
+
+  // bar clock on the left edge
+  running ? ( bar = (max(0, cur_beat) % 4) / 4; hex(C_RAINT, 0.6); gfx_rect(WX, WY + WS * (1 - bar), 2 * sc, WS * bar); );
+
+  // progression strip under the world
+  STRIP_Y = WY + WS + 6 * sc; STRIP_H = 22 * sc;
+  F(3); gfx_x = WX; gfx_y = STRIP_Y + 5 * sc; hex(C_DIM, 1);
+  sprintf(#t, "%s %s", 40 + Pi(P_TONIC), 60 + Pi(P_SCALE)); gfx_drawstr(#t);
+  cx = gfx_x + 10 * sc;
+  ch_n == 0 ? ( hex(C_FAINT, 1); gfx_x = cx; gfx_drawstr("no progression · run the action \"Todoroki_Rain Import\""); ) : (
+    F(2); k = 0;
+    while (k < ch_n && cx < WX + WS) (
+      strlen(300 + k) > 0 ? strcpy(#t, 300 + k) : strcpy(#t, 40 + CH[k * CSTR]);
+      gfx_measurestr(#t, tw, th); bw = tw + 14 * sc;
+      cur = Pi(P_MODE) == 2 && running && cur_ch_i == k;
+      cur ? pc_col(CH[k * CSTR], 0.25) : hex(C_PANEL2, 1); gfx_rect(cx, STRIP_Y, bw, STRIP_H);
+      cur ? ( pc_col(CH[k * CSTR], 1); gfx_rect(cx, STRIP_Y, bw, STRIP_H, 0); );
+      hex(Pi(P_MODE) == 2 ? C_TEXT : C_DIM, 1); gfx_x = cx + 7 * sc; gfx_y = STRIP_Y + (STRIP_H - th) / 2; gfx_drawstr(#t);
+      cx += bw + 2 * sc; k += 1;
+    );
+  );
+
+  // ---------------------------------------------------------------- console, HUD, corner buttons
+  rain_logon || rain_full ? (
+    k = 0;
+    loop(RLOGN,
+      r = RLOG + ((rlog_head - 1 - k + 2 * RLOGN) % RLOGN) * RLOGW;
+      k < rlog_count ? (
+        note_str(r[4], #t);
+        r[2] ? sprintf(#u, "S%d", r[2] + 1) : strcpy(#u, "S1");
+        r[3] == -1 ? strcpy(#v, "GND") : r[3] == -2 ? strcpy(#v, "SRC") : sprintf(#v, "L%02d", r[3] + 1);
+        sprintf(CONS + k, "> %07.2f  %s %s  %-4s v%3d", r[1], #u, #v, #t, r[5]);
+        CONW[k] = time_precise() - r[0];
+      ) : ( strcpy(CONS + k, k == 0 ? "> waiting for impacts" : ""); CONW[k] = 0; );
+      k += 1;
+    );
+    rain_full ? (
+      console_draw(rgx + 24 * sc, rgy + 60 * sc, WX - rgx - 40 * sc, min(RLOGN, floor((rgh - 110 * sc) / (15 * sc))), "IMPACT LOG");
+      // HUD, right wing
+      hx = WX + WS + 24 * sc; hy = rgy + 60 * sc;
+      F(4); hex(C_STAR, 0.9); gfx_x = hx; gfx_y = hy; gfx_drawstr("RAIN"); hy += 30 * sc;
+      F(2); hex(C_RAINT, 0.9); gfx_x = hx; gfx_y = hy; gfx_drawstr(#name); hy += 26 * sc;
+      F(6); hex(C_STAR, 0.7);
+      sprintf(#t, "BPM   %d", bpm); gfx_x = hx; gfx_y = hy; gfx_drawstr(#t); hy += 18 * sc;
+      sprintf(#t, "BAR   %d.%d", floor(max(0, cur_beat) / 4) + 1, floor(max(0, cur_beat)) % 4 + 1); gfx_x = hx; gfx_y = hy; gfx_drawstr(#t); hy += 18 * sc;
+      sprintf(#t, "DROPS %d", dn); gfx_x = hx; gfx_y = hy; gfx_drawstr(#t); hy += 18 * sc;
+      sprintf(#t, "LINES %d   SOURCES %d", obs_n, src_n + 1); gfx_x = hx; gfx_y = hy; gfx_drawstr(#t); hy += 18 * sc;
+      sprintf(#t, "HITS  %d", rlog_count); gfx_x = hx; gfx_y = hy; gfx_drawstr(#t); hy += 18 * sc;
+      gfx_x = hx; gfx_y = hy; gfx_drawstr(running ? "STATE RUNNING" : rain_enabled ? "STATE WAITING" : "STATE STOPPED");
+    ) : console_draw(WX + 10 * sc, WY + 34 * sc, WS * 0.6, max(4, min(12, floor((WS - 110 * sc) / (15 * sc)))), "IMPACT LOG");
+  );
+  // corner: restart, log, full screen
+  cbx = (rain_full ? rgx + rgw : WX + WS) - 8 * sc; cby = rain_full ? rgy + 8 * sc : WY + WS - 30 * sc;
+  corner_btn(cbx, cby, rain_full ? "EXIT" : "FULL", rain_full) ? ( rain_full = !rain_full; click = 0; ); cbx -= corner_w;
+  !rain_full ? ( corner_btn(cbx, cby, "LOG", rain_logon) ? ( rain_logon = !rain_logon; click = 0; ); cbx -= corner_w; );
+  corner_btn(cbx, cby, vis_lite ? "LITE" : "HQ", !vis_lite) ? ( vis_lite = !vis_lite; click = 0; ); cbx -= corner_w;
+  corner_btn(cbx, cby, "RESTART", 0) ? ( rain_restart_req = 1; rain_enabled = 1; click = 0; );
+
+  // ---------------------------------------------------------------- world: editing
+
+  mwx = (mx - WX) / WS; mwy = (my - WY) / WS;
+  in_world = mwx >= 0 && mwx <= 1 && mwy >= 0 && mwy <= 1;
+
+  (click && in_world) ? (
+    uact = 1000; drag_t = 0; drag_i = -1; moved = 0; dx0 = mwx; dy0 = mwy;
+    sel >= 0 && sel < obs_n ? (
+      e = OEND + sel * 4;
+      sqrt((mwx - e[0]) ^ 2 + (mwy - e[1]) ^ 2) < 0.03 ? ( drag_t = 2; drag_i = sel; ) :
+      sqrt((mwx - e[2]) ^ 2 + (mwy - e[3]) ^ 2) < 0.03 ? ( drag_t = 3; drag_i = sel; );
+    );
+    drag_t == 0 && mwy < SRC_Y + 0.05 ? (
+      (Pi(P_EMIT) != 2 && abs(mwx - (P(P_CENTER) + P(P_WIDTH))) < 0.03) ? drag_t = 5 : drag_t = 4;
+      ec0 = P(P_CENTER);
+    );
+    drag_t == 0 ? (
+      k = 1;
+      loop(src_n,
+        r = SRC + (k - 1) * SRCW;
+        (drag_t == 0 && abs(mwy - r[1]) < 0.025 && mwx > r[0] - (r[12] ? 0 : r[2]) - 0.025 && mwx < r[0] + (r[12] ? 0 : r[2]) + 0.025) ? ( drag_t = 6; drag_s = k; sx0 = r[0]; sy0 = r[1]; );
+        k += 1;
+      );
+    );
+    drag_t == 0 ? (
+      best = 0.02; k = 0;
+      loop(obs_n, q = dist_seg(mwx, mwy, k); q < best ? ( best = q; drag_i = k; drag_t = 1; ); k += 1; );
+    );
+    drag_i >= 0 ? ( o = OBS + drag_i * OSTR; ox0 = o[0]; oy0 = o[1]; );
+  );
+
+  (mdown && uact == 1000) ? (
+    (!moved && sqrt((mwx - dx0) ^ 2 + (mwy - dy0) ^ 2) > 0.008) ? moved = 1;
+    moved ? (
+      sn = Pi(P_SNAP);
+      drag_t == 1 ? (
+        o = OBS + drag_i * OSTR; sel = drag_i;
+        o[0] = max(0, min(1, ox0 + mwx - dx0)); o[1] = max(0.1, min(0.98, oy0 + mwy - dy0));
+        sn ? ( o[0] = snapv(o[0], 1 / 24); o[1] = snapv(o[1], 1 / 24); );
+        obs_ends(drag_i);
+      ) : (drag_t == 2 || drag_t == 3) ? (
+        o = OBS + drag_i * OSTR;
+        ddx = mwx - o[0]; ddy = mwy - o[1];
+        drag_t == 2 ? ( ddx = -ddx; ddy = -ddy; );
+        o[3] = max(-85, min(85, atan2(ddy, ddx) * 180 / $pi));
+        o[2] = max(0.04, min(1, 2 * sqrt(ddx * ddx + ddy * ddy)));
+        sn ? ( o[3] = snapv(o[3], 15); o[2] = max(0.04, snapv(o[2], 1 / 48)); );
+        obs_ends(drag_i);
+      ) : drag_t == 6 ? (
+        r = SRC + (drag_s - 1) * SRCW; src_sel = drag_s;
+        r[0] = max(0.02, min(0.98, sx0 + mwx - dx0)); r[1] = max(0.02, min(0.9, sy0 + mwy - dy0));
+        sn ? ( r[0] = snapv(r[0], 1 / 24); r[1] = snapv(r[1], 1 / 24); );
+      ) : drag_t == 4 ? setp(P_CENTER, sn ? snapv(ec0 + mwx - dx0, 1 / 24) : ec0 + mwx - dx0)
+        : drag_t == 5 ? setp(P_WIDTH, abs(mwx - P(P_CENTER)));
+    );
+  );
+
+  // release without moving: select, or add a line
+  (!mdown && last_mdown && uact_prev == 1000 && !moved) ? (
+    (drag_t >= 1 && drag_t <= 3) ? ( sel = drag_i; page = 5; ) :
+    drag_t == 6 ? ( src_sel = drag_s; page = 6; ) :
+    drag_t == 0 ? (
+      (sel >= 0 || src_sel > 0) ? ( sel = -1; src_sel = 0; ) : obs_n < MAXO ? (
+        o = OBS + obs_n * OSTR;
+        o[0] = dx0; o[1] = max(0.12, min(0.97, dy0));
+        Pi(P_SNAP) ? ( o[0] = snapv(o[0], 1 / 24); o[1] = snapv(o[1], 1 / 24); );
+        o[2] = 0.2; o[3] = 0; o[4] = 0; o[5] = 0; o[6] = 0; o[7] = 0;
+        obs_ends(obs_n); sel = obs_n; obs_n += 1; page = 5;
+      );
+    );
+  );
+
+  // right-click a line: delete it; wheel over a line: turn it (Shift: stretch)
+  in_world && (rclick || wheel != 0) ? (
+    hit = -1; best = 0.02; k = 0;
+    loop(obs_n, q = dist_seg(mwx, mwy, k); q < best ? ( best = q; hit = k; ); k += 1; );
+    hit >= 0 ? (
+      rclick ? (
+        k = hit; loop(obs_n - hit - 1, j = 0; loop(OSTR, OBS[k * OSTR + j] = OBS[(k + 1) * OSTR + j]; j += 1; ); k += 1; );
+        obs_n -= 1; all_ends(); sel = -1;
+      ) : (
+        o = OBS + hit * OSTR;
+        mouse_cap & 8 ? o[2] = max(0.04, min(1, o[2] + (wheel > 0 ? 0.02 : -0.02))) : o[3] = max(-85, min(85, o[3] + (wheel > 0 ? 5 : -5)));
+        obs_ends(hit); sel = hit;
+      );
+    );
+  );
+
+  !rain_full ? (
+  // ---------------------------------------------------------------- panel widgets
+
+
+  // generic fader drawing; returns the new fraction while dragged, -1 otherwise
+
+
+
+
+  // ---------------------------------------------------------------- panel
+  hex(C_PANEL, 1); gfx_rect(PX, PY, PWW, gy + gh - PY - M);
+  F(4); hex(C_TEXT, 1); gfx_x = PX + 12 * sc; gfx_y = PY + 10 * sc; gfx_drawstr("RAIN");
+  F(2); gfx_x += 10 * sc; gfx_y += 7 * sc;
+  rn_edit ? (
+    rename_keys();
+    hex(C_ACC, 1); gfx_drawstr(#rnbuf); (floor(time_precise() * 2) % 2) ? gfx_drawstr("_");
+    F(1); hex(C_DIM, 1); gfx_x = PX + 12 * sc; gfx_y = PY + 34 * sc; gfx_drawstr("type the name, Enter");
+  ) : ( hex(C_DIM, 1); gfx_drawstr(#name); );
+  box(PX + PWW - 96 * sc - 96 * sc, PY + 10 * sc, 90 * sc, 28 * sc, "PRESETS", 0, C_ACC) ? presets_menu(PX + PWW - 192 * sc, PY + 38 * sc);
+  box(PX + PWW - 96 * sc, PY + 10 * sc, 86 * sc, 28 * sc, rain_enabled ? "STOP" : "RUN", rain_enabled, rain_enabled ? C_RED : C_ACC) ? rain_enabled = !rain_enabled;
+  (rain_enabled && !running && !rn_edit) ? ( F(1); hex(C_DIM, 1); gfx_x = PX + 12 * sc; gfx_y = PY + 34 * sc; gfx_drawstr("waits for REAPER's play (or Run when stopped)"); );
+
+  y = PY + 54 * sc; x = PX + 8 * sc; w = PWW - 16 * sc; h = 26 * sc; g = 3 * sc;
+
+  // pages
+  strcpy(#pg0, "EMIT"); strcpy(#pg1, "NOTES"); strcpy(#pg2, "BOUNCE"); strcpy(#pg3, "TIME"); strcpy(#pg4, "MIDI"); strcpy(#pg5, "LINE"); strcpy(#pg6, "SOURCES");
+  k = 0; tw6 = w / 7;
+  loop(7,
+    k == 0 ? strcpy(#t, #pg0) : k == 1 ? strcpy(#t, #pg1) : k == 2 ? strcpy(#t, #pg2) : k == 3 ? strcpy(#t, #pg3) : k == 4 ? strcpy(#t, #pg4) : k == 5 ? strcpy(#t, #pg5) : strcpy(#t, #pg6);
+    F(3); gfx_measurestr(#t, tw, th); tw > tw6 - 4 * sc ? ( F(1); gfx_measurestr(#t, tw, th); ); hex(page == k ? C_TEXT : C_DIM, 1);
+    gfx_x = x + k * tw6 + (tw6 - tw) / 2; gfx_y = y; gfx_drawstr(#t);
+    page == k ? ( hex(C_ACC, 1); gfx_rect(x + k * tw6, y + th + 5 * sc, tw6, 2 * sc); );
+    click && inside(x + k * tw6, y - 4 * sc, tw6, th + 12 * sc) ? page = k;
+    k += 1;
+  );
+  y += 28 * sc;
+  w2 = (w - g) / 2;
+
+  page == 0 ? (
+    ptoggle(x, y, w2, h, P_GEN); ptoggle(x + w2 + g, y, w2, h, P_SPAWNNOTE); y += h + g;
+    k = 0; m4 = (w - 3 * g) / 4; emode = Pi(P_EMIT);
+    loop(4, box(x + k * (m4 + g), y, m4, h, 34 + k, emode == k, C_ACC) ? setp(P_EMIT, k); k += 1; );
+    y += h + g;
+    pfader(x, y, w2, h, P_CENTER);
+    emode != 2 ? (
+      emode == 1 ? strcpy(108, "Spread") : emode == 3 ? strcpy(108, "Depth") : strcpy(108, "Width");
+      pfader(x + w2 + g, y, w2, h, P_WIDTH);
+    );
+    y += h + g;
+    emode == 3 ? (
+      pfader(x, y, w2, h, P_LFORATE); y += h + g;
+      k = 0; loop(4, box(x + k * (m4 + g), y, m4, h, 84 + k, Pi(P_LFOSHAPE) == k, C_ACC) ? setp(P_LFOSHAPE, k); k += 1; );
+      y += h + g;
+    );
+    pfader(x, y, w2, h, P_RATE); pfader(x + w2 + g, y, w2, h, P_DENSITY); y += h + g;
+    pfader(x, y, w2, h, P_INTENSITY); pfader(x + w2 + g, y, w2, h, P_HUMAN); y += h + g;
+    pfader(x, y, w2, h, P_JITTER); pfader(x + w2 + g, y, w2, h, P_LANES); y += h + g;
+    box(x, y, w2, h, "CLEAR DROPS", 0, C_ACC) ? clear_req = 1;
+    y += h + 2 * g;
+    F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y;
+    emode == 1 ? para("Gauss: most drops fall near the centre, fewer\ntowards the sides (spread).") :
+    emode == 2 ? para("Center: every drop falls from the same point.") :
+    emode == 3 ? para("LFO: the emission point swings around the centre\n(depth) over the LFO period, in beats.") :
+    para("Uniform: drops fall anywhere between\ncentre - width and centre + width.");
+    gfx_y += 6 * sc;
+    para("Drag the emitter at the top to move it (the small\nsquare sets the width). Click the empty space to add\na line; drag it, drag its ends to turn and stretch it.\nWheel: turn, Shift+wheel: stretch, right-click: delete.");
+  ) :
+  page == 1 ? (
+    F(3); hex(C_DIM, 1); gfx_x = x; gfx_y = y; gfx_drawstr("NOTES FROM"); y += 16 * sc;
+    k = 0; m4 = (w - 3 * g) / 4;
+    loop(4, box(x + k * (m4 + g), y, m4, h, (k == 1 && rain_hosted) ? "Harmony" : 30 + k, Pi(P_MODE) == k, C_ACC) ? setp(P_MODE, k); k += 1; );
+    y += h + g;
+    k = 0; m5 = (w - 4 * g) / 5;
+    loop(5, box(x + k * (m5 + g), y, m5, h, 90 + k, Pi(P_PICK) == k, C_ACC) ? setp(P_PICK, k); k += 1; );
+    y += h + g;
+    !rain_hosted ? (
+      pmenu(x, y, w2, h, P_TONIC, "C|C#|D|D#|E|F|F#|G|G#|A|A#|B");
+      pmenu(x + w2 + g, y, w2, h, P_SCALE, "Major|Natural Minor|Harmonic Minor|Melodic Minor|Pentatonic|Ionian|Aeolian|Dorian|Mixolydian|Phrygian|Lydian|Locrian|Lydian Dominant|Mixolydian b6|Phrygian Dominant|Harmonic Major|Double Harmonic|Hungarian Minor|Dorian #4|Lydian Augmented|Whole Tone");
+      y += h + g;
+    );
+    pfader(x, y, w2, h, P_OCTAVE); pfader(x + w2 + g, y, w2, h, P_RANGE); y += h + g;
+    pfader(x, y, w2, h, P_GATE); ptoggle(x + w2 + g, y, w2, h, P_GROUNDNOTE); y += h + g;
+    pfader(x, y, w2, h, P_VMIN); pfader(x + w2 + g, y, w2, h, P_VMAX); y += h + 2 * g;
+    F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y;
+    Pi(P_MODE) == 0 ? para(rain_hosted ? "Scale: the degrees of the key of Harmony (top bar),\nfrom the octave." : "Scale: the degrees of the key and scale above,\nfrom the octave.") :
+    Pi(P_MODE) == 1 ? para(rain_hosted ? "Harmony: the notes of the last chord played in Harmony\n(pads, keys, or a chord played on the MIDI keyboard)." :
+                                        "Play: the notes held on the track's MIDI input become\nthe chord (it stays after release). Turn MIDI in off\n(MIDI page) to only steer the harmony.") :
+    Pi(P_MODE) == 2 ? ( sprintf(#t, "Progression: the imported chords (%d), in time with\nthe project (Rain Import action, or a .rain from Chorder).", ch_n); para(#t); ) :
+    ( sprintf(#t, "Sequence: the imported notes (%d), one after the other.", seq_n); para(#t); );
+    gfx_y += 6 * sc;
+    Pi(P_PICK) == 1 ? para("Random: each drop takes a random note among the\nfirst \"range\" notes.") :
+    Pi(P_PICK) >= 2 ? para("Up / Down / Up-Down: each new drop takes the next\nnote, like an arpeggio.") :
+    para("Position: where the drop is born sets its note,\nlow on the left, high on the right.");
+    gfx_y += 6 * sc;
+    para("A drop keeps its place in the pool and plays it at every\nimpact: when the chord changes, its note follows.");
+  ) :
+  page == 2 ? (
+    pfader(x, y, w2, h, P_BOUNCE); pfader(x + w2 + g, y, w2, h, P_LOSS); y += h + g;
+    pfader(x, y, w2, h, P_SPLIT); pfader(x + w2 + g, y, w2, h, P_SPREAD); y += h + g;
+    pfader(x, y, w2, h, P_GENS); pfader(x + w2 + g, y, w2, h, P_LIFE); y += h + g;
+    ptoggle(x, y, w2, h, P_WALLS); y += h + 2 * g;
+    F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y;
+    para("Split: each impact breaks the drop into N drops fanned\nover the split angle, for the first \"split depth\" impacts;\nthey keep the note of their drop. Velocity loss lowers\nthe MIDI velocity at every bounce.");
+  ) :
+  page == 3 ? (
+    pfader(x, y, w2, h, P_FALL); pfader(x + w2 + g, y, w2, h, P_QDIV); y += h + g;
+    box(x, y, (w - 2 * g) / 3, h, "FREE", !Pi(P_QUANT), C_ACC) ? setp(P_QUANT, 0);
+    box(x + (w - 2 * g) / 3 + g, y, (w - 2 * g) / 3, h, "ON THE GRID", Pi(P_QUANT), C_ACC) ? setp(P_QUANT, 1);
+    ptoggle(x + 2 * ((w - 2 * g) / 3 + g), y, (w - 2 * g) / 3, h, P_SNAP); y += h + g;
+    ptoggle(x, y, w2, h, P_FREERUN); y += h + 2 * g;
+    F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y;
+    sprintf(#t, "Project tempo: %.1f BPM.\nThe fall time follows the tempo: a drop always takes the\nsame number of beats to fall the full height.\n\"On the grid\" plays every impact on the next grid step.\n\"Run when stopped\": the rain also falls when REAPER\nis stopped (its own clock at the project tempo).", tempo);
+    para(#t);
+  ) :
+  page == 6 ? (
+    // source chips: MAIN, 2..6, + SOURCE
+    cw7 = (w - 6 * g) / 7; k = 0;
+    loop(src_n + 1,
+      sprintf(#t, k ? "%d" : "MAIN", k + 1);
+      box(x + k * (cw7 + g), y, cw7, h, #t, src_sel == k, C_ACC) ? src_sel = k;
+      k += 1;
+    );
+    src_n < MAXSRC ? ( box(x + (src_n + 1) * (cw7 + g), y, w - (src_n + 1) * (cw7 + g), h, "+ SOURCE", 0, C_ACC) ? ( src_add(0.3 + 0.08 * src_n, 0.12 + 0.05 * src_n); src_sel = src_n; ); );
+    y += h + 2 * g;
+    (src_sel >= 1 && src_sel <= src_n) ? (
+      r = SRC + (src_sel - 1) * SRCW;
+      sprintf(#v, "%.2f", r[0]); q = fader_draw(x, y, w2, h, "X", #v, r[0], 720); q == -2 ? r[0] = 0.5 : q >= 0 ? r[0] = max(0.02, min(0.98, q));
+      sprintf(#v, "%.2f", r[1]); q = fader_draw(x + w2 + g, y, w2, h, "HEIGHT", #v, r[1] / 0.9, 721); q == -2 ? r[1] = 0.1 : q >= 0 ? r[1] = max(0.02, q * 0.9);
+      y += h + g;
+      sprintf(#v, "%.2f", r[2]); q = fader_draw(x, y, w2, h, "WIDTH", #v, r[2] / 0.5, 722); q == -2 ? r[2] = 0.08 : q >= 0 ? r[2] = q * 0.5;
+      box(x + w2 + g, y, w2, h, r[12] ? "POINT" : "SPREAD", r[12], C_ACC) ? r[12] = !r[12];
+      y += h + g;
+      strcpy(#v, 20 + max(0, min(8, r[3])));
+      box(x, y, w2, h, #v, 0, C_ACC) ? ( gfx_x = x; gfx_y = y + h; q = gfx_showmenu("Rate 1/1|1/2|1/4|1/8|1/16|1/32|1/4T|1/8T|1/16T"); q > 0 ? r[3] = q - 1; );
+      sprintf(#v, "%d %%", r[4]); q = fader_draw(x + w2 + g, y, w2, h, "DENSITY", #v, r[4] / 100, 723); q == -2 ? r[4] = 60 : q >= 0 ? r[4] = floor(q * 100 + 0.5);
+      y += h + g;
+      sprintf(#v, "%d %%", r[13]); q = fader_draw(x, y, w2, h, "INTENSITY", #v, r[13] / 100, 724); q == -2 ? r[13] = 70 : q >= 0 ? r[13] = max(2, floor(q * 100 + 0.5));
+      r[10] >= 1 ? sprintf(#v, "%d", r[10]) : strcpy(#v, "same");
+      q = fader_draw(x + w2 + g, y, w2, h, "CHANNEL", #v, r[10] / 16, 725); q == -2 ? r[10] = 0 : q >= 0 ? r[10] = floor(q * 16 + 0.5);
+      y += h + g;
+      cw5 = (w - 4 * g) / 5; k = 0;
+      loop(5,
+        box(x + k * (cw5 + g), y, cw5, h, k == 0 ? "Scale" : k == 1 ? (rain_hosted ? "Harmony" : "Play") : k == 2 ? "Prog." : k == 3 ? "Seq." : "Note", r[5] == k, C_ACC) ? r[5] = k;
+        k += 1;
+      );
+      y += h + g;
+      r[5] == 4 ? (
+        note_str(r[9], #t); sprintf(#v, "%s (%d)", #t, r[9]);
+        q = fader_draw(x, y, w, h, "NOTE", #v, r[9] / 127, 726); q == -2 ? r[9] = 72 : q >= 0 ? r[9] = floor(q * 127 + 0.5);
+      ) : (
+        sprintf(#v, "%d", r[6]); q = fader_draw(x, y, w2, h, "OCTAVE", #v, r[6] / 8, 727); q == -2 ? r[6] = 5 : q >= 0 ? r[6] = floor(q * 8 + 0.5);
+        sprintf(#v, "%d notes", r[7]); q = fader_draw(x + w2 + g, y, w2, h, "RANGE", #v, (r[7] - 1) / 23, 728); q == -2 ? r[7] = 5 : q >= 0 ? r[7] = 1 + floor(q * 23 + 0.5);
+        y += h + g;
+        k = 0;
+        loop(5, box(x + k * (cw5 + g), y, cw5, h, 90 + k, r[8] == k, C_ACC) ? ( r[8] = k; r[14] = 0; r[15] = 1; ); k += 1; );
+      );
+      y += h + g;
+      box(x, y, w2, h, r[11] ? "MUTED" : "MUTE", r[11], C_RED) ? r[11] = !r[11];
+      box(x + w2 + g, y, w2, h, "DELETE SOURCE", 0, C_RED) ? ( src_del(src_sel); src_sel = 0; );
+      y += h + 2 * g;
+      F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y;
+      para("Drag the source in the picture to move it. Its drops use its notes\nand its channel (same: the channel of the MIDI page);\nthe bounces, the time and the velocity are shared.");
+    ) : (
+      F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y;
+      para("MAIN is the source of the EMIT and NOTES pages.\n+ SOURCE adds another one (up to 6 in all), with its own place,\nrhythm, density and notes: a scale, Harmony / the MIDI chord,\nthe progression, the sequence or one fixed note.");
+    );
+  ) :
+  page == 4 ? (
+    ptoggle(x, y, w2, h, P_MIDIIN); ptoggle(x + w2 + g, y, w2, h, P_THRU); y += h + g;
+    pfader(x, y, w2, h, P_INLOW); pfader(x + w2 + g, y, w2, h, P_INHIGH); y += h + g;
+    pfader(x, y, w2, h, P_CHAN); ptoggle(x + w2 + g, y, w2, h, P_SPAWNNOTE); y += h + 2 * g;
+    F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y;
+    F(3); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 4 * sc; gfx_drawstr("TRIGGER"); y += 18 * sc;
+    cw4 = (w - 3 * g) / 4; k = 0;
+    loop(4, trig_label(#t, k); box(x + k * (cw4 + g), y, cw4, h, #t, rain_tmode == k, C_ACC) ? rain_tmode = k; k += 1; );
+    y += h + g;
+    rain_tnote < 0 ? strcpy(#v, "any") : ( note_str(rain_tnote, #t); sprintf(#v, "%s (%d)", #t, rain_tnote); );
+    q = fader_draw(x, y, w2, h, "NOTE", #v, (rain_tnote + 1) / 128, 730); q == -2 ? rain_tnote = -1 : q >= 0 ? rain_tnote = floor(q * 128 + 0.5) - 1;
+    rain_tch ? sprintf(#v, "%d", rain_tch) : strcpy(#v, "omni");
+    q = fader_draw(x + w2 + g, y, w2 - 64 * sc, h, "CH", #v, rain_tch / 16, 731); q == -2 ? rain_tch = 0 : q >= 0 ? rain_tch = floor(q * 16 + 0.5);
+    box(x + w - 60 * sc, y, 60 * sc, h, rain_learn ? "..." : "LEARN", rain_learn, C_ACC) ? rain_learn = !rain_learn;
+    y += h + 2 * g;
+    F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y;
+    para("Trigger: a MIDI note starts Rain (Gate: while it is held;\nToggle: start / stop; Restart: from the beginning).\nThat note is not used for anything else.");
+    gfx_y += 8 * sc; gfx_x = x;
+    para("MIDI in: each note played on the track creates a drop\nthat keeps this note. With Uniform emission its pitch\nplaces it between In low and In high, otherwise it falls\nfrom the emitter; its velocity becomes its intensity.\nThru lets the played notes through. Other MIDI\nalways passes.\n\nThe impacts leave as MIDI on the channel above: put a\nsynth after Rain, or record the track output.");
+  ) : (
+    sel >= 0 && sel < obs_n ? (
+      o = OBS + sel * OSTR;
+      sprintf(#v, "%d deg", o[3]); r = fader_draw(x, y, w2, h, "ANGLE", #v, (o[3] + 85) / 170, 504);
+      r == -2 ? o[3] = 0 : r >= 0 ? o[3] = floor(r * 170 - 85 + 0.5);
+      sprintf(#v, "%.2f", o[2]); r = fader_draw(x + w2 + g, y, w2, h, "LENGTH", #v, (o[2] - 0.04) / 0.96, 505);
+      r == -2 ? o[2] = 0.2 : r >= 0 ? o[2] = 0.04 + r * 0.96;
+      obs_ends(sel);
+      y += h + g;
+      sprintf(#v, "%d %%", o[7]); r = fader_draw(x, y, w, h, "IGNORE IMPACTS", #v, o[7] / 100, 506);
+      r == -2 ? o[7] = 0 : r >= 0 ? o[7] = floor(r * 100 + 0.5);
+      y += h + g;
+      w3 = (w - 2 * g) / 3;
+      box(x, y, w3, h, "DUPLICATE", 0, C_ACC) && obs_n < MAXO ? (
+        j = 0; loop(OSTR, OBS[obs_n * OSTR + j] = o[j]; j += 1; );
+        OBS[obs_n * OSTR] = min(0.95, o[0] + 0.06); OBS[obs_n * OSTR + 1] = min(0.95, o[1] + 0.06);
+        obs_ends(obs_n); sel = obs_n; obs_n += 1;
+      );
+      box(x + w3 + g, y, w3, h, "DELETE", 0, C_RED) ? (
+        k = sel; loop(obs_n - sel - 1, j = 0; loop(OSTR, OBS[k * OSTR + j] = OBS[(k + 1) * OSTR + j]; j += 1; ); k += 1; );
+        obs_n -= 1; all_ends(); sel = -1;
+      );
+      box(x + 2 * (w3 + g), y, w3, h, "DONE", 0, C_ACC) ? sel = -1;
+    ) : (
+      F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y;
+      para("No line selected. Click a line in the rain to edit it.\nLines only bounce the drops: the notes come from the drops.");
+      y += 40 * sc;
+      box(x, y, w2, h, "CLEAR ALL LINES", 0, C_RED) ? ( obs_n = 0; sel = -1; );
+    );
+  );
+
+  // footer
+  F(1); hex(C_FAINT, 1); gfx_x = PX + 12 * sc; gfx_y = gy + gh - M - 22 * sc;
+  now - import_flash < 2 && import_flash > 0 ? ( hex(C_ACC, 1); gfx_drawstr("Imported."); ) :
+  para("Import a .rain from Chorder or a ChordMachineGun progression:\naction \"Todoroki_Rain Import\" (selected track).");
+  );
+);
+
 
 @slider
 slider43 != last_import ? ( last_import = slider43; do_import(); );
