@@ -4,7 +4,7 @@ Every package of the **todoroki-reapack** repository, with its documentation com
 
 ReaPack repository: `https://github.com/kazenotodoroki/todoroki-reapack/raw/main/index.xml` (*Extensions → ReaPack → Import repositories*).
 
-_This file is generated automatically by `build_catalogue.py` on every push: do not edit it by hand, edit the READMEs and script headers instead._ Latest package update: 2026-12-14.
+_This file is generated automatically by `build_catalogue.py` on every push: do not edit it by hand, edit the READMEs and script headers instead._ Latest package update: 2026-12-15.
 
 ## Contents
 
@@ -14,9 +14,9 @@ _This file is generated automatically by `build_catalogue.py` on every push: do 
 | Mixing & referencing | [RefLab actions and Companion module](#pkg-todoroki-companion-module-reflab-lua) | Lua script | 1.6 | 206 | README |
 | Mixing & referencing | [Todoroki Companion](#pkg-todoroki-companion-lua) | Lua script | 1.3 | 18 | README |
 | Composition | [ChordMachineGun](#pkg-todoroki-chordmachinegun-lua) | Lua script | 1.1 | 69 | README |
-| Composition | [Harmony (JSFX)](#pkg-todoroki-harmony-jsfx) | JSFX | 0.9 | 2 | README |
-| Composition | [Rain (JSFX)](#pkg-todoroki-rain-jsfx) | JSFX | 1.1 | 2 | README |
-| Composition | [Rain Import](#pkg-todoroki-rain-import-lua) | Lua script | 1.1 | 2 | README |
+| Composition | [Harmony (JSFX)](#pkg-todoroki-harmony-jsfx) | JSFX | 0.15 | 1 | README |
+| Composition | [Rain (JSFX)](#pkg-todoroki-rain-jsfx) | JSFX | 1.5 | 1 | README |
+| Composition | [Rain Import](#pkg-todoroki-rain-import-lua) | Lua script | 1.4 | 2 | README |
 | Composition | [ChordMachineGun 2 (beta)](#pkg-beta-chordmachinegun-2) | Lua script | beta (unpublished) | – | README |
 | Drums | [RS Trig Sampler (JSFX)](#pkg-rs-trig-sampler-jsfx) | JSFX | 1.4 | 1 | README |
 | Drums | [RS Trig Kit Builder](#pkg-todoroki-rs-trig-kit-builder-lua) | Lua script | 1.5 | 5 | README |
@@ -32,6 +32,10 @@ _This file is generated automatically by `build_catalogue.py` on every push: do 
 | Tools | [Portable Backup](#pkg-todoroki-portable-backup-lua) | Lua script | 1.1 | 18 | README |
 | Tools | [FX Param_idx Lister](#pkg-todoroki-fxlister-fx-param-idx-lister-lua) | Lua script | 1.0 | 1 | @about |
 | Tools | [FX Lua Creator (Python)](#pkg-todoroki-fxlist-fx-lua-creator-py) | Python (external) | 1.2 | 1 | @about |
+| Other scripts | [Harmony Bridge](#pkg-todoroki-harmony-bridge-lua) | Lua script | 1.0 | 2 | README |
+| Other scripts | [Todoroki Fullscreen](#pkg-todoroki-fullscreen-lua) | Lua script | 1.0 | 1 | @about |
+| Other effects | [Orbit](#pkg-todoroki-orbit-jsfx) | JSFX | 1.4 | 1 | @about |
+| Other effects | [Pendulum](#pkg-todoroki-pendulum-jsfx) | JSFX | 1.4 | 1 | @about |
 
 *Files*: number of files installed by the ReaPack package (actions, icons, modules…).
 
@@ -506,7 +510,7 @@ scale chords and notes (as in ChordGun), `toggle voice leading`, `toggle custom 
 ### Harmony (JSFX)
 
 **Main file**: `FX/Todoroki Harmony.jsfx`  
-**Version**: 0.9 (2026-12-14)  
+**Version**: 0.15 (2026-12-15)  
 **README**: `Scripts/Harmony/Todoroki_Harmony README.md`
 
 ChordMachineGun 2 as a JSFX (`FX/Todoroki Harmony.jsfx`): it sits on the track, sends MIDI, and keeps
@@ -517,39 +521,40 @@ There are no Ctrl / Alt / Shift / Space combinations any more: every function is
 
 #### Install
 
-ReaPack → *Todoroki Harmony*. Add **JS: Harmony** to a track, arm the track for MIDI input
+One file, nothing else: copy `Todoroki Harmony.jsfx` into REAPER's `Effects` folder
+(*Options → Show REAPER resource path*), then in the FX browser press **F5**. Or ReaPack → *Todoroki Harmony*. Add **JS: Harmony** to a track, arm the track for MIDI input
 (and turn on monitoring) to play it from a keyboard.
 
-#### The PLAY page
+#### The PLAY page (like the Play screen of Chorder)
 
-- **Header**: key, scale, octave (− / +), **STOP** (all notes off). **PLAY | RAIN** tabs.
-- **Chord**: name, notes and function of the last chord; **INVERSION** − / + for the selected degree.
-- **COLORS**: 7 9 11 13 sus2 sus4 no3, added to every chord (sus2 / sus4 / no3 are exclusive). `x` clears.
-- **Rows**: GRID (the degrees), BORROW, PLR, SUBST.
-  - *Borrow*: the chords of another scale over the selected degree — the scale of the chord,
-    another scale type on the same tonic, or the parallel scale (choose it in the panel).
-  - *PLR*: P L R N S H PR from the current triad. **GO DOWN** makes the highlighted chord the new
-    origin, **BACK** returns, the path is clickable.
-  - *Substitutions*: relative, parallel, V7/, subV7/, vii°/, chromatic mediant, bVII7/.
-  - Cells in the accent colour are outside the key.
-- **Grid**: one column per degree, every chord type of the degree; the dim cells are outside the scale.
-  A click selects the type of the degree and plays it.
+- **Header**: key, scale, octave (− / +, keypad * and /), **STOP**. **PLAY | RAIN** tabs.
+- **Chord**: name, function and notes of the last chord.
+- **Colors**: 7 9 11 13 sus2 sus4 no3, on every chord (sus2 / sus4 / no3 are exclusive). `x` clears.
+- **HOLD** (on: the chord sounds until the next one, as in ChordMachineGun 2; off: it stops when you
+  release the pad or the keys), **SMOOTH** (voice leading: each chord moves as little as possible from the last one), **BASS ROOT**, **DRONE**, **STOP**.
+- **Degrees**: one pad per degree. Click = play. **Long press or right click = variants**: every chord type
+  of the degree, the colors and the inversion. Purple pads are outside the key.
+- **Borrowed** (from the chord / scale type / parallel), **PLR** (CHAIN: each PLR chord played becomes the
+  new origin; BACK), **Substitutions**: rows of pads that follow the last chord.
 
 #### Keys (window focused)
 
 | Key | Action |
 |---|---|
-| 1 … 7 (top row or numeric keypad) | GRID tab: play the degree with its selected type. Other tabs: play the cell 1…7 of the row |
+| 1 … 7 (top row or numeric keypad) | play the degree |
 | 0 | stop |
-| + / − | octave |
+| + / − (keypad) | the **next** chord is voiced moving **up** / **down**: its upper voices rise (or fall), the top voice leading, while the bass stays free (contrary motion welcome). The classical rules still hold: no parallel fifths or octaves, no crossing, the leading tone and the seventh resolve. Works with or without SMOOTH (the next chord starts from the last one). "NEXT CHORD: VOICES UP" shows under the chord; press the same key again to cancel |
+| * / / (keypad), = / _ | octave |
 | ← → | select the degree (no sound) |
 | ↑ ↓ | chord type of the degree (no sound) |
+| Esc | close the variants |
 | Enter | play the selected chord |
 | Tab | PLAY / RAIN |
 
 #### Panel (right, scrolls with the wheel)
 
-- **MIDI OUT**: default channel, velocity (also a slider, automatable).
+- **MIDI OUT**: CHORDS SENT / MUTED (muted: only Rain plays, Harmony still drives it), default channel,
+  velocity (also a slider, automatable). Also CHORDS OUT on the PLAY page.
 - **MIDI KEYBOARD**
   - *Play chords*: a chord played on the keyboard is recognised (C E G, Eb G C, D F A C…), then played again
     exactly as if its degree had been pressed: position, voice leading, bass, channels per voice,
@@ -565,32 +570,82 @@ ReaPack → *Todoroki Harmony*. Add **JS: Harmony** to a track, arm the track fo
 - **BORROW ROW**: from the chord, scale type, parallel.
 - **POSITION**: custom positions (low → high: `1 5 3 7`, `3 5 7 9`, `R`, `+` = octave up), presets,
   auto inversion.
+- **ADD VOICES**: notes added to every chord, by chord tone: *Bass -8va*, *Root below* (the root under
+  the chord), *Root / 3rd / 5th / 7th +8va* (that chord tone one octave above), *Top +8va*. They also apply to
+  the chords played on the MIDI keyboard (Play chords), on the channel of the voice they double.
 - **VOICES & MIDI CHANNELS** — the "split":
   - BASS: lowest note or root in the bass (bass root adds the root under the voicing).
   - SPLIT: none (every voice on MIDI OUT), all (voice 1 → first channel, voice 2 → next…), bass only
     (bass → first channel, upper voices → the next one).
-  - One line per voice: click its channel to choose one (the split becomes *custom*), `+` adds doublings
-    (octave above / below, intervals, scale steps), click a doubling to remove it.
+  - One line per voice, as in ChordMachineGun 2: click its channel to choose one (the split becomes *custom*),
+    `+` adds doublings (octaves, chromatic intervals, scale intervals, *Custom...*: semitones like `7` / `-12`
+    or scale steps like `d2`, then Enter; *Clear this voice's doublings*), click a doubling (x) to remove it,
+    `clear` removes them all. Doublings also apply to chords played on the MIDI keyboard (Play chords).
 
 #### Rain inside Harmony
 
-The RAIN tab is the Rain JSFX (same engine and settings). Its **MIDI** page has its own channel, so
-the drops can go to another instrument than the chords. With **Live chords** on, Rain plays the notes of
-the last chord of Harmony: grid, rows or chords played on the keyboard.
+The RAIN tab is the Rain JSFX. It starts stopped: **RUN / STOP** at the top of its panel (it runs while
+REAPER plays, or all the time with *Run when stopped*). It plays on **channel 2** by default (MIDI page),
+so give it its own instrument. **Notes from** (NOTES page): *Scale* (the key of Harmony), *Harmony* (the last
+chord played in Harmony: pads, keys, or a chord played on the MIDI keyboard), *Progression*, *Sequence*. The keys of the keyboard do not make drops
+(turn on *Keys make drops* for that).
 
-The **Rain Import** action works on Harmony too (the first Rain or Harmony of the selected track).
+Up to 5 more sources (SOURCES page), each with its own notes (or one fixed note) and MIDI channel.
+**FULL** (corner of the picture) shows Rain, Pendulum or Orbit alone in the whole window (16:9: console on the
+left, readouts on the right; Esc to leave); **LOG** shows the white impact console; **RESTART** starts again.
+Each of the three can be started / stopped / restarted from a MIDI note (MIDI page → TRIGGER, with LEARN);
+those notes are checked first and do not play chords.
 
-#### What is still in ChordMachineGun 2
+#### Tabs
 
-Progressions, modulation, sketch slots, history, next-chord hints and writing chords into MIDI items
-(drag and drop to tracks) come next, with a companion action for the item side.
+**PLAY · PROGRESSIONS · MODULATION · SKETCH · HISTORY · RAIN · PENDULUM · ORBIT** (Tab cycles through them).
+
+**PENDULUM** and **ORBIT** are the Pendulum and Orbit JSFX (see their README), on channels 3 and 4, following
+Harmony's last chord (*Notes from: Harmony*).
+
+- **PROGRESSIONS**: the progressions of the current scale, from ChordMachineGun 2's library (most used, most
+  beautiful), in the current key. Click a chord to hear it (voicing, colors and voice leading apply).
+  **+ SKETCH** copies the progression into the selected sketch slot, **INSERT** writes it at the edit cursor.
+- **MODULATION**: from your key to any key (or one of the usual targets: dominant, subdominant, relative,
+  parallel, up a step, up a half step, mediants). Each path starts on your tonic chord and lands on the new
+  one: pivot chords, ii-V-I, dominant, backdoor, neo-Riemannian chain, chromatic mediant.
+  **SWITCH TO THAT KEY** changes the key.
+- **SKETCH**: 7 slots (A-G) of up to 16 chords. **+ LAST** adds the chord you just played, **HISTORY** replaces
+  the slot with the last 4 or 8 chords played; right click a chord to move or remove it.
+- **HISTORY**: every chord played, newest first. Click to play it again exactly (same notes and channels).
+  The last 8 are also at the bottom of the PLAY page.
+- **Next-chord hints**: after a chord, the degree pads show 1, 2, 3 on the chords that usually follow it
+  (learnt from the progressions of the scale); "-> G7" when the suggested type is not the one on the pad.
+  On / off in the panel.
+
+#### Writing chords into REAPER: the Harmony Bridge
+
+A JSFX cannot write MIDI items, so run the action **Todoroki_Harmony Bridge** once (it stays in the background;
+run it again to stop it). The panel shows whether it is running.
+
+- **Drag and drop**: press a chord (pad, row, chip, history) or the name of a progression or the `::` of a
+  sketch, drag it out of Harmony's window and release it over a track: the chords are written where you
+  release (snapped to the grid when snapping is on), into the MIDI item under the mouse or into a new one.
+- **INSERT** (progressions, modulation, sketch, history, *INSERT LAST* in the panel): at the edit cursor, into the
+  MIDI item open in the MIDI editor, otherwise into a new item on the selected track; the edit cursor moves to
+  the end so the next INSERT follows.
+- **CHORD LENGTH** (panel): length of each chord written, in beats.
+
+The notes written are exactly the notes Harmony plays: voicing, voice leading, channels per voice,
+doublings, added voices, drone.
+
+#### Real full screen (no REAPER bars)
+FULL fills the FX window. To cover the **whole screen** (no REAPER title bar, no FX window header), run the
+action **Todoroki_Fullscreen** once per session (or add it to your startup actions; it needs the
+js_ReaScriptAPI extension). Then FULL turns the floating FX window into a borderless window over its
+monitor, and EXIT (or Esc in Harmony) puts it back.
 
 <a id="pkg-todoroki-rain-jsfx"></a>
 
 ### Rain (JSFX)
 
 **Main file**: `FX/Todoroki Rain.jsfx`  
-**Version**: 1.1 (2026-12-14)  
+**Version**: 1.5 (2026-12-15)  
 **README**: `Scripts/Rain/Todoroki_Rain README.md`
 
 Generative MIDI effect for REAPER. Drops fall from an emitter at the top, bounce on lines you draw at any angle, and play their note at every impact. Rain only sends MIDI: put a synth after it on the same track, or record the track's MIDI output.
@@ -608,11 +663,21 @@ Two files:
 | Page | What it sets |
 |---|---|
 | **Emit** | Generator on/off, note at birth, emission (Uniform, Gauss, Center, LFO), centre, width / spread / depth, LFO period and shape, rate (1/1 … 1/16T), density (chance of a drop on each step), intensity, humanize, drift, lanes |
-| **Notes** | Pool (Scale, Chord, Sequence), pick (Position, Random, Up, Down, Up-Down), key, scale (the 21 ChordMachineGun scales), octave, range, note length, note on the ground, velocity range, follow the progression, live chords |
+| **Notes** | Notes from (Scale, Play, Progression, Sequence), pick (Position, Random, Up, Down, Up-Down), key, scale (the 21 ChordMachineGun scales), octave, range, note length, note on the ground, velocity range |
 | **Bounce** | Bounce (elasticity), velocity loss per bounce, split (1 = no split, up to 6 drops), split angle, split depth (how many impacts split), max bounces, walls |
 | **Time** | Fall time in beats, grid, free or on the grid timing, snap, run when stopped |
 | **MIDI** | MIDI in, thru, In low / In high, MIDI channel |
-| **Line** | The selected line: angle, length, duplicate, delete |
+| **Line** | The selected line: angle, length, **ignore impacts** (the % of its impacts that play nothing; the drop still bounces), duplicate, delete. A click in the void deselects |
+| **Sources** | Up to 5 more sources besides the main one (+ SOURCE). Each has its place (X, height), width or a single point, rate, density, intensity, MIDI channel (*same* = the channel of the MIDI page), notes from Scale / Play / Progression / Sequence / **one note**, octave, range, pick, mute. Drag a source (violet band) in the picture to move it |
+
+#### Full screen, console, restart
+- **FULL** (corner of the picture) shows the picture alone in the whole window: the square fills the height of a 16:9 window, with the impact console on the left and the readouts (BPM, bar, drops, lines, sources, hits, state) on the right. **EXIT** or **Esc** to leave.
+- **LOG** shows / hides the console: the last 32 impacts in white (`> beat  source  line  note  velocity`). In full screen the console is always there and fills the height.
+- **HQ / LITE**: LITE draws fewer layers of light (lines, drops, stars) for a slower computer.
+- **RESTART** starts again from the beginning (drops cleared, notes stopped).
+
+#### MIDI trigger
+MIDI page → **TRIGGER**: **Gate** (Rain runs while the note is held), **Toggle** (each press starts / stops), **Restart** (each press starts from the beginning). **NOTE** (or *any*), **CH** (or omni), **LEARN**: the next note played sets both. The trigger note is used up (it does not make a drop).
 
 #### Emission
 - **Uniform**: anywhere between centre − width and centre + width.
@@ -628,7 +693,13 @@ The notes come from the drops, not from the lines: a drop gets its note when it 
 - **Pick**: **Position** = where the drop is born (low on the left, high on the right: with LFO emission the rain becomes a melody); **Random**; **Up / Down / Up-Down** = the next note of the pool for each new drop, like an arpeggio.
 - **Range**: how many notes of the pool are used.
 - **Note on ground** and **Note at birth** play the drop's note too.
-- **Live chords**: the notes held on the track's MIDI input become the chord of the rain (the lowest is the root); the chord stays when you release. Held notes win over the progression. Turn **MIDI in** off if the played notes should only steer the harmony and not create drops.
+- **Notes from**: one choice. *Scale*: the degrees of the key. *Play*: the notes held on the track's MIDI input become the chord of the rain (the lowest is the root; it stays when you release; turn **MIDI in** off if the played notes should only steer the harmony and not create drops). In Harmony this choice is *Harmony*: the last chord played in Harmony. *Progression*: the imported chords, in time with the project. *Sequence*: the imported notes.
+- **RUN / STOP**: Rain starts stopped.
+- **PRESETS** (top of the panel): *Presets* (Soft rain, Storm, Pinball, Cascade, Bells, LFO sweep, Drizzle, Shatter),
+  *My presets* (10 slots), *Save as my preset*, *Delete my preset*, *Rename...* (type the name, Enter).
+  A preset holds the sound settings and the lines, not the key, the notes source, the MIDI routing or the progression.
+  Your slots are saved with the project; to have them in every project, save a REAPER preset of the FX
+  (*+* → *Save preset* or *Save as default* in the FX window).
 
 #### Staying in time
 - **Fall** is measured in beats: a drop always takes the same number of beats to fall the whole height, whatever the tempo.
@@ -642,20 +713,26 @@ With **MIDI in** on, each note received creates a drop that keeps this note. Wit
 #### Import
 Run **Todoroki_Rain Import** with the track selected (Rain is added to it when missing):
 - **Open a .rain file**: a Rain exported from Chorder (*Rain → Export*): lines, every setting, progression, sequence, name. Offers to set the project tempo to the Rain's tempo.
-- **ChordMachineGun 2 sketch A…G**: the chords of a sketch slot become Rain's progression (with the key of ChordMachineGun 2); switches the notes to Chord mode when they were on Scale. **Beats per chord** sets the length of each chord.
+- **ChordMachineGun 2 sketch A…G**: the chords of a sketch slot become Rain's progression (with the key of ChordMachineGun 2); switches Notes from to Progression. **Beats per chord** sets the length of each chord.
 - **Key of ChordMachineGun 2 / 1**: only the key and scale.
 
 Everything (lines, progression, settings) is saved in the project. All settings are also automatable REAPER parameters.
 
 #### .rain file
-Plain text, one setting per line (`density 60`), plus `line x y length angle 0 0 0`, `chord root beats intervals name` and `seq notes…`. The same keys as the parameters of the effect.
+Plain text, one setting per line (`density 60`), plus `line x y length angle 0 0 0 ignore%`, `chord root beats intervals name`, `seq notes…` and one `src x y width rate density mode octave range pick note chan mute point intensity` per extra source (mode 0 scale, 1 play, 2 progression, 3 sequence, 4 one note). The same keys as the parameters of the effect.
+
+#### Real full screen (no REAPER bars)
+FULL fills the FX window. To cover the **whole screen** (no REAPER title bar, no FX window header), run the
+action **Todoroki_Fullscreen** once per session (or add it to your startup actions; it needs the
+js_ReaScriptAPI extension). Then FULL turns the floating FX window into a borderless window over its
+monitor, and EXIT (or Esc in Harmony) puts it back.
 
 <a id="pkg-todoroki-rain-import-lua"></a>
 
 ### Rain Import
 
 **Main file**: `Scripts/Rain/Todoroki_Rain Import.lua`  
-**Version**: 1.1 (2026-12-14)
+**Version**: 1.4 (2026-12-15)
 
 Full documentation: see [Rain (JSFX)](#pkg-todoroki-rain-jsfx).
 
@@ -1391,6 +1468,190 @@ Lists the parameters of a plugin and their indexes.
 
 Creates toggle actions (for the toolbar) from the parameters of a plugin.
 External tool: run it with Python, outside REAPER.
+
+---
+
+## Other scripts
+
+<a id="pkg-todoroki-harmony-bridge-lua"></a>
+
+### Harmony Bridge
+
+**Main file**: `Scripts/Harmony/Todoroki_Harmony Bridge.lua`  
+**Version**: 1.0 (2026-12-15)  
+**README**: `Scripts/Harmony/Todoroki_Harmony README.md`
+
+ChordMachineGun 2 as a JSFX (`FX/Todoroki Harmony.jsfx`): it sits on the track, sends MIDI, and keeps
+the voicing engine, the MIDI channels and the doublings of ChordMachineGun 2 unchanged.
+No synth inside: put an instrument (or several, one per channel) after it.
+
+There are no Ctrl / Alt / Shift / Space combinations any more: every function is a button or a tab.
+
+#### Install
+
+One file, nothing else: copy `Todoroki Harmony.jsfx` into REAPER's `Effects` folder
+(*Options → Show REAPER resource path*), then in the FX browser press **F5**. Or ReaPack → *Todoroki Harmony*. Add **JS: Harmony** to a track, arm the track for MIDI input
+(and turn on monitoring) to play it from a keyboard.
+
+#### The PLAY page (like the Play screen of Chorder)
+
+- **Header**: key, scale, octave (− / +, keypad * and /), **STOP**. **PLAY | RAIN** tabs.
+- **Chord**: name, function and notes of the last chord.
+- **Colors**: 7 9 11 13 sus2 sus4 no3, on every chord (sus2 / sus4 / no3 are exclusive). `x` clears.
+- **HOLD** (on: the chord sounds until the next one, as in ChordMachineGun 2; off: it stops when you
+  release the pad or the keys), **SMOOTH** (voice leading: each chord moves as little as possible from the last one), **BASS ROOT**, **DRONE**, **STOP**.
+- **Degrees**: one pad per degree. Click = play. **Long press or right click = variants**: every chord type
+  of the degree, the colors and the inversion. Purple pads are outside the key.
+- **Borrowed** (from the chord / scale type / parallel), **PLR** (CHAIN: each PLR chord played becomes the
+  new origin; BACK), **Substitutions**: rows of pads that follow the last chord.
+
+#### Keys (window focused)
+
+| Key | Action |
+|---|---|
+| 1 … 7 (top row or numeric keypad) | play the degree |
+| 0 | stop |
+| + / − (keypad) | the **next** chord is voiced moving **up** / **down**: its upper voices rise (or fall), the top voice leading, while the bass stays free (contrary motion welcome). The classical rules still hold: no parallel fifths or octaves, no crossing, the leading tone and the seventh resolve. Works with or without SMOOTH (the next chord starts from the last one). "NEXT CHORD: VOICES UP" shows under the chord; press the same key again to cancel |
+| * / / (keypad), = / _ | octave |
+| ← → | select the degree (no sound) |
+| ↑ ↓ | chord type of the degree (no sound) |
+| Esc | close the variants |
+| Enter | play the selected chord |
+| Tab | PLAY / RAIN |
+
+#### Panel (right, scrolls with the wheel)
+
+- **MIDI OUT**: CHORDS SENT / MUTED (muted: only Rain plays, Harmony still drives it), default channel,
+  velocity (also a slider, automatable). Also CHORDS OUT on the PLAY page.
+- **MIDI KEYBOARD**
+  - *Play chords*: a chord played on the keyboard is recognised (C E G, Eb G C, D F A C…), then played again
+    exactly as if its degree had been pressed: position, voice leading, bass, channels per voice,
+    doublings, drone. Chords outside the key are played as recognised. Your own notes are not passed
+    through (turn on **THRU** to hear them as well). **LATCH**: the chord keeps sounding after the keys are released.
+  - *Reference*: the chord held on the keyboard becomes the voice-leading reference; notes pass through.
+- **CONTROLLERS**: two CC faders (CC 1 and CC 11 by default, `CC` changes the number, `L` learns from a
+  controller). The faders are sliders of the JSFX: automate them with envelopes.
+- **DRONE**: ON, HOLD, channel; type the notes (`C2 G2`, `F#1`, `Bb-1` or MIDI numbers) then Enter, or `+`
+  (tonic, fifth, both, notes of the current chord, clear).
+- **VOICE LEADING**: ON, number of voices (auto…8), `R` resets the reference. The reference shown is the
+  last chord or the MIDI keyboard.
+- **BORROW ROW**: from the chord, scale type, parallel.
+- **POSITION**: custom positions (low → high: `1 5 3 7`, `3 5 7 9`, `R`, `+` = octave up), presets,
+  auto inversion.
+- **ADD VOICES**: notes added to every chord, by chord tone: *Bass -8va*, *Root below* (the root under
+  the chord), *Root / 3rd / 5th / 7th +8va* (that chord tone one octave above), *Top +8va*. They also apply to
+  the chords played on the MIDI keyboard (Play chords), on the channel of the voice they double.
+- **VOICES & MIDI CHANNELS** — the "split":
+  - BASS: lowest note or root in the bass (bass root adds the root under the voicing).
+  - SPLIT: none (every voice on MIDI OUT), all (voice 1 → first channel, voice 2 → next…), bass only
+    (bass → first channel, upper voices → the next one).
+  - One line per voice, as in ChordMachineGun 2: click its channel to choose one (the split becomes *custom*),
+    `+` adds doublings (octaves, chromatic intervals, scale intervals, *Custom...*: semitones like `7` / `-12`
+    or scale steps like `d2`, then Enter; *Clear this voice's doublings*), click a doubling (x) to remove it,
+    `clear` removes them all. Doublings also apply to chords played on the MIDI keyboard (Play chords).
+
+#### Rain inside Harmony
+
+The RAIN tab is the Rain JSFX. It starts stopped: **RUN / STOP** at the top of its panel (it runs while
+REAPER plays, or all the time with *Run when stopped*). It plays on **channel 2** by default (MIDI page),
+so give it its own instrument. **Notes from** (NOTES page): *Scale* (the key of Harmony), *Harmony* (the last
+chord played in Harmony: pads, keys, or a chord played on the MIDI keyboard), *Progression*, *Sequence*. The keys of the keyboard do not make drops
+(turn on *Keys make drops* for that).
+
+Up to 5 more sources (SOURCES page), each with its own notes (or one fixed note) and MIDI channel.
+**FULL** (corner of the picture) shows Rain, Pendulum or Orbit alone in the whole window (16:9: console on the
+left, readouts on the right; Esc to leave); **LOG** shows the white impact console; **RESTART** starts again.
+Each of the three can be started / stopped / restarted from a MIDI note (MIDI page → TRIGGER, with LEARN);
+those notes are checked first and do not play chords.
+
+#### Tabs
+
+**PLAY · PROGRESSIONS · MODULATION · SKETCH · HISTORY · RAIN · PENDULUM · ORBIT** (Tab cycles through them).
+
+**PENDULUM** and **ORBIT** are the Pendulum and Orbit JSFX (see their README), on channels 3 and 4, following
+Harmony's last chord (*Notes from: Harmony*).
+
+- **PROGRESSIONS**: the progressions of the current scale, from ChordMachineGun 2's library (most used, most
+  beautiful), in the current key. Click a chord to hear it (voicing, colors and voice leading apply).
+  **+ SKETCH** copies the progression into the selected sketch slot, **INSERT** writes it at the edit cursor.
+- **MODULATION**: from your key to any key (or one of the usual targets: dominant, subdominant, relative,
+  parallel, up a step, up a half step, mediants). Each path starts on your tonic chord and lands on the new
+  one: pivot chords, ii-V-I, dominant, backdoor, neo-Riemannian chain, chromatic mediant.
+  **SWITCH TO THAT KEY** changes the key.
+- **SKETCH**: 7 slots (A-G) of up to 16 chords. **+ LAST** adds the chord you just played, **HISTORY** replaces
+  the slot with the last 4 or 8 chords played; right click a chord to move or remove it.
+- **HISTORY**: every chord played, newest first. Click to play it again exactly (same notes and channels).
+  The last 8 are also at the bottom of the PLAY page.
+- **Next-chord hints**: after a chord, the degree pads show 1, 2, 3 on the chords that usually follow it
+  (learnt from the progressions of the scale); "-> G7" when the suggested type is not the one on the pad.
+  On / off in the panel.
+
+#### Writing chords into REAPER: the Harmony Bridge
+
+A JSFX cannot write MIDI items, so run the action **Todoroki_Harmony Bridge** once (it stays in the background;
+run it again to stop it). The panel shows whether it is running.
+
+- **Drag and drop**: press a chord (pad, row, chip, history) or the name of a progression or the `::` of a
+  sketch, drag it out of Harmony's window and release it over a track: the chords are written where you
+  release (snapped to the grid when snapping is on), into the MIDI item under the mouse or into a new one.
+- **INSERT** (progressions, modulation, sketch, history, *INSERT LAST* in the panel): at the edit cursor, into the
+  MIDI item open in the MIDI editor, otherwise into a new item on the selected track; the edit cursor moves to
+  the end so the next INSERT follows.
+- **CHORD LENGTH** (panel): length of each chord written, in beats.
+
+The notes written are exactly the notes Harmony plays: voicing, voice leading, channels per voice,
+doublings, added voices, drone.
+
+#### Real full screen (no REAPER bars)
+FULL fills the FX window. To cover the **whole screen** (no REAPER title bar, no FX window header), run the
+action **Todoroki_Fullscreen** once per session (or add it to your startup actions; it needs the
+js_ReaScriptAPI extension). Then FULL turns the floating FX window into a borderless window over its
+monitor, and EXIT (or Esc in Harmony) puts it back.
+
+<a id="pkg-todoroki-fullscreen-lua"></a>
+
+### Todoroki Fullscreen
+
+**Main file**: `Scripts/Visuals/Todoroki_Fullscreen.lua`  
+**Version**: 1.0 (2026-12-15)
+
+Without this script, FULL fills the FX window only. With it running, FULL also turns the floating
+FX window into a borderless window over the whole monitor it is on (16:9 or any size), hiding the
+title bar and the preset bar of REAPER's FX window. EXIT (or Esc in Harmony) restores the window.
+
+Needs the js_ReaScriptAPI extension (ReaPack). Works with the FX window floating (if the FX is
+only in an FX chain, the script floats it). Run it once per session (or add it to your startup
+actions). Run it again to stop it.
+
+---
+
+## Other effects
+
+<a id="pkg-todoroki-orbit-jsfx"></a>
+
+### Orbit
+
+**Main file**: `FX/Todoroki Orbit.jsfx`  
+**Version**: 1.4 (2026-12-15)
+
+Orbs turn around one centre; rays from the centre play the note of each orb that crosses them.
+Each orb is one note of the pool: the scale, the chord held on the MIDI input, the progression
+or the sequence. Speed in beats (follows the tempo), spread (each next orb faster), offset (each next
+orb later in its cycle), per-orb speed, phase, note and mute, lines you place and resize,
+grid, velocity by speed. MIDI out only: put an instrument after it. Also inside Harmony.
+
+<a id="pkg-todoroki-pendulum-jsfx"></a>
+
+### Pendulum
+
+**Main file**: `FX/Todoroki Pendulum.jsfx`  
+**Version**: 1.4 (2026-12-15)
+
+Orbs hang from one pivot and swing; lines across the half circle play the note of each orb that crosses them.
+Each orb is one note of the pool: the scale, the chord held on the MIDI input, the progression
+or the sequence. Speed in beats (follows the tempo), spread (each next orb faster), offset (each next
+orb later in its cycle), per-orb speed, phase, note and mute, lines you place and resize,
+grid, velocity by speed. MIDI out only: put an instrument after it. Also inside Harmony.
 
 ---
 
