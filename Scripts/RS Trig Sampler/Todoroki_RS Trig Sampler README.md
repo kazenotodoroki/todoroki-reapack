@@ -118,6 +118,7 @@ Recognised names:
 - **Memory**: a stereo kit of 4 x 12 sounds is about 2 min 30 of audio, i.e. ~110 MB of RAM per loaded slot.
   - A recent REAPER (7.x) lets a slot hold about 3 min of stereo. Older versions show "File truncated".
 - **Loading during playback**: loading a big kit while playing can cause a short dropout. Load kits while stopped.
+- **TCI v2 files**: files starting with `TRIGGER COMPRESSED INSTRUMENT 2` (Slate factory libraries: Trigger2 Kicks / Snares / Toms / Deluxe) use a different format that cannot be read. They are listed as `SKIP` / unsupported, not as errors.
 - **Trigger Instrument Editor gain**: the editor applies a gain to every sound of a multi-sound .tci (normalisation). Imported kits keep that level, like Trigger.
 - **Clicks**: avoided by a 4 ms fade at the end of every sample, and by fades when a voice is stolen, choked or limited by VOICES.
 

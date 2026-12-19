@@ -65,7 +65,7 @@ label.opt input{accent-color:var(--acc);margin-top:3px}
 <body>
 <header>
   <div class="logo"></div><h1>RS TRIG</h1><span class="sub">TCI CONVERTER</span>
-  <span class="ver">v1.4 - offline, nothing is uploaded</span>
+  <span class="ver">v1.5 - offline, nothing is uploaded</span>
 </header>
 <main>
 
@@ -153,16 +153,26 @@ label.opt input{accent-color:var(--acc);margin-top:3px}
 
   // ------------------------------------------------------------ TCI reading
   // 64-byte "TRIGGER COMPRESSED INSTRUMENT" header, then records [id u32][size u32][data]
+  // Some libraries (e.g. BD Jens Bogren Signature) write 8 as the size of the 4-byte numeric
+  // records: only 0x05 (sound) and 0x08 (name) carry a real size, other 8s are read as 4.
+  // "TRIGGER COMPRESSED INSTRUMENT 2" files (Slate factory libraries) are a different,
+  // unreadable format: reported as unsupported.
+  const TCI_SIZED = { 0x05: 1, 0x08: 1 };
   function tciRead(u8) {
     if (u8.length < 72) throw new Error('not a TCI file');
     const magic = String.fromCharCode.apply(null, u8.subarray(0, 8));
     if (magic !== 'TRIGGER ') throw new Error('not a TCI file');
+    if (String.fromCharCode.apply(null, u8.subarray(0, 31)) === 'TRIGGER COMPRESSED INSTRUMENT 2') {
+      const e = new Error('unsupported TCI v2 format (Slate factory library)'); e.unsupported = true; throw e;
+    }
     const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
     const t = { sr: 44100, waves: [], layers: [] };
     let pos = 64, cur = null;
     while (pos + 8 <= u8.length) {
-      const id = dv.getUint32(pos, true), len = dv.getUint32(pos + 4, true);
+      const id = dv.getUint32(pos, true);
+      let len = dv.getUint32(pos + 4, true);
       pos += 8;
+      if (len === 8 && !TCI_SIZED[id]) len = 4;
       if (len > u8.length - pos) throw new Error('unexpected TCI structure (truncated record)');
       if (id === 0x14 && len === 4) t.sr = dv.getUint32(pos, true);
       else if (id === 0x05) t.waves.push({ start: pos, len });
@@ -435,7 +445,7 @@ self.onmessage = e => {
   try {
     const kit = C_convert(new Uint8Array(buf), wavs);
     self.postMessage(kit, [kit.bytes.buffer].concat(kit.wavs.map(w => w.bytes.buffer)));
-  } catch (err) { self.postMessage({ id, error: String(err && err.message || err) }); }
+  } catch (err) { self.postMessage({ id, error: String(err && err.message || err), unsupported: !!(err && err.unsupported) }); }
   function C_convert(u8, wantWav) {
     const k = RSCore.convertTci(u8);
     const out = { id, bytes: k.bytes, info: k.info, bad: k.bad, wavs: [] };
@@ -593,7 +603,7 @@ $('go').onclick = async () => {
   $('stop').classList.remove('hide'); $('log').innerHTML = '';
   const wantWav = $('optWav').checked, skip = mode === 'dir' && $('optSkip').checked;
   const zip = mode === 'zip' ? new C.ZipWriter() : null;
-  let done = 0, made = 0, skipped = 0, failed = 0, zipPart = 1;
+  let done = 0, made = 0, skipped = 0, failed = 0, unsupported = 0, zipPart = 1;
   const t0 = performance.now();
   const total = items.length;
   for (let i = 0; i < total && !stopReq; i++) {
@@ -606,7 +616,7 @@ $('go').onclick = async () => {
       else {
         const buf = await it.file.arrayBuffer();
         const r = await convertInWorker(buf, wantWav);
-        if (r.error) throw new Error(r.error);
+        if (r.error) { const e = new Error(r.error); e.unsupported = r.unsupported; throw e; }
         if (mode === 'dir') {
           await writeFile(await subdir(outDir, dirNames), fname, r.bytes);
           if (wantWav) {
@@ -625,8 +635,13 @@ $('go').onclick = async () => {
         log('OK   ' + label + '  -  ' + r.info + (r.bad ? '  (' + r.bad + ' damaged sound(s) completed with silence)' : ''), r.bad ? 'warn' : '');
       }
     } catch (err) {
-      failed++; setState(i, '<span class="err">' + esc(err.message) + '</span>');
-      log('ERR  ' + it.rel + '  -  ' + err.message, 'err');
+      if (err.unsupported) {
+        unsupported++; setState(i, '<span class="faint">' + esc(err.message) + '</span>');
+        log('SKIP ' + it.rel + '  -  ' + err.message, 'warn');
+      } else {
+        failed++; setState(i, '<span class="err">' + esc(err.message) + '</span>');
+        log('ERR  ' + it.rel + '  -  ' + err.message, 'err');
+      }
       if (/ZIP limit/.test(err.message)) break;
     }
     done++;
@@ -634,7 +649,7 @@ $('go').onclick = async () => {
     $('prog').style.width = (100 * done / total).toFixed(1) + '%';
     $('status').textContent = `${done} / ${total}  -  ${Math.round(el)} s elapsed, ~${Math.round(eta)} s left`;
   }
-  let msg = `${made} kit(s) converted` + (skipped ? `, ${skipped} skipped` : '') + (failed ? `, ${failed} failed` : '') + (stopReq ? ' (stopped)' : '');
+  let msg = `${made} kit(s) converted` + (skipped ? `, ${skipped} skipped` : '') + (unsupported ? `, ${unsupported} unsupported (TCI v2)` : '') + (failed ? `, ${failed} failed` : '') + (stopReq ? ' (stopped)' : '');
   if (mode === 'dir') {
     try { const n = await writeIndex(outDir); msg += ` - library index updated (${n} files): click RESCAN in the sampler.`; }
     catch (e) { msg += ' - could not write the index: run "RS Trig Rescan Library" in REAPER.'; }

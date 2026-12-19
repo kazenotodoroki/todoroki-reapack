@@ -1,15 +1,11 @@
 -- @description RS Trig Kit Builder - TCI import, kit builder and library for RS Trig Sampler
 -- @author Todoroki
--- @version 1.5
+-- @version 1.6
 -- @changelog
---   - Files renamed with the Todoroki_ prefix, like the other scripts of this repository
---   - New: RS Trig TCI Converter (browser page) to convert a whole Trigger library folder,
---     same decoder and organisation, writes straight into Data/RSampler (Chrome / Edge) or a ZIP
---   - Import Slate Trigger 2 .tci files (bit-exact decoding, velocity layers and round robins kept)
---   - Automatic library organisation: <Element>/<Instrument>/<name>.rsk.wav
---   - Build kits from WAV folders (V01_RR1, Vel3, name_025_01 and untagged conventions)
---   - Unpack kits to WAV, rescan the library, demo kit installed on first run
---   - English UI
+--   - TCI import: fixed "truncated record" errors on libraries that store 8 as the size of
+--     4-byte values (e.g. BD Jens Bogren Signature)
+--   - TCI import: "TRIGGER COMPRESSED INSTRUMENT 2" files (Slate factory libraries) are now
+--     reported as unsupported and skipped instead of failing
 -- @provides
 --   [main] .
 --   [main] Todoroki_RS Trig Rescan Library.lua
@@ -370,16 +366,25 @@ end
 --       [channels u8][bit count u32][value count u32] then blocks [k u8][201 x k bits]
 --       each value = sign + magnitude on a 24-bit scale (MSB first), interleaved channels
 --   0x0b ... 0x12 = one velocity layer: 0x0c lowest velocity, 0x0f sound index (round robins)
+--   Some libraries (e.g. BD Jens Bogren Signature) write 8 as the size of the 4-byte numeric
+--   records: only 0x05 (sound) and 0x08 (name) carry a real size, other 8s are read as 4.
+--   "TRIGGER COMPRESSED INSTRUMENT 2" files (Slate factory libraries) are a different,
+--   unreadable format: reported as unsupported.
+local TCI_SIZED = { [0x05] = true, [0x08] = true }
 local function tci_read(path)
   local f = io.open(path, "rb")
   if not f then return nil, "cannot open file" end
   local d = f:read("a"); f:close()
   if #d < 72 or d:sub(1, 8) ~= "TRIGGER " then return nil, "not a TCI file" end
+  if d:sub(1, 31) == "TRIGGER COMPRESSED INSTRUMENT 2" then
+    return nil, "unsupported TCI v2 format (Slate factory library)", "unsupported"
+  end
   local t = { sr = 44100, waves = {}, layers = {}, data = d }
   local pos, cur = 65, nil
   while pos + 7 <= #d do
     local id, len = string.unpack("<I4I4", d, pos)
     pos = pos + 8
+    if len == 8 and not TCI_SIZED[id] then len = 4 end
     if len > #d - pos + 1 then return nil, "unexpected TCI structure (truncated record)" end
     if id == 0x14 and len == 4 then t.sr = string.unpack("<I4", d, pos)
     elseif id == 0x05 then t.waves[#t.waves+1] = { start = pos, len = len }
@@ -449,8 +454,8 @@ end
 
 -- one .tci -> one .rsk.wav kit (and optionally the WAV files)
 local function import_tci(path, out_kit, wav_dir, log)
-  local t, err = tci_read(path)
-  if not t then return false, err end
+  local t, err, kind = tci_read(path)
+  if not t then return false, err, kind end
   local layers_sorted = {}
   for _, L in ipairs(t.layers) do if #L.idx > 0 then layers_sorted[#layers_sorted+1] = L end end
   if #layers_sorted == 0 then   -- no layer table: one sound = one velocity
@@ -922,7 +927,7 @@ local function action_import_tci()
   else items = { { path = pick, rel = "", base = (basename(pick):gsub("%.[Tt][Cc][Ii]$", "")) } } end
   for _, it in ipairs(items) do it.dirs = split_rel(it.rel); it.root = basename(root) end
   organise(items)
-  local log, made = {}, 0
+  local log, made, unsupported = {}, 0, 0
   local t0 = reaper.time_precise()
   reaper.ShowConsoleMsg(("\n=== TCI import: %d file(s) ===\n"):format(#items))
   for _, it in ipairs(items) do
@@ -933,16 +938,19 @@ local function action_import_tci()
       reaper.RecursiveCreateDirectory(wdir, 0)
     end
     local sub = {}
-    local ok2, info = import_tci(it.path, out, wdir, sub)
-    local line = (ok2 and "OK   " or "ERR  ") .. it.element .. "/" .. it.inst .. "/" .. it.name .. "  -  " .. tostring(info)
+    local ok2, info, kind = import_tci(it.path, out, wdir, sub)
+    local tag = ok2 and "OK   " or (kind == "unsupported" and "SKIP " or "ERR  ")
+    local line = tag .. it.element .. "/" .. it.inst .. "/" .. it.name .. "  -  " .. tostring(info)
     reaper.ShowConsoleMsg(line .. "\n")
     for _, l in ipairs(sub) do reaper.ShowConsoleMsg(l .. "\n") end
-    if ok2 then made = made + 1 end
+    if ok2 then made = made + 1 elseif kind == "unsupported" then unsupported = unsupported + 1 end
   end
   write_index(lib_dir())
-  reaper.ShowConsoleMsg(("%d kit(s) in %.1f s\n"):format(made, reaper.time_precise() - t0))
-  msg(("%d / %d TCI file(s) imported into\n%s\n(organised as Element / Instrument)\n\nDetails in the console. Library updated: click RESCAN (or LOAD) in the sampler.")
-    :format(made, #items, lib_dir()))
+  reaper.ShowConsoleMsg(("%d kit(s) in %.1f s%s\n"):format(made, reaper.time_precise() - t0,
+    unsupported > 0 and (", %d unsupported TCI v2 file(s) skipped"):format(unsupported) or ""))
+  msg(("%d / %d TCI file(s) imported into\n%s\n(organised as Element / Instrument)%s\n\nDetails in the console. Library updated: click RESCAN (or LOAD) in the sampler.")
+    :format(made, #items, lib_dir(), unsupported > 0 and
+      ("\n\n%d file(s) skipped: TCI v2 format (Slate factory libraries) is not supported."):format(unsupported) or ""))
 end
 
 local function action_rescan(silent)
