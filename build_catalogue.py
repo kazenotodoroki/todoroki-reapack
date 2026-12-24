@@ -48,6 +48,7 @@ OVERRIDES = {
     "Todoroki_DS-8 Distortion Compressor.jsfx": dict(title="DS-8 Distortion Compressor (JSFX)", family="Effects"),
     "Todoroki_Param Sweep.lua": dict(title="Param Sweep", family="Tools"),
     "Todoroki_ZLEQ2 Curve Import.lua": dict(title="ZLEQ2 Curve Import", family="Tools"),
+    "Todoroki_Analog Obsession Catalogue.lua": dict(title="Analog Obsession Catalogue", family="Tools"),
     "Todoroki_Portable Backup.lua": dict(title="Portable Backup", family="Tools"),
     "Todoroki_FXLISTER_FX Param_idx_Lister.lua": dict(title="FX Param_idx Lister", family="Tools",
         note="Use it with **FX Lua Creator**: the list printed in the console is pasted into the Python tool."),

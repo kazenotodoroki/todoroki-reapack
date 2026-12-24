@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catalogue Analog Obsession</title>
+<meta name="claude:search" content="Catalogue filtrable de tous les plugins audio gratuits Analog Obsession, avec la capture d'écran de chacun, le matériel analogique qu'il émule, pourquoi ce matériel est célèbre et ses usages (voix, batterie, basse, bus, master). On filtre par EQ, dynamique, couleur/saturation, channel strip ou bundle, par usage et par fiabilité de l'équivalence. Look de rack de studio sombre, cartes avec photos des façades.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ece7db,#121211);--panel:light-dark(#f7f3ea,#1c1b19);--line:light-dark(#cfc7b5,#33312c);--ink:light-dark(#1a1917,#efe9dc);--mute:light-dark(#5d584e,#a59f92);--red:light-dark(#c8231b,#ef4a3c);--chip:light-dark(#e2dccd,#26241f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Oswald,Impact,sans-serif;font-weight:600;line-height:1.05;margin:0}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:#0c0c0b;color:#efe9dc;position:relative;overflow:hidden}
+.mosaic{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;opacity:.55;height:min(46vh,380px);overflow:hidden}
+.mosaic img{width:100%;height:100%;object-fit:cover;display:block}
+.hero .txt{position:absolute;inset:auto 0 0 0;background:linear-gradient(transparent,#0c0c0b 55%);padding:90px 0 26px}
+.hero h1{font-size:clamp(34px,6vw,52px);letter-spacing:.01em}
+.hero h1 b{color:#ef4a3c;font-weight:600}
+.hero p{margin:10px 0 0;max-width:70ch;color:#cfc8b9}
+.stats{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;font-size:14px;color:#a59f92}
+.stats strong{font:600 24px Oswald,sans-serif;color:#efe9dc;margin-right:5px}
+@media(max-width:700px){.mosaic{grid-template-columns:repeat(3,1fr);height:200px}.hero .txt{position:relative;margin-top:-80px;padding:60px 0 22px}}
+</style>
+<header class="hero">
+  <div class="mosaic" id="mosaic" aria-hidden="true"></div>
+  <div class="txt"><div class="wrap">
+    <h1>Analog Obsession, <b>tout le catalogue</b></h1>
+    <p>Chaque plugin du site officiel avec sa capture, le matériel analogique qu’il reprend, pourquoi ce matériel compte et où l’utiliser. Les équivalences sont sourcées et marquées selon leur fiabilité.</p>
+    <div class="stats" id="stats"></div>
+  </div></div>
+</header>
+
+<style>
+.bar{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row+.row{margin-top:8px}
+.cats button,.uses button{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:15px}
+.cats button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.uses button{font-size:14px;padding:6px 12px;min-height:36px}
+.uses button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.cats small{opacity:.65;margin-left:4px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 100%}
+.ctl input,.ctl select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-height:44px;font-size:16px}
+.ctl input{flex:1 1 220px}
+.ctl select{flex:0 1 auto}
+.lbl{flex:none;font-size:13px;color:var(--mute);margin-right:2px}
+#reset{background:none;border:0;text-decoration:underline;color:var(--mute);cursor:pointer;min-height:40px}
+@media(min-width:900px){.ctl{flex:1 1 0}.bar{position:sticky;top:0}}
+@media(max-width:899px){.cats,.uses{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.cats button,.uses button{flex:none}.ctl select{flex:1 1 45%}}
+</style>
+<nav class="bar" aria-label="Filtres"><div class="wrap">
+  <div class="row cats" id="cats" role="group" aria-label="Catégorie"></div>
+  <div class="row">
+    <div class="ctl">
+      <input id="q" type="search" placeholder="Chercher un plugin, un matériel (1176, Neve, Pultec…)" aria-label="Recherche">
+      <select id="type" aria-label="Sous-type"></select>
+      <select id="conf" aria-label="Fiabilité de l’équivalence">
+        <option value="">Toutes les équivalences</option>
+        <option value="known">Matériel identifié (dev, presse ou communauté)</option>
+        <option value="dev">Indiqué par le développeur</option>
+        <option value="presse">Identifié par la presse</option>
+        <option value="commu">Identifié par la communauté</option>
+        <option value="none">Design original / non précisé</option>
+      </select>
+      <select id="sort" aria-label="Tri"><option value="site">Ordre du site</option><option value="az">A → Z</option><option value="hw">Par matériel</option></select>
+    </div>
+  </div>
+  <div class="row uses" id="uses" role="group" aria-label="Usage"><span class="lbl">Usage :</span></div>
+</div></nav>
+
+<style>
+main{padding:22px 0 40px}
+.count{color:var(--mute);font-size:14px;margin:0 0 14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;text-align:left;padding:0;transition:transform .15s}
+.card:hover{transform:translateY(-2px)}
+.card img{width:100%;aspect-ratio:16/10;object-fit:cover;background:#000;display:block}
+.card .b{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card h3{font-size:24px}
+.meta{font-size:13px;color:var(--mute)}
+.hw{font-size:15px;font-weight:600}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto;padding-top:6px}
+.tags span{font-size:12.5px;background:var(--chip);border-radius:4px;padding:2px 7px}
+.badge{display:inline-block;font-size:12.5px;font-weight:600;border-radius:4px;padding:2px 7px;color:#fff;margin-right:6px}
+.k-dev{background:#1f7a4d}.k-presse{background:#2c5fa8}.k-commu{background:#a86a12}.k-original{background:#6b6559}.k-np{background:#6b6559}
+.empty{padding:40px;text-align:center;color:var(--mute)}
+</style>
+<main class="wrap">
+  <p class="count"><span id="count"></span><span>Cliquez une carte pour le détail et les sources.</span></p>
+  <div class="grid" id="grid"></div>
+</main>
+
+<style>
+dialog{border:0;padding:0;border-radius:12px;background:var(--panel);color:var(--ink);width:min(820px,94vw);max-height:92vh}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+.dlg img{width:100%;display:block;background:#000}
+.dlg .in{padding:18px 22px 22px}
+.dlg h2{font-size:38px}
+.dlg q{display:block;color:var(--mute);font-style:italic;margin:4px 0 12px}
+.dlg dl{display:grid;grid-template-columns:9em 1fr;gap:8px 14px;margin:14px 0}
+.dlg dt{color:var(--mute);font-size:14px}
+.dlg dd{margin:0}
+.dlg ul{margin:4px 0 0;padding-left:18px;font-size:14px}
+.dlg{position:relative}.dlg .x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:22px;cursor:pointer}
+.dlg .go{display:inline-block;margin-top:10px;background:var(--red);color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px;font-weight:600}
+@media(max-width:600px){.dlg dl{grid-template-columns:1fr}.dlg dt{margin-top:6px}}
+</style>
+<dialog id="dlg" aria-label="Détail du plugin"><div class="dlg" id="dlgc"></div></dialog>
+
+<style>
+footer{border-top:1px solid var(--line);padding:26px 0 40px;font-size:14px;color:var(--mute)}
+footer h2{font-size:24px;color:var(--ink);margin-bottom:8px}
+footer .leg{display:flex;flex-wrap:wrap;gap:10px 20px;margin:10px 0}
+</style>
+<footer><div class="wrap">
+  <h2>Comment lire les équivalences</h2>
+  <div class="leg">
+    <span><span class="badge k-dev">Dev</span>le développeur l’indique (nom explicite ou codé : « P*LT*C », « Type 69 style »…)</span>
+    <span><span class="badge k-presse">Presse</span>identifié par un média spécialisé</span>
+    <span><span class="badge k-commu">Communauté</span>identifié par des utilisateurs (Reddit, Gearspace), non confirmé officiellement</span>
+    <span><span class="badge k-original">Original</span>design maison selon le dev, ou matériel non précisé</span>
+  </div>
+  <p>Liste, accroches et captures relevées le 18 décembre 2026 sur les cinq pages catégories d’analogobsession.com (Equalization, Dynamic Processing, Color &amp; Preamp &amp; Saturation, Channel Strip, Bundle). Descriptions techniques tirées des fiches KVR Audio et des annonces du développeur ; équivalences matérielles tirées des sources citées dans chaque fiche. Les plugins plus anciens absents du site (Channev, Konsol, Specomp, guitares…) ne sont pas inclus. Captures © Analog Obsession. Tous les plugins sont gratuits (dons sur Patreon).</p>
+</div></footer>
+
+<script src="Todoroki_AO Catalogue data.js"></script>
+<script>
+{
+const CATS=['EQ','Dynamique','Couleur','Channel strip','Bundle'];
+const CATL={'EQ':'Égalisation','Dynamique':'Dynamique','Couleur':'Couleur · préampli · saturation','Channel strip':'Channel strip','Bundle':'Bundles'};
+const USES=['Voix','Batterie','Basse','Guitare','Claviers & synthés','Bus','Master','Polyvalent'];
+const CONFL={dev:'Dev',presse:'Presse',commu:'Communauté',original:'Original',np:'Non précisé'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const IMG=f=>'img/'+f;
+PLUGINS.forEach((p,i)=>p.i=i);
+
+let st={cat:'',uses:new Set(),q:'',type:'',conf:'',sort:'site'};
+try{const s=JSON.parse(localStorage.getItem('aoCat')||'{}');Object.assign(st,s,{uses:new Set(s.uses||[])});}catch(e){}
+const save=()=>{try{localStorage.setItem('aoCat',JSON.stringify({...st,uses:[...st.uses]}))}catch(e){}};
+
+// mosaic + stats
+const pick=PLUGINS.filter((p,i)=>i%3===0).slice(0,18);
+$('mosaic').innerHTML=pick.map(p=>`<img src="${IMG(p.img)}" alt="" loading="lazy">`).join('');
+const nPlug=PLUGINS.filter(p=>!p.c.includes('Bundle')||p.n==='Color Bundle').length;
+const nB=PLUGINS.filter(p=>p.c.includes('Bundle')).length;
+const nKnown=PLUGINS.filter(p=>['dev','presse','commu'].includes(p.conf)).length;
+$('stats').innerHTML=`<span><strong>${nPlug}</strong>plugins sur le site</span><span><strong>${nB}</strong>bundles</span><span><strong>${nKnown}</strong>fiches avec matériel identifié</span>`;
+
+// controls
+const inCat=(p,c)=>!c||p.c.includes(c);
+$('cats').innerHTML=[['','Tout']].concat(CATS.map(c=>[c,CATL[c]])).map(([v,l])=>`<button data-v="${esc(v)}" aria-pressed="false">${esc(l)}<small>${PLUGINS.filter(p=>inCat(p,v)).length}</small></button>`).join('');
+$('uses').insertAdjacentHTML('beforeend',USES.map(u=>`<button data-v="${esc(u)}" aria-pressed="false">${esc(u)}</button>`).join('')+'<button id="reset" type="button">Réinitialiser</button>');
+function fillTypes(){
+  const ts=[...new Set(PLUGINS.filter(p=>inCat(p,st.cat)).map(p=>p.t))].sort((a,b)=>a.localeCompare(b,'fr'));
+  if(st.type&&!ts.includes(st.type))st.type='';
+  $('type').innerHTML='<option value="">Tous les sous-types</option>'+ts.map(t=>`<option${t===st.type?' selected':''}>${esc(t)}</option>`).join('');
+}
+function match(p){
+  if(!inCat(p,st.cat))return false;
+  if(st.type&&p.t!==st.type)return false;
+  if(st.conf){
+    if(st.conf==='known'&&!['dev','presse','commu'].includes(p.conf))return false;
+    if(st.conf==='none'&&!['original','np'].includes(p.conf))return false;
+    if(!['known','none'].includes(st.conf)&&p.conf!==st.conf)return false;
+  }
+  for(const u of st.uses)if(!p.u.includes(u))return false;
+  if(st.q){const h=[p.n,p.t,p.hw,p.d,p.tag,p.why,(p.members||[]).join(' '),p.c.join(' ')].join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    if(!st.q.split(/\s+/).every(w=>h.includes(w)))return false;}
+  return true;
+}
+let shown=[];
+function render(){
+  document.querySelectorAll('#cats button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.cat));
+  document.querySelectorAll('#uses button[data-v]').forEach(b=>b.setAttribute('aria-pressed',st.uses.has(b.dataset.v)));
+  $('conf').value=st.conf;$('sort').value=st.sort;if($('q').value!==st.q)$('q').value=st.q;
+  shown=PLUGINS.filter(match);
+  if(st.sort==='az')shown.sort((a,b)=>a.n.localeCompare(b.n,'fr'));
+  if(st.sort==='hw')shown.sort((a,b)=>a.hw.localeCompare(b.hw,'fr'));
+  $('count').textContent=`${shown.length} résultat${shown.length>1?'s':''}`;
+  $('grid').innerHTML=shown.length?shown.map(p=>`<button class="card" data-i="${p.i}">
+    <img src="${IMG(p.img)}" alt="Interface de ${esc(p.n)}" loading="lazy">
+    <div class="b"><h3>${esc(p.n)}</h3>
+    <div class="meta">${esc(p.c.map(c=>CATL[c]).join(' · '))} — ${esc(p.t)}</div>
+    <div class="hw">${esc(p.hw)}</div>
+    <div><span class="badge k-${p.conf}">${CONFL[p.conf]}</span></div>
+    <div class="tags">${p.u.map(u=>`<span>${esc(u)}</span>`).join('')}</div></div></button>`).join(''):'<p class="empty">Aucun plugin ne correspond. Essayez de retirer un filtre.</p>';
+  save();
+}
+function open(i){
+  const p=PLUGINS[i];
+  $('dlgc').innerHTML=`<button class="x" id="x" aria-label="Fermer">×</button><img src="${IMG(p.img)}" alt="Interface de ${esc(p.n)}">
+  <div class="in"><h2>${esc(p.n)}</h2>${p.tag?`<q>${esc(p.tag)}</q>`:''}
+  <p>${esc(p.d)}</p>
+  <dl>
+   <dt>Catégorie</dt><dd>${esc(p.c.map(c=>CATL[c]).join(' · '))} — ${esc(p.t)}</dd>
+   ${p.members?`<dt>Contient</dt><dd>${esc(p.members.join(', '))}</dd>`:''}
+   <dt>Équivalent hardware</dt><dd><strong>${esc(p.hw)}</strong> <span class="badge k-${p.conf}">${CONFL[p.conf]}</span></dd>
+   <dt>Pourquoi c’est connu</dt><dd>${esc(p.why)}</dd>
+   <dt>À utiliser sur</dt><dd>${esc(p.u.join(', '))}</dd>
+   <dt>Sources</dt><dd>${p.src.length?`<ul>${p.src.map(s=>`<li><a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a></li>`).join('')}</ul>`:'Page catégorie du site officiel uniquement.'}</dd>
+  </dl>
+  <a class="go" href="${esc(p.p)}" target="_blank" rel="noopener">Télécharger sur Patreon (gratuit)</a></div>`;
+  $('x').onclick=()=>$('dlg').close();
+  $('dlg').showModal();$('dlg').scrollTop=0;
+}
+$('cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.cat=b.dataset.v;fillTypes();render()};
+$('uses').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='reset'){st={cat:'',uses:new Set(),q:'',type:'',conf:'',sort:'site'};fillTypes();render();return}
+  const v=b.dataset.v;st.uses.has(v)?st.uses.delete(v):st.uses.add(v);render()};
+$('q').oninput=e=>{st.q=e.target.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();render()};
+$('type').onchange=e=>{st.type=e.target.value;render()};
+$('conf').onchange=e=>{st.conf=e.target.value;render()};
+$('sort').onchange=e=>{st.sort=e.target.value;render()};
+$('grid').onclick=e=>{const c=e.target.closest('.card');if(c)open(+c.dataset.i)};
+$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
+addEventListener('claude:export',e=>e.detail.setRows('#grid',shown.map(p=>({Plugin:p.n,Catégorie:p.c.join(' / '),Type:p.t,'Équivalent hardware':p.hw,Fiabilité:CONFL[p.conf],'Pourquoi c’est connu':p.why,Usages:p.u.join(', '),Description:p.d,Patreon:p.p}))));
+fillTypes();render();
+}
+</script>
+</body>
+</html>
