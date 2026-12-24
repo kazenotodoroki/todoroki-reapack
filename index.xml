@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="Todoroki" commit="df45852b9655887cabfad5b3b499c6241874985f">
+<index version="1" name="Todoroki" commit="7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564">
   <category name="FX">
     <reapack name="RefLab.jsfx" type="effect" desc="RefLab - Multi-track referencing (spectrum, LUFS, loudness match, loops, band solo)">
       <metadata>
@@ -461,6 +461,99 @@
       <version name="1.0" author="Todoroki" time="2026-10-29T10:24:02Z">
         <changelog><![CDATA[Premiere version]]></changelog>
         <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/050f4c3c4da8dcc15d0e3a4dc83d46eadaf7006a/Scripts/Todoroki_ZLEQ2%20Curve%20Import.lua</source>
+      </version>
+    </reapack>
+  </category>
+  <category name="Scripts/Analog Obsession Catalogue">
+    <reapack name="Todoroki_Analog Obsession Catalogue.lua" type="script" desc="Todoroki Analog Obsession Catalogue - every Analog Obsession plugin, its hardware and its uses">
+      <metadata>
+        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
+{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+\widowctrl\hyphauto
+
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 Todoroki Analog Obsession Catalogue\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Opens, in your web browser, a filterable catalogue of all the free Analog Obsession plugins (62 plugins + 6 bundles, as listed on analogobsession.com), with the screenshot of each one.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Filter by category (EQ, dynamics, colour / preamp / saturation, channel strip, bundles), sub-type (Vari-Mu, FET, opto, diode bridge, Baxandall, Pultec, tape...) and use (vocals, drums, bass, guitar, keys, bus, master)\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Search by plugin or by hardware name (1176, Neve, Pultec, Fairchild...)\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Each card: hardware equivalent, why that hardware is famous, where to use it, sources and the Patreon download link\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Every hardware equivalent is tagged by reliability: stated by the developer, identified by the press, identified by the community, or original design / not stated\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Works offline (only the web fonts need a connection). Screenshots (c) Analog Obsession.\par}
+}
+]]></description>
+      </metadata>
+      <version name="1.0" author="Todoroki" time="2026-12-24T11:47:23Z">
+        <changelog><![CDATA[First version (68 entries, site checked on 2026-12-18)]]></changelog>
+        <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/Todoroki_Analog%20Obsession%20Catalogue.lua</source>
+        <source file="Todoroki_AO Catalogue.html">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/Todoroki_AO%20Catalogue.html</source>
+        <source file="Todoroki_AO Catalogue data.js">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/Todoroki_AO%20Catalogue%20data.js</source>
+        <source file="img/2023_04_BUSTERse-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_BUSTERse-1-1024x665.webp</source>
+        <source file="img/2023_04_BritBundle-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_BritBundle-1-1024x665.webp</source>
+        <source file="img/2023_04_BritChannel-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_BritChannel-1-1024x665.webp</source>
+        <source file="img/2023_04_BritPre-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_BritPre-1-1024x665.webp</source>
+        <source file="img/2023_04_Britpressor-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_Britpressor-1-1024x665.webp</source>
+        <source file="img/2023_04_COMPER-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_COMPER-1-1024x665.webp</source>
+        <source file="img/2023_04_FETish-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_FETish-1024x665.webp</source>
+        <source file="img/2023_04_FetBundle-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_FetBundle-1024x665.webp</source>
+        <source file="img/2023_04_FetDrive-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_FetDrive-1024x665.webp</source>
+        <source file="img/2023_04_FetSnap-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_FetSnap-1024x665.webp</source>
+        <source file="img/2023_04_GrapHack-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_GrapHack-1-1024x665.webp</source>
+        <source file="img/2023_04_Kolin-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_Kolin-1-1024x665.webp</source>
+        <source file="img/2023_04_LALA-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_LALA-1-1024x665.webp</source>
+        <source file="img/2023_04_NOSBundle-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_NOSBundle-1-1024x665.webp</source>
+        <source file="img/2023_04_OSS-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_OSS-1-1024x665.webp</source>
+        <source file="img/2023_04_TUBA-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_TUBA-1-1024x665.webp</source>
+        <source file="img/2023_04_TuPre-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_TuPre-1-1024x665.webp</source>
+        <source file="img/2023_04_VariMoon-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_VariMoon-1-1024x665.webp</source>
+        <source file="img/2023_04_YALA-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_YALA-1-1024x665.webp</source>
+        <source file="img/2023_04_dBComp-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_dBComp-1-1024x665.webp</source>
+        <source file="img/2023_05_BLENDEQ-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_05_BLENDEQ-1024x665.webp</source>
+        <source file="img/2023_05_BXQ-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_05_BXQ-1024x665.webp</source>
+        <source file="img/2023_05_F-Bundle-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_05_F-Bundle-1024x665.webp</source>
+        <source file="img/2023_05_Frank-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_05_Frank-1024x665.webp</source>
+        <source file="img/2023_05_FrankCS-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_05_FrankCS-1024x665.webp</source>
+        <source file="img/2023_05_G395a-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_05_G395a-1024x665.webp</source>
+        <source file="img/2023_05_HLQSE-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_05_HLQSE-1024x665.webp</source>
+        <source file="img/2023_05_Harqules-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_05_Harqules-1024x665.webp</source>
+        <source file="img/2023_06_KolinMB-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_06_KolinMB-1-1024x665.webp</source>
+        <source file="img/2023_07_TREQ-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_07_TREQ-1024x665.webp</source>
+        <source file="img/2023_08_UREQ-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_08_UREQ-1024x665.webp</source>
+        <source file="img/2023_09_AMERICAN_BUNDLE-1-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_09_AMERICAN_BUNDLE-1-1024x576.webp</source>
+        <source file="img/2023_10_Rare_Bundle-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_10_Rare_Bundle-1024x665.webp</source>
+        <source file="img/2023_11_FetCB-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_11_FetCB-1024x665.webp</source>
+        <source file="img/2023_12_MAXBAX-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_12_MAXBAX-1024x665.webp</source>
+        <source file="img/2023_12_MPReq-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_12_MPReq-1024x665.webp</source>
+        <source file="img/2023_12_N492ME-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_12_N492ME-1024x665.webp</source>
+        <source file="img/2023_12_OAQ-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_12_OAQ-1024x665.webp</source>
+        <source file="img/2023_12_SSQ-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_12_SSQ-1024x665.webp</source>
+        <source file="img/2023_12_STEQ-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_12_STEQ-1024x665.webp</source>
+        <source file="img/2023_12_TILTA-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2023_12_TILTA-1024x665.webp</source>
+        <source file="img/2024_02_COLOR_BUNDLE-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2024_02_COLOR_BUNDLE-1024x665.webp</source>
+        <source file="img/2024_02_TRAX-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2024_02_TRAX-1024x665.webp</source>
+        <source file="img/2024_03_MoMa-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2024_03_MoMa-1024x665.webp</source>
+        <source file="img/2024_04_ATONE-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2024_04_ATONE-1024x665.webp</source>
+        <source file="img/2024_05_CITE-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2024_05_CITE-1024x665.webp</source>
+        <source file="img/2024_09_LOADES-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2024_09_LOADES-1024x665.webp</source>
+        <source file="img/2024_10_ReLife-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2024_10_ReLife-1024x665.webp</source>
+        <source file="img/2024_11_DrGate-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2024_11_DrGate-1024x665.webp</source>
+        <source file="img/2025_01_POORTEC-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2025_01_POORTEC-1024x576.webp</source>
+        <source file="img/2025_02_ATTRACTOR-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2025_02_ATTRACTOR-1024x576.webp</source>
+        <source file="img/2025_04_MythPre-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2025_04_MythPre-1024x576.webp</source>
+        <source file="img/2025_05_EDComp.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2025_05_EDComp.webp</source>
+        <source file="img/2025_08_INDEQ-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2025_08_INDEQ-1024x576.webp</source>
+        <source file="img/2025_10_MidBoss-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2025_10_MidBoss-1024x576.webp</source>
+        <source file="img/2026_01_FIVER-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2026_01_FIVER-1024x576.webp</source>
+        <source file="img/2026_02_RazorClip-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2026_02_RazorClip-1024x576.webp</source>
+        <source file="img/2026_03_LAEA-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2026_03_LAEA-1024x576.webp</source>
+        <source file="img/2026_05_MuChild-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2026_05_MuChild-1024x576.webp</source>
+        <source file="img/2026_06_LOVEND-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2026_06_LOVEND-1024x576.webp</source>
+        <source file="img/2026_07_TheBus-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2026_07_TheBus-1024x576.webp</source>
+        <source file="img/2026_08_THEDI-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2026_08_THEDI-1024x576.webp</source>
+        <source file="img/2026_09_EQProfiler-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2026_09_EQProfiler-1024x576.webp</source>
+        <source file="img/2026_09_ToneShaper-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2026_09_ToneShaper-1024x576.webp</source>
+        <source file="img/2026_10_DiodeCrush-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2026_10_DiodeCrush-1024x576.webp</source>
+        <source file="img/2026_10_TheMachine-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2026_10_TheMachine-1024x576.webp</source>
+        <source file="img/2026_11_MasterTone-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2026_11_MasterTone-1024x576.webp</source>
+        <source file="img/2026_12_DBridge-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2026_12_DBridge-1024x576.webp</source>
       </version>
     </reapack>
   </category>
