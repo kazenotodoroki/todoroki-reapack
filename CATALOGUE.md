@@ -4,7 +4,7 @@ Every package of the **todoroki-reapack** repository, with its documentation com
 
 ReaPack repository: `https://github.com/kazenotodoroki/todoroki-reapack/raw/main/index.xml` (*Extensions → ReaPack → Import repositories*).
 
-_This file is generated automatically by `build_catalogue.py` on every push: do not edit it by hand, edit the READMEs and script headers instead._ Latest package update: 2026-12-19.
+_This file is generated automatically by `build_catalogue.py` on every push: do not edit it by hand, edit the READMEs and script headers instead._ Latest package update: 2026-12-24.
 
 ## Contents
 
@@ -29,6 +29,7 @@ _This file is generated automatically by `build_catalogue.py` on every push: do 
 | Effects | [DS-8 Distortion Compressor (JSFX)](#pkg-todoroki-ds-8-distortion-compressor-jsfx) | JSFX | 1.4 | 1 | @about |
 | Tools | [Param Sweep](#pkg-todoroki-param-sweep-lua) | Lua script | 1.1 | 1 | @about |
 | Tools | [ZLEQ2 Curve Import](#pkg-todoroki-zleq2-curve-import-lua) | Lua script | 1.0 | 1 | @about |
+| Tools | [Analog Obsession Catalogue](#pkg-todoroki-analog-obsession-catalogue-lua) | Lua script | 1.0 | 71 | @about |
 | Tools | [Portable Backup](#pkg-todoroki-portable-backup-lua) | Lua script | 1.1 | 18 | README |
 | Tools | [FX Param_idx Lister](#pkg-todoroki-fxlister-fx-param-idx-lister-lua) | Lua script | 1.0 | 1 | @about |
 | Tools | [FX Lua Creator (Python)](#pkg-todoroki-fxlist-fx-lua-creator-py) | Python (external) | 1.2 | 1 | @about |
@@ -1367,6 +1368,27 @@ Outputs (pick any, can be combined):
   A _ZLEQ2_bands.xml file is also written next to the source file.
 - **M**: writes the curve (measurement or target) as an EQ Match target in
   ZL Audio/ZL Equalizer 2/Match Presets (EQ Match > Target: Preset).
+
+<a id="pkg-todoroki-analog-obsession-catalogue-lua"></a>
+
+### Analog Obsession Catalogue
+
+**Main file**: `Scripts/Analog Obsession Catalogue/Todoroki_Analog Obsession Catalogue.lua`  
+**Version**: 1.0 (2026-12-24)
+
+Opens, in your web browser, a filterable catalogue of all the free Analog Obsession plugins
+(62 plugins + 6 bundles, as listed on analogobsession.com), with the screenshot of each one.
+
+- Filter by category (EQ, dynamics, colour / preamp / saturation, channel strip, bundles),
+  sub-type (Vari-Mu, FET, opto, diode bridge, Baxandall, Pultec, tape...) and use
+  (vocals, drums, bass, guitar, keys, bus, master)
+- Search by plugin or by hardware name (1176, Neve, Pultec, Fairchild...)
+- Each card: hardware equivalent, why that hardware is famous, where to use it, sources
+  and the Patreon download link
+- Every hardware equivalent is tagged by reliability: stated by the developer, identified by
+  the press, identified by the community, or original design / not stated
+
+Works offline (only the web fonts need a connection). Screenshots (c) Analog Obsession.
 
 <a id="pkg-todoroki-portable-backup-lua"></a>
 
