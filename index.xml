@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="Todoroki" commit="7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564">
+<index version="1" name="Todoroki" commit="a7d1063c5873936ab16f8d4d793c16a5c8c44e13">
   <category name="FX">
     <reapack name="RefLab.jsfx" type="effect" desc="RefLab - Multi-track referencing (spectrum, LUFS, loudness match, loops, band solo)">
       <metadata>
@@ -751,6 +751,40 @@
   sketches and history onto tracks]]></changelog>
         <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/6a7948ef8765e8cad218716c761c3669c7df0c54/Scripts/Harmony/Todoroki_Harmony%20Bridge.lua</source>
         <source file="Todoroki_Harmony README.md">https://github.com/kazenotodoroki/todoroki-reapack/raw/6a7948ef8765e8cad218716c761c3669c7df0c54/Scripts/Harmony/Todoroki_Harmony%20README.md</source>
+      </version>
+    </reapack>
+  </category>
+  <category name="Scripts/Network Sync">
+    <reapack name="Todoroki_Network Sync.eel" type="script" desc="Todoroki Network Sync - play, position (in beats) and loop synced between several REAPERs, with a song / part list">
+      <metadata>
+        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
+{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+\widowctrl\hyphauto
+
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 Todoroki Network Sync\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Links several REAPERs over the local network. Press play, jump or set a loop on any machine and the others follow. Positions travel in beats, not in seconds. No extension needed.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Setup\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Run the script on one machine and leave the server IP empty: it is the server.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Run it on the others and type the server's local IP (for example 192.168.1.20).\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Allow REAPER in the server's firewall (TCP port 9234). Keep the window open to stay in sync.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Use the same version of the script and the same tempo map on every machine.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Turn off smooth seek in REAPER's preferences, or jumps wait for the end of the bar.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Songs and parts\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 A region that contains other regions is a song; the regions inside it are its parts. A client with no region in its project shows the server's list.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Click a row: every machine jumps there. Double click: jump and play.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab LOOP: loops that song or part on every machine. Click again to turn repeat off.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Space, or the PLAY / STOP button: starts and stops playback.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Good to know\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The other machines start slightly late, then align within a second or two.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Recording is never started remotely. A recording machine ignores jumps and loops, but follows stop.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Audio and project edits are not transmitted. There is no password: use it on a trusted network.\sa180\par}
+}
+]]></description>
+      </metadata>
+      <version name="0.9" author="Todoroki" time="2026-12-26T21:44:44Z">
+        <changelog><![CDATA[- First version: play / pause / stop, position, play rate and loop synced over the local network
+- Regions listed as songs with their parts: click to jump, LOOP to loop, on every machine]]></changelog>
+        <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/a7d1063c5873936ab16f8d4d793c16a5c8c44e13/Scripts/Network%20Sync/Todoroki_Network%20Sync.eel</source>
       </version>
     </reapack>
   </category>
