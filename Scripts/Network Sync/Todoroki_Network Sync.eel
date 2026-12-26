@@ -1,11 +1,11 @@
 // @description Todoroki Network Sync - play, position (in beats) and loop synced between several REAPERs, with a song / part list
 // @author Todoroki
-// @version 0.10
+// @version 0.11
 // @changelog
-//   - MIDI learn for every region and LOOP button, PLAY / STOP and the pre-roll buttons
-//   - Pre-roll of 0, 4, 8 or a user number of beats before the selected region, shared by all machines
-//   - Selecting a region during playback no longer changes anything; it only works when stopped
-//   - Update every machine: 0.10 does not connect to 0.9
+//   - PROJECT SYNC button (off by default): tempo / time signature markers and regions are copied to
+//     the other machines when they are created, moved, renamed or deleted
+//   - Long region lists are received reliably
+//   - Update every machine: 0.11 does not connect to older versions
 // @about
 //   # Todoroki Network Sync
 //
@@ -37,6 +37,17 @@
 //   - Click USER once to select it, again to type a number, then Enter.
 //   - There is no pre-roll before the start of the project.
 //
+//   ## Project sync (off by default)
+//
+//   - PROJECT SYNC copies the tempo map and the regions between the machines where it is on. It has to
+//     be on at the server too.
+//   - When a client turns it on (or reconnects), its tempo map and regions are REPLACED by the
+//     server's. After that, a change made on any machine goes to all the others.
+//   - Changing the tempo can move or stretch items, depending on the timebase of each project.
+//   - Received changes are undo points. An undo is a change like any other: it is sent too.
+//   - It turns itself off when you switch to another project. Changes wait for the end of a recording.
+//   - Markers, items, tracks and effects are not copied.
+//
 //   ## MIDI learn
 //
 //   - Turn on LEARN, click a region, a LOOP button, PLAY or a pre-roll button, then press a pad or
@@ -50,7 +61,7 @@
 //
 //   - The other machines start slightly late, then align within a second or two.
 //   - Recording is never started remotely. A recording machine ignores jumps and loops, but follows stop.
-//   - Audio and project edits are not transmitted. There is no password: use it on a trusted network.
+//   - Audio, items, tracks and effects are not transmitted. There is no password: use it on a trusted network.
 
 // ---- Settings ---------------------------------------------------------------
 TOL_START = 0.012;  // s: offset corrected right after a start
@@ -60,10 +71,17 @@ SYNC_RATE = 1;      // 0 = do not sync play rate
 SYNC_CURSOR = 1;    // 0 = do not sync edit cursor
 // -----------------------------------------------------------------------------
 
-VER = 3;  // network protocol, must match on every machine
+VER = 4;  // network protocol, must match on every machine
 MAXC = 16; BUFS = 100;           // max connections, text buffers (strings 100+)
 c_id = 0; c_rx = 32; c_in = 64;  // arrays: handle, last receive time, has joined
 k_rtt = 100; k_off = 120; k_t = 140; K_N = 16;
+
+// Project sync: received data, waiting until it is complete
+PMAX = 1000; NLEN = 256;
+x_a = 20000; x_b = 21000; x_c = 22000; x_d = 23000; x_e = 24000; x_act = 25000;
+x_name = 100000;                 // PMAX x NLEN characters, length first
+c_ps = 200; c_busy = 220;                      // server: this client has project sync on
+o_del = 26000;
 
 // Region list: set 0 = this project, set 1 = received from the server
 MAXR = 350; NAMES = 300;         // strings 300-649 (set 0) and 650-999 (set 1)
@@ -115,7 +133,7 @@ function save_all() ( save_loop(); save_transport(); );
 // ---- Network ------------------------------------------------------------------
 function drop(i) (
   c_id[i] ? tcp_close(c_id[i]);
-  c_id[i] = 0; c_in[i] = 0; strcpy(BUFS + i, "");
+  c_id[i] = 0; c_in[i] = 0; c_ps[i] = 0; x_from == i ? x_from = -1; strcpy(BUFS + i, "");
 );
 function send_to(i, s) (
   c_id[i] ? ( tcp_send(c_id[i], s) != strlen(s) ? drop(i); );
@@ -285,6 +303,194 @@ function watch_regions() local(c) (
   );
 );
 
+// ---- Project sync: tempo map and regions ----------------------------------------
+// Whole tempo maps and region lists are exchanged. The server decides the order.
+// Tempo markers travel in seconds (the only exact way to rebuild ramps), regions in beats.
+function hash(v) ( h_v = h_v * 131 + v; h_v -= floor(h_v / 1000000007) * 1000000007; );
+function count_regions() local(i, n, isr, p, e, num, col) (
+  i = n = 0;
+  while ( EnumProjectMarkers3(0, i, isr, p, e, #nm, num, col) > 0 ) ( isr ? n += 1; i += 1; );
+  n;
+);
+function rgb_of(col) local(r, g, b) (            // 0 = no color, else color + 1
+  col ? ( ColorFromNative(col & 0xFFFFFF, r, g, b); r * 65536 + g * 256 + b + 1; ) : 0;
+);
+function hash_tempo() local(i, t, m, b, bpm, n, d, l) (
+  h_v = 7; i = 0;
+  loop(CountTempoTimeSigMarkers(0),
+    GetTempoTimeSigMarker(0, i, t, m, b, bpm, n, d, l);
+    hash(floor(t * 100000 + 0.5)); hash(floor(bpm * 10000 + 0.5)); hash(n * 1000 + d * 2 + (l != 0) + 1);
+    i += 1;
+  );
+  i == 0 ? hash(floor(Master_GetTempo() * 10000 + 0.5));
+  h_v;
+);
+function hash_regions() local(i, isr, p, e, num, col, c) (
+  h_v = 7; i = 0;
+  while ( EnumProjectMarkers3(0, i, isr, p, e, #nm, num, col) > 0 ) (
+    isr ? (
+      hash(num); hash(floor(t2q(p) * 10000 + 0.5)); hash(floor(t2q(e) * 10000 + 0.5)); hash(rgb_of(col));
+      c = 0; loop(strlen(#nm), hash(str_getchar(#nm, c) & 255); c += 1;);
+      hash(1);
+    );
+    i += 1;
+  );
+  h_v;
+);
+function baseline() ( sig_t = new_t = hash_tempo(); sig_r = new_r = hash_regions(); );
+function ps_stop(why) (
+  ps_on = ps_ready = 0; say(why);
+  server ? broadcast("U 0\n") : joined ? send_to(0, "g\n");
+);
+// to = connection, or -1 for everybody concerned. auth = replaces the receiver's data in any case.
+function ps_send(to, s) local(i) (
+  to >= 0 ? send_to(to, s) : !server ? send_to(0, s)
+  : ( i = 0; loop(MAXC, c_ps[i] ? send_to(i, s); i += 1;); );
+);
+function send_tempo(to, org, auth) local(i, n, t, m, b, bpm, num, den, l) (
+  n = CountTempoTimeSigMarkers(0);
+  TimeMap_GetTimeSigAtTime(0, 0, num, den, bpm);
+  sprintf(#px, "X %d 1 %d %d %.9f %d %d\n", org, auth, n, Master_GetTempo(), num, den); ps_send(to, #px);
+  i = 0;
+  loop(n,
+    GetTempoTimeSigMarker(0, i, t, m, b, bpm, num, den, l);
+    sprintf(#px, "x %.9f %.9f %d %d %d\n", t, bpm, max(0, num), max(0, den), l != 0); ps_send(to, #px);
+    i += 1;
+  );
+  ps_send(to, "Z\n");
+);
+function send_project_regions(to, org, auth) local(i, isr, p, e, num, col) (
+  sprintf(#px, "X %d 2 %d %d 0 0 0\n", org, auth, count_regions()); ps_send(to, #px);
+  i = 0;
+  while ( EnumProjectMarkers3(0, i, isr, p, e, #nm, num, col) > 0 ) (
+    isr ? (
+      sprintf(#px, "y %d %.9f %.9f %d %s\n", num, t2q(p), t2q(e), rgb_of(col), #nm); ps_send(to, #px);
+    );
+    i += 1;
+  );
+  ps_send(to, "Z\n");
+);
+function send_project(to, org, auth) ( send_tempo(to, org, auth); send_project_regions(to, org, auth); );
+
+function same_tempo(i) local(t, m, b, bpm, n, d, l) (
+  GetTempoTimeSigMarker(0, i, t, m, b, bpm, n, d, l);
+  abs(t - x_a[i]) < 0.000002 && abs(bpm - x_b[i]) < 0.000002 && max(0, n) == x_c[i] && max(0, d) == x_d[i] && (l != 0) == x_e[i];
+);
+function apply_tempo() local(n, i, k, qc, qs, qe, num, den, bpm) (
+  n = CountTempoTimeSigMarkers(0);
+  k = 0; while ( k < n && k < x_n && same_tempo(k) ) ( k += 1; );     // unchanged first markers
+  k < n || k < x_n || (x_n == 0 && abs(Master_GetTempo() - x_bpm) > 0.000002) ? (
+    read_loop(); qc = t2q(GetCursorPosition()); qs = t2q(cs); qe = t2q(ce);
+    Undo_BeginBlock2(0);
+    i = n; while ( i > k ) ( i -= 1; DeleteTempoTimeSigMarker(0, i); );
+    x_n == 0 ? SetCurrentBPM(0, x_bpm, 0);
+    i = k;
+    loop(x_n - k, SetTempoTimeSigMarker(0, -1, x_a[i], -1, -1, x_b[i], x_c[i], x_d[i], x_e[i]); i += 1;);
+    x_n == 0 ? (
+      TimeMap_GetTimeSigAtTime(0, 0, num, den, bpm);
+      num != x_num || den != x_den ? SetTempoTimeSigMarker(0, -1, 0, -1, -1, x_bpm, x_num, x_den, 0);
+    );
+    UpdateTimeline();
+    Undo_EndBlock2(0, "Network Sync: tempo map", -1);
+    // cursor and loop stay at the same beat
+    cs = q2t(qs); ce = q2t(qe);
+    GetSet_LoopTimeRange(1, 1, cs, ce, 0);
+    SetEditCurPos(q2t(qc), 0, 0);
+    save_all(); grace = now() + 0.5; reset_meas(0); bad_bpm = 0; fixes = 0;
+  );
+);
+function get_x_name(k) local(i) (
+  strcpy(#xn, ""); i = 0;
+  loop(x_name[k * NLEN], str_setchar(#xn, i, x_name[k * NLEN + 1 + i]); i += 1;);
+);
+function apply_regions() local(i, k, isr, p, e, num, col, nd, todo, c) (
+  k = 0; loop(x_n, x_act[k] = 2; k += 1;);       // 2 = add, 1 = update, 0 = nothing to do
+  i = nd = 0;
+  while ( EnumProjectMarkers3(0, i, isr, p, e, #nm, num, col) > 0 ) (
+    isr ? (
+      k = 0; while ( k < x_n && (x_a[k] != num || x_act[k] != 2) ) ( k += 1; );
+      k < x_n ? (
+        get_x_name(k); c = rgb_of(col);
+        x_act[k] = abs(t2q(p) - x_b[k]) > 0.00005 || abs(t2q(e) - x_c[k]) > 0.00005 || c != x_d[k] || strcmp(#nm, #xn) != 0;
+        c != 0 && x_d[k] == 0 ? ( x_act[k] = 2; o_del[nd] = num; nd += 1; );    // color removed: rebuild
+      ) : ( o_del[nd] = num; nd += 1; );
+    );
+    i += 1;
+  );
+  todo = nd; k = 0; loop(x_n, x_act[k] ? todo += 1; k += 1;);
+  todo ? (
+    Undo_BeginBlock2(0);
+    i = 0; loop(nd, DeleteProjectMarker(0, o_del[i], 1); i += 1;);
+    k = 0;
+    loop(x_n,
+      x_act[k] ? (
+        get_x_name(k); c = x_d[k] - 1;
+        c = c < 0 ? 0 : ColorToNative(floor(c / 65536), floor(c / 256) & 255, c & 255) | 0x1000000;
+        x_act[k] == 2 ? AddProjectMarker2(0, 1, q2t(x_b[k]), q2t(x_c[k]), #xn, x_a[k], c)
+        : SetProjectMarker4(0, x_a[k], 1, q2t(x_b[k]), q2t(x_c[k]), #xn, c, strlen(#xn) == 0);
+      );
+      k += 1;
+    );
+    UpdateTimeline();
+    Undo_EndBlock2(0, "Network Sync: regions", -1);
+  );
+);
+function publish_project(what) (                 // 1 = tempo (and the regions, which depend on it), 2 = regions
+  what == 1 ? ( send_tempo(-1, myid, 0); !server ? pendX += 1; force_pub = 1; );
+  send_project_regions(-1, myid, 0); !server ? pendX += 1;
+  baseline();
+);
+function local_change() ( hash_tempo() != sig_t ? 1 : hash_regions() != sig_r ? 2 : 0; );
+function x_begin(i, org, kind, auth, n, bpm, num, den) (
+  !server && org == myid && !auth ? ( pendX = max(0, pendX - 1); x_from = -1; ) : (
+    auth ? pendX = 0;
+    x_from = i; x_kind = kind; x_auth = auth; x_want = n; x_n = 0; x_bpm = bpm; x_num = num; x_den = den; x_t = now();
+    x_skip = n > PMAX || !ps_on || (server ? !c_ps[i] : !auth && (pendX > 0 || !ps_ready));
+  );
+);
+function x_end(i) local(ch) (
+  x_from = -1;
+  !x_skip && x_n == x_want ? (
+    is_rec() ? ( server ? send_project(i, 0, 1) : ask_again = 1; ) : (
+      ch = x_auth ? 0 : local_change();
+      ch ? (                                     // changed here at the same moment: this machine goes first
+        publish_project(ch);
+      ) : (
+        x_kind == 1 ? apply_tempo() : apply_regions();
+        baseline(); reg_cnt = -1;
+        server ? ( x_kind == 1 ? send_tempo(-1, i + 1, 0) : send_project_regions(-1, i + 1, 0); )
+        : x_auth && x_kind == 2 ? ( ps_ready = 1; say("Project sync: up to date with the server"); );
+      );
+      server && ch ? send_project(i, 0, 1);
+    );
+  );
+);
+function watch_project() local(p, t, r) (
+  p = EnumProjects(-1, #pfn);
+  p != ps_prj || strcmp(#pfn, #ps_fn) != 0 ? (
+    ps_on ? ps_stop("Project changed: project sync turned off");
+    ps_prj = p; strcpy(#ps_fn, #pfn);
+  );
+  x_from >= 0 && now() - x_t > 5 ? x_from = -1;
+  !server && (!joined || !srv_ps) ? ps_ready = 0;
+  ask_again && !is_rec() ? ( ask_again = 0; ps_on && srv_ps ? send_to(0, "G\n"); );
+  ps_on && (server || ps_ready) && now() > ps_next && !is_rec() ? (
+    ps_next = now() + 0.25;
+    t = hash_tempo(); r = hash_regions();
+    (t != sig_t || r != sig_r) && t == new_t && r == new_r ? (     // changed, and not moving any more
+      count_regions() > PMAX || CountTempoTimeSigMarkers(0) > PMAX ? ps_stop("Too many regions: project sync turned off")
+      : publish_project(t != sig_t ? 1 : 2);
+    );
+    new_t = t; new_r = r;
+  );
+);
+function toggle_ps() (
+  ps_on ? ps_stop("Project sync off on this machine")
+  : server ? ( ps_on = 1; baseline(); broadcast("U 1\n"); )
+  : now() < ps_ask ? ( ps_on = 1; ps_ready = ps_ask = 0; srv_ps ? send_to(0, "G\n"); )
+  : ( ps_ask = now() + 4; strcpy(#msg, "Click again: tempo and regions REPLACED by the server's"); msg_t = ps_ask; );
+);
+
 // ---- Messages -----------------------------------------------------------------
 function add_clock(t0, ts) local(t1) (
   t1 = now();
@@ -299,7 +505,7 @@ function best_clock() local(i, b, s) (
     i += 1;
   );
 );
-function handle(i) local(o, a, b, c, d, e, f, g, k) (   // line in #line, connection i
+function handle(i) local(o, a, b, c, d, e, f, g, k, p) (   // line in #line, connection i
   k = str_getchar(#line, 0);
   k == 'P' ? (
     match("P %f", #line, a) ? ( sprintf(#o, "Q %.6f %.6f\n", a, now()); send_to(i, #o); );
@@ -312,6 +518,7 @@ function handle(i) local(o, a, b, c, d, e, f, g, k) (   // line in #line, connec
     make_L(0); make_T(leader);
     make_V(0);
     send_to(i, #mL); send_to(i, #mT); send_to(i, #mV); send_regions(i);
+    send_to(i, ps_on ? "U 1\n" : "U 0\n");
   ) : k == 'T' ? (
     match("T %d %d %f %f %f %f", #line, o, a, b, c, d, e) ? (
       server ? (
@@ -342,6 +549,31 @@ function handle(i) local(o, a, b, c, d, e, f, g, k) (   // line in #line, connec
       o == leader && o != myid && pendT == 0 ? on_heartbeat(a, b, c, d);
       send_to(i, "A\n");
     );
+  ) : k == 'U' && !server ? (                     // project sync on / off at the server
+    match("U %d", #line, a) ? ( srv_ps = a; ps_ready = 0; ps_on && a ? send_to(0, "G\n"); send_to(i, "A\n"); );
+  ) : k == 'G' && server ? (
+    ps_on ? ( c_ps[i] = 1; send_project(i, 0, 1); );
+  ) : k == 'g' && server ? ( c_ps[i] = 0;
+  ) : k == 'X' ? (
+    match("X %d %d %d %d %f %d %d", #line, o, a, b, c, d, e, f) ? (
+      server && x_from >= 0 && x_from != i ? c_busy[i] = 1       // another machine is sending: refused below
+      : x_begin(i, o, a, b, c, d, e, f);
+    );
+  ) : k == 'x' && x_from == i ? (
+    x_n < PMAX && match("x %f %f %d %d %d", #line, a, b, c, d, e) ? (
+      x_a[x_n] = a; x_b[x_n] = b; x_c[x_n] = c; x_d[x_n] = d; x_e[x_n] = e; x_n += 1;
+    );
+  ) : k == 'y' && x_from == i ? (
+    x_n < PMAX && match("y %d %f %f %d %0s", #line, a, b, c, d, #nm) ? (
+      x_a[x_n] = a; x_b[x_n] = b; x_c[x_n] = c; x_d[x_n] = d;
+      p = x_name + x_n * NLEN; p[0] = min(NLEN - 1, strlen(#nm));
+      f = 0; loop(p[0], p[1 + f] = str_getchar(#nm, f) & 255; f += 1;);
+      x_n += 1;
+    );
+  ) : k == 'Z' ? (
+    x_from == i ? x_end(i);
+    server && c_busy[i] ? ( c_busy[i] = 0; ps_on && c_ps[i] ? send_project(i, 0, 1); );
+    send_to(i, "A\n");
   ) : k == 'C' && !server ? (
     match("C %d", #line, a) ? ( r_n[1] = 0; sel_row = -1; send_to(i, "A\n"); );
   ) : k == 'R' && !server ? (
@@ -356,23 +588,25 @@ function net_read(i) local(n, p, len, done) (
   c_id[i] ? (
     while (
       n = tcp_recv(c_id[i], #rx, 4096);
-      n > 0 ? ( strcat(BUFS + i, #rx); c_rx[i] = now(); );
-      n > 0;
+      n > 0 ? (
+        strcat(BUFS + i, #rx); c_rx[i] = now();
+        done = 0;
+        while (                       // handle every complete line before reading more
+          len = strlen(BUFS + i); p = 0;
+          while ( p < len && str_getchar(BUFS + i, p) != 10 ) ( p += 1; );
+          p < len ? (
+            strcpy_substr(#line, BUFS + i, 0, p);
+            strcpy_substr(#rest, BUFS + i, p + 1);
+            strcpy(BUFS + i, #rest);
+            handle(i);
+          ) : done = 1;
+          !done && c_id[i];
+        );
+        len > 8000 ? ( drop(i); n = 0; );
+      );
+      n > 0 && c_id[i];
     );
     n < 0 ? drop(i);
-    done = 0;
-    while (
-      len = strlen(BUFS + i); p = 0;
-      while ( p < len && str_getchar(BUFS + i, p) != 10 ) ( p += 1; );
-      p < len ? (
-        strcpy_substr(#line, BUFS + i, 0, p);
-        strcpy_substr(#rest, BUFS + i, p + 1);
-        strcpy(BUFS + i, #rest);
-        handle(i);
-      ) : done = 1;
-      !done;
-    );
-    len > 20000 ? drop(i);
   );
 );
 
@@ -416,7 +650,7 @@ function ping() local(t) (    // measures the clock offset at a random phase
 );
 function run_client() (
   !c_id[0] ? (
-    joined = hello = online = 0; pendT = pendL = pendV = 0;
+    joined = hello = online = 0; pendT = pendL = pendV = pendX = srv_ps = ps_ready = 0;
     bad_ver ? strcpy(#status, "Server runs another version of this script") :
     sprintf(#status, "Connecting to %s:%d ...", #host, port);
     now() > retry ? (
@@ -447,12 +681,13 @@ function watch_local() local(ps, cur, rate, pos, pred, ch, prj) (
   prj = EnumProjects(-1, #prjfn);
   prj != cur_prj ? ( cur_prj = prj; arm = -1; save_all(); ) : (
     read_loop();
-    SYNC_LOOP && (abs(cs - ls) > 0.000001 || abs(ce - le) > 0.000001 || crep != lrep) ? (
+    SYNC_LOOP && (force_pub || abs(cs - ls) > 0.000001 || abs(ce - le) > 0.000001 || crep != lrep) ? (
       save_loop(); make_L(myid); !server ? pendL += 1; publish(#mL);
     );
     ps = norm_ps(); cur = GetCursorPosition(); rate = Master_GetPlayRate(0); pos = GetPlayPosition();
-    ch = ps != kps || (SYNC_CURSOR && abs(cur - kcur) > 0.000001)
+    ch = force_pub || ps != kps || (SYNC_CURSOR && abs(cur - kcur) > 0.000001)
       || (SYNC_RATE && abs(rate - krate) > 0.00001);
+    force_pub = 0;                                   // tempo changed here: same seconds, other beats
     ps != kps ? grace = now() + 0.25;
     ps == 1 && kps == 1 && now() > grace ? (
       wrap_ref = bpos;
@@ -678,7 +913,15 @@ function draw_head() local(t, bt2, bar, cml, fb, den, ps) (
   col(24, 24, 26); gfx_rect(0, 0, gfx_w, HEAD - 2);
   online ? col(75, 215, 115) : col(242, 153, 50);
   gfx_rect(12, 11, 9, 9);
-  col(200, 200, 205); gfx_setfont(1); text(#status, 30, 5, gfx_w - 8, 20, 0);
+  col(200, 200, 205); gfx_setfont(1); text(#status, 30, 5, gfx_w - (online ? 150 : 8), 20, 0);
+  online ? (
+    ps_on && (server || ps_ready) ? col(70, 150, 255) : ps_on ? col(235, 150, 40) : col(58, 58, 63);
+    gfx_rect(gfx_w - 142, 6, 132, 18);
+    ps_on ? col(255, 255, 255) : col(175, 175, 182); gfx_setfont(2);
+    text(!ps_on ? "PROJECT SYNC OFF" : server || ps_ready ? "PROJECT SYNC ON" : srv_ps ? "PROJECT SYNC ..." : "OFF AT THE SERVER",
+      gfx_w - 142, 6, gfx_w - 10, 18, 1);
+    click && in(gfx_w - 142, 6, 132, 18) ? ( click = 0; toggle_ps(); );
+  );
   // position as bar . beat . sixteenth
   bt2 = TimeMap2_timeToBeats(0, t, bar, cml, fb, den) + 0.0001;
   den < 1 ? den = 4;
@@ -730,7 +973,7 @@ function draw() (
 
 function tick() local(ch) (
   server || joined ? watch_local();   // local gestures first, then the network
-  watch_regions(); watch_binds(); poll_midi();
+  watch_regions(); watch_project(); watch_binds(); poll_midi();
   server ? run_server() : run_client();
   draw();
   ch = gfx_getchar();
@@ -766,6 +1009,7 @@ function setup() local(p, n, ch) (
     gfx_init("Todoroki Network Sync", 440, 560);
     gfx_setfont(4, "Arial", 28, 'b'); gfx_setfont(3, "Arial", 17, 'b');
     gfx_setfont(2, "Arial", 13); gfx_setfont(1, "Arial", 16);
+    x_from = -1; ps_prj = EnumProjects(-1, #ps_fn);
     reg_cnt = -1; sel_row = last_row = -1;
     atexit("quit();");
     tick();
