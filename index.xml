@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="Todoroki" commit="ab847c4d9a842964e73627dcae0f3cdfcebb595f">
+<index version="1" name="Todoroki" commit="745a46a8007fd8fbfc96aa729033500444e100ee">
   <category name="FX">
     <reapack name="RefLab.jsfx" type="effect" desc="RefLab - Multi-track referencing (spectrum, LUFS, loudness match, loops, band solo)">
       <metadata>
@@ -817,6 +817,55 @@
 - Long region lists are received reliably
 - Update every machine: 0.11 does not connect to older versions]]></changelog>
         <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/ab847c4d9a842964e73627dcae0f3cdfcebb595f/Scripts/Network%20Sync/Todoroki_Network%20Sync.eel</source>
+      </version>
+    </reapack>
+  </category>
+  <category name="Scripts/OSC Markers Curves">
+    <reapack name="Todoroki_OSC Markers Curves.lua" type="script" desc="Todoroki OSC Markers + Curves - send any OSC message from markers and automation curves, to several devices">
+      <metadata>
+        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
+{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+\widowctrl\hyphauto
+
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 Todoroki OSC Markers + Curves\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Sends OSC messages (UDP) from the REAPER timeline to one or several devices: mixing consoles, lighting, video, other software. No extension needed. First version: try it with your own devices before using it in a show.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Setup\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Run the script, then add each device with the Devices button: a name, its IP and its UDP port. The first device of the list is the default one.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Keep the window open: closing it stops sending.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The device list is saved on the computer, not in the project.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Markers\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 The marker name is the message. It is sent when playback reaches the marker.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \f1 OSC /address 1                             default device\line
+OSC@lights /address 1                      a named device\line
+OSC@desk,lights /address 1                 several devices\line
+OSC@all /address 1                         every device\line
+OSC@192.168.0.20:9000 /address 1           a raw address\line
+OSC@desk /a 1 ; /b 2 ; @lights /c "text"   several messages\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 In the last example, the @ before an address applies to that address alone.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Curves\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 New curve creates a track with an automation envelope. The track name is the message, with a range:\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \f1 OSC@desk /address \{min..max\}               0 % = min, 100 % = max\line
+OSC@desk /address \{min..max,floor\}         floor is sent at 0 %\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab About 30 values per second at most, only when the value changes.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Every curve sends its value when playback starts or jumps.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab When stopped, curves send nothing unless "Curves when stopped" is on.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Mute the track to stop its curve.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Types\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab 12 is an integer, 12.0 a float, "12" or a word a string, true / false OSC booleans.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab i:12, f:12 and s:12 force the type.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab \{0..100\} sends integers, \{0.0..1.0\} sends floats.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Good to know\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Jumping over markers does not fire them.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Check looks for mistakes in the markers and curves. Test sends a message right away.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab It only sends: replies from the devices are not read.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Windows: the packets are sent by a small PowerShell helper, which an antivirus may block.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab macOS: allow REAPER to access the local network if asked.\sa180\par}
+}
+]]></description>
+      </metadata>
+      <version name="0.1" author="Todoroki" time="2026-12-26T23:31:47Z">
+        <changelog><![CDATA[First version]]></changelog>
+        <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/745a46a8007fd8fbfc96aa729033500444e100ee/Scripts/OSC%20Markers%20Curves/Todoroki_OSC%20Markers%20Curves.lua</source>
       </version>
     </reapack>
   </category>
