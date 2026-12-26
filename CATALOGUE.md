@@ -30,7 +30,7 @@ _This file is generated automatically by `build_catalogue.py` on every push: do 
 | Tools | [Param Sweep](#pkg-todoroki-param-sweep-lua) | Lua script | 1.1 | 1 | @about |
 | Tools | [ZLEQ2 Curve Import](#pkg-todoroki-zleq2-curve-import-lua) | Lua script | 1.0 | 1 | @about |
 | Tools | [Analog Obsession Catalogue](#pkg-todoroki-analog-obsession-catalogue-lua) | Lua script | 1.0 | 71 | @about |
-| Tools | [Network Sync](#pkg-todoroki-network-sync-eel) | EEL script | 0.10 | 1 | @about |
+| Tools | [Network Sync](#pkg-todoroki-network-sync-eel) | EEL script | 0.11 | 1 | @about |
 | Tools | [Portable Backup](#pkg-todoroki-portable-backup-lua) | Lua script | 1.1 | 18 | README |
 | Tools | [FX Param_idx Lister](#pkg-todoroki-fxlister-fx-param-idx-lister-lua) | Lua script | 1.0 | 1 | @about |
 | Tools | [FX Lua Creator (Python)](#pkg-todoroki-fxlist-fx-lua-creator-py) | Python (external) | 1.2 | 1 | @about |
@@ -1396,7 +1396,7 @@ Works offline (only the web fonts need a connection). Screenshots (c) Analog Obs
 ### Network Sync
 
 **Main file**: `Scripts/Network Sync/Todoroki_Network Sync.eel`  
-**Version**: 0.10 (2026-12-26)
+**Version**: 0.11 (2026-12-26)
 
 Links several REAPERs over the local network. Press play, jump or set a loop on any machine and
 the others follow. Positions travel in beats, not in seconds. No extension needed.
@@ -1426,6 +1426,17 @@ with no region in its project shows the server's list.
 - Click USER once to select it, again to type a number, then Enter.
 - There is no pre-roll before the start of the project.
 
+#### Project sync (off by default)
+
+- PROJECT SYNC copies the tempo map and the regions between the machines where it is on. It has to
+  be on at the server too.
+- When a client turns it on (or reconnects), its tempo map and regions are REPLACED by the
+  server's. After that, a change made on any machine goes to all the others.
+- Changing the tempo can move or stretch items, depending on the timebase of each project.
+- Received changes are undo points. An undo is a change like any other: it is sent too.
+- It turns itself off when you switch to another project. Changes wait for the end of a recording.
+- Markers, items, tracks and effects are not copied.
+
 #### MIDI learn
 
 - Turn on LEARN, click a region, a LOOP button, PLAY or a pre-roll button, then press a pad or
@@ -1439,7 +1450,7 @@ with no region in its project shows the server's list.
 
 - The other machines start slightly late, then align within a second or two.
 - Recording is never started remotely. A recording machine ignores jumps and loops, but follows stop.
-- Audio and project edits are not transmitted. There is no password: use it on a trusted network.
+- Audio, items, tracks and effects are not transmitted. There is no password: use it on a trusted network.
 
 <a id="pkg-todoroki-portable-backup-lua"></a>
 
