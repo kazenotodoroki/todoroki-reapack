@@ -30,7 +30,7 @@ _This file is generated automatically by `build_catalogue.py` on every push: do 
 | Tools | [Param Sweep](#pkg-todoroki-param-sweep-lua) | Lua script | 1.1 | 1 | @about |
 | Tools | [ZLEQ2 Curve Import](#pkg-todoroki-zleq2-curve-import-lua) | Lua script | 1.0 | 1 | @about |
 | Tools | [Analog Obsession Catalogue](#pkg-todoroki-analog-obsession-catalogue-lua) | Lua script | 1.0 | 71 | @about |
-| Tools | [Network Sync](#pkg-todoroki-network-sync-eel) | EEL script | 0.9 | 1 | @about |
+| Tools | [Network Sync](#pkg-todoroki-network-sync-eel) | EEL script | 0.10 | 1 | @about |
 | Tools | [Portable Backup](#pkg-todoroki-portable-backup-lua) | Lua script | 1.1 | 18 | README |
 | Tools | [FX Param_idx Lister](#pkg-todoroki-fxlister-fx-param-idx-lister-lua) | Lua script | 1.0 | 1 | @about |
 | Tools | [FX Lua Creator (Python)](#pkg-todoroki-fxlist-fx-lua-creator-py) | Python (external) | 1.2 | 1 | @about |
@@ -1396,7 +1396,7 @@ Works offline (only the web fonts need a connection). Screenshots (c) Analog Obs
 ### Network Sync
 
 **Main file**: `Scripts/Network Sync/Todoroki_Network Sync.eel`  
-**Version**: 0.9 (2026-12-26)
+**Version**: 0.10 (2026-12-26)
 
 Links several REAPERs over the local network. Press play, jump or set a loop on any machine and
 the others follow. Positions travel in beats, not in seconds. No extension needed.
@@ -1414,9 +1414,26 @@ the others follow. Positions travel in beats, not in seconds. No extension neede
 A region that contains other regions is a song; the regions inside it are its parts. A client
 with no region in its project shows the server's list.
 
-- Click a row: every machine jumps there. Double click: jump and play.
+- When stopped, click a row to select it: every machine goes there. Double click also plays.
+- During playback, selecting a region changes nothing.
 - LOOP: loops that song or part on every machine. Click again to turn repeat off.
 - Space, or the PLAY / STOP button: starts and stops playback.
+
+#### Pre-roll
+
+- 0, 4, 8 or USER: number of beats (quarter notes) played before the selected region.
+- The edit cursor is placed that far ahead, so REAPER's own play button uses the pre-roll too.
+- Click USER once to select it, again to type a number, then Enter.
+- There is no pre-roll before the start of the project.
+
+#### MIDI learn
+
+- Turn on LEARN, click a region, a LOOP button, PLAY or a pre-roll button, then press a pad or
+  move a control (note, CC or program change). Right click removes the assignment.
+- Turn LEARN off to use the assignments. MIDI follows the same rules as the mouse.
+- The controller must be enabled in REAPER's MIDI inputs (input or control).
+- Region assignments are saved in the project (save it) and follow the region number. The other
+  ones are saved on the computer.
 
 #### Good to know
 
