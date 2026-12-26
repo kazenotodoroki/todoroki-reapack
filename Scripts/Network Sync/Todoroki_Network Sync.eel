@@ -1,0 +1,574 @@
+// @description Todoroki Network Sync - play, position (in beats) and loop synced between several REAPERs, with a song / part list
+// @author Todoroki
+// @version 0.9
+// @changelog
+//   - First version: play / pause / stop, position, play rate and loop synced over the local network
+//   - Regions listed as songs with their parts: click to jump, LOOP to loop, on every machine
+// @about
+//   # Todoroki Network Sync
+//
+//   Links several REAPERs over the local network. Press play, jump or set a loop on any machine and
+//   the others follow. Positions travel in beats, not in seconds. No extension needed.
+//
+//   ## Setup
+//
+//   - Run the script on one machine and leave the server IP empty: it is the server.
+//   - Run it on the others and type the server's local IP (for example 192.168.1.20).
+//   - Allow REAPER in the server's firewall (TCP port 9234). Keep the window open to stay in sync.
+//   - Use the same version of the script and the same tempo map on every machine.
+//   - Turn off smooth seek in REAPER's preferences, or jumps wait for the end of the bar.
+//
+//   ## Songs and parts
+//
+//   A region that contains other regions is a song; the regions inside it are its parts. A client
+//   with no region in its project shows the server's list.
+//
+//   - Click a row: every machine jumps there. Double click: jump and play.
+//   - LOOP: loops that song or part on every machine. Click again to turn repeat off.
+//   - Space, or the PLAY / STOP button: starts and stops playback.
+//
+//   ## Good to know
+//
+//   - The other machines start slightly late, then align within a second or two.
+//   - Recording is never started remotely. A recording machine ignores jumps and loops, but follows stop.
+//   - Audio and project edits are not transmitted. There is no password: use it on a trusted network.
+
+// ---- Settings ---------------------------------------------------------------
+TOL_START = 0.012;  // s: offset corrected right after a start
+TOL_DRIFT = 0.025;  // s: offset corrected during playback
+SYNC_LOOP = 1;      // 0 = do not sync loop and repeat
+SYNC_RATE = 1;      // 0 = do not sync play rate
+SYNC_CURSOR = 1;    // 0 = do not sync edit cursor
+// -----------------------------------------------------------------------------
+
+VER = 2;  // network protocol, must match on every machine
+MAXC = 16; BUFS = 100;           // max connections, text buffers (strings 100+)
+c_id = 0; c_rx = 32; c_in = 64;  // arrays: handle, last receive time, has joined
+k_rtt = 100; k_off = 120; k_t = 140; K_N = 16;
+
+// Region list: set 0 = this project, set 1 = received from the server
+MAXR = 350; NAMES = 300;         // strings 300-649 (set 0) and 650-999 (set 1)
+r_s = 1000; r_e = 2000; r_col = 3000; r_par = 4000;  // start/end in beats, color, parent (-1 = song)
+r_fold = 5000; r_n = 6000;
+o_idx = 7000; o_s = 8000; o_e = 9000; o_col = 10000; // scan buffers, sorted
+
+function now() ( time_precise(); );
+function snow() ( now() + clk; );        // shared clock (= server clock)
+function t2q(t) ( TimeMap2_timeToQN(0, t); );
+function q2t(q) ( TimeMap2_QNToTime(0, q); );
+function bpm_at(t) ( (t2q(t + 0.01) - t2q(t)) * 6000; );
+
+// ---- Local state ----------------------------------------------------------------
+function norm_ps() local(p) (            // 0 stop, 1 play, 2 pause
+  p = GetPlayState();
+  p & 2 ? 2 : (p & 5) ? 1 : 0;
+);
+function is_rec() ( (GetPlayState() & 4) != 0; );
+function read_loop() (
+  cs = ce = 0;
+  GetSet_LoopTimeRange(0, 1, cs, ce, 0);
+  crep = GetSetRepeat(-1) > 0;
+);
+function save_loop() ( read_loop(); ls = cs; le = ce; lrep = crep; );
+function loop_on() ( lrep && le - ls > 0.05; );
+function wrap_pos(p) (
+  loop_on() && wrap_ref < le && p >= le ? p - floor((p - ls) / (le - ls)) * (le - ls) : p;
+);
+function wrap_err(e) local(d) (
+  loop_on() ? (
+    d = le - ls;
+    abs(e + d) < abs(e) ? e += d;
+    abs(e - d) < abs(e) ? e -= d;
+  );
+  e;
+);
+function save_transport() (
+  kps = norm_ps(); kcur = GetCursorPosition(); krate = Master_GetPlayRate(0);
+  bpos = GetPlayPosition(); bt = now();
+);
+function save_all() ( save_loop(); save_transport(); );
+
+// ---- Network ------------------------------------------------------------------
+function drop(i) (
+  c_id[i] ? tcp_close(c_id[i]);
+  c_id[i] = 0; c_in[i] = 0; strcpy(BUFS + i, "");
+);
+function send_to(i, s) (
+  c_id[i] ? ( tcp_send(c_id[i], s) != strlen(s) ? drop(i); );
+);
+function broadcast(s) local(i) (
+  i = 0; loop(MAXC, c_in[i] ? send_to(i, s); i += 1;);
+);
+function make_T(org) local(p) (
+  p = GetPlayPosition();
+  // right after a start, REAPER may still report an old position
+  norm_ps() == 1 && kps == 0 && abs(p - GetCursorPosition()) > 0.5 ? p = GetCursorPosition();
+  sprintf(#mT, "T %d %d %.6f %.6f %.6f %.9f\n", org, norm_ps(), t2q(GetCursorPosition()),
+    t2q(p), snow(), Master_GetPlayRate(0));
+);
+function make_L(org) (
+  read_loop();
+  sprintf(#mL, "L %d %.9f %.9f %d\n", org, t2q(cs), t2q(ce), crep);
+);
+function publish(s) ( server ? broadcast(s) : send_to(0, s); );
+
+// ---- Apply received state- ----------------------------------------------------
+function reset_meas(after) ( m_n = 0; m_sum = 0; m_after = after; m_from = now() + 0.4; );
+function target_at(qn, t, rate) local(p) (
+  p = q2t(qn);
+  wrap_ref = p;
+  wrap_pos(p + (snow() - t) * rate);
+);
+function seek_to(p, cur) (
+  SetEditCurPos(max(0, wrap_pos(p + seek_bias)), 0, 1);
+  SetEditCurPos(cur, 0, 0);
+  reset_meas(2);
+);
+function start_at(p, cur) (
+  SetEditCurPos(max(0, wrap_pos(p + start_bias)), 0, 0);
+  OnPlayButton();
+  SetEditCurPos(cur, 0, 0);
+  reset_meas(1);
+);
+function apply_T(ps, curqn, qn, t, rate) local(mine, mycur, tg, e) (
+  mine = norm_ps();
+  is_rec() ? (
+    ps == 0 ? OnStopButton();              // a recording machine only follows stop
+  ) : (
+    mycur = SYNC_CURSOR ? q2t(curqn) : GetCursorPosition();
+    SYNC_RATE && abs(rate - Master_GetPlayRate(0)) > 0.00001 ? CSurf_OnPlayRateChange(rate);
+    ps == 0 ? (
+      mine != 0 ? OnStopButton();
+      SetEditCurPos(mycur, SYNC_CURSOR && abs(mycur - kcur) > 0.001, 0);
+    ) : ps == 2 ? (
+      mine == 1 ? OnPauseButton();
+      SetEditCurPos(mycur, 0, 0);
+    ) : (
+      tg = target_at(qn, t, rate);
+      mine == 0 ? start_at(tg, mycur) : (
+        mine == 2 ? OnPlayButton();
+        e = wrap_err(GetPlayPosition() - tg);
+        mine == 2 || abs(e) > 0.06 ? seek_to(tg, mycur) : SetEditCurPos(mycur, 0, 0);
+      );
+    );
+  );
+  fixes = 0;
+  grace = now() + 0.35;
+  save_transport();
+);
+function apply_L(sq, eq, r) local(s, e) (
+  s = q2t(sq); e = q2t(eq);
+  SYNC_LOOP && !is_rec() ? (
+    GetSet_LoopTimeRange(1, 1, s, e, 0);
+    GetSetRepeat(r ? 1 : 0);
+  );
+  save_loop();
+);
+// Measures the offset with the leader and corrects it; learns this machine's own latency.
+function on_heartbeat(qn, t, rate, lbpm) local(e, tol, mybpm) (
+  mybpm = bpm_at(q2t(qn)); lead_bpm = lbpm;
+  abs(mybpm - lbpm) > 0.02 ? bad_bpm += 1 : bad_bpm = 0;
+  norm_ps() == 1 && kps == 1 && !is_rec() && now() > m_from ? (
+    e = wrap_err(GetPlayPosition() - target_at(qn, t, rate));
+    m_sum += e; m_n += 1;
+    m_n >= 4 ? (
+      e = m_sum / m_n; err_ms = e * 1000; have_err = 1;
+      // different tempos cannot stay aligned: only re-align every 16th note of drift
+      tol = bad_bpm > 2 ? 15 / mybpm : m_after ? TOL_START : TOL_DRIFT;
+      abs(e) > tol && (bad_bpm > 2 || fixes < 4 || now() > next_fix) ? (
+        abs(e) < 0.5 && bad_bpm == 0 ? (
+          m_after == 1 ? start_bias = max(-0.5, min(0.5, start_bias - e));
+          m_after == 2 ? seek_bias = max(-0.5, min(0.5, seek_bias - e));
+        );
+        fixes += 1; next_fix = now() + 10;
+        seek_to(target_at(qn, t, rate), GetCursorPosition());
+        grace = now() + 0.35;
+        save_transport();
+      ) : ( m_n = 0; m_sum = 0; m_after = 0; );
+    );
+  );
+);
+
+// ---- Regions: songs and their parts --------------------------------------------
+// A region that contains other regions is a song; the regions inside it are its parts.
+function send_regions(i) local(k) (
+  sprintf(#o, "C %d\n", r_n[0]); send_to(i, #o);
+  k = 0;
+  loop(r_n[0],
+    sprintf(#o, "R %d %d %.6f %.6f %d %s\n", k, r_par[k] + 1, r_s[k], r_e[k], r_col[k] + 1, NAMES + k);
+    send_to(i, #o); k += 1;
+  );
+);
+function scan_regions() local(i, n, j, isr, p, e, num, col, r, g, b, song) (
+  // read, sorted by start, then longest first
+  i = n = 0;
+  while (
+    j = EnumProjectMarkers3(0, i, isr, p, e, #nm, num, col);
+    j > 0 && isr && n < MAXR ? (
+      p = t2q(p); e = t2q(e);
+      j = n;
+      while (j > 0 && (o_s[j-1] > p + 0.0001 || (abs(o_s[j-1] - p) <= 0.0001 && o_e[j-1] < e - 0.0001))) (
+        o_s[j] = o_s[j-1]; o_e[j] = o_e[j-1]; o_idx[j] = o_idx[j-1]; o_col[j] = o_col[j-1]; j -= 1;
+      );
+      o_s[j] = p; o_e[j] = e; o_idx[j] = i;
+      col ? ( ColorFromNative(col & 0xFFFFFF, r, g, b); o_col[j] = r * 65536 + g * 256 + b; ) : o_col[j] = -1;
+      n += 1; j = 1;
+    );
+    i += 1;
+    j > 0;
+  );
+  i = 0; song = -1;
+  loop(n,
+    r_s[i] = o_s[i]; r_e[i] = o_e[i]; r_col[i] = o_col[i];
+    song >= 0 && r_s[i] >= r_s[song] - 0.0001 && r_e[i] <= r_e[song] + 0.0001 ? r_par[i] = song
+      : ( r_par[i] = -1; song = i; );
+    EnumProjectMarkers3(0, o_idx[i], isr, p, e, #nm, num, col);
+    strlen(#nm) ? strcpy(NAMES + i, #nm) : sprintf(NAMES + i, "Region %d", num);
+    i += 1;
+  );
+  n != r_n[0] ? ( memset(r_fold, 0, MAXR); sel_row = -1; );
+  r_n[0] = n;
+  server ? ( i = 0; loop(MAXC, c_in[i] ? send_regions(i); i += 1;); );
+);
+function watch_regions() local(c) (
+  c = GetProjectStateChangeCount(0);
+  (c != reg_cnt || cur_prj != reg_prj) && now() > next_scan ? (
+    reg_cnt = c; reg_prj = cur_prj; next_scan = now() + 0.3;
+    scan_regions();
+  );
+);
+
+// ---- Messages -----------------------------------------------------------------
+function add_clock(t0, ts) local(t1) (
+  t1 = now();
+  k_rtt[k_i % K_N] = t1 - t0; k_off[k_i % K_N] = ts - (t0 + t1) * 0.5; k_t[k_i % K_N] = t1;
+  k_i += 1; got_q = 1;
+);
+function best_clock() local(i, b, s) (
+  b = 1000; i = 0;
+  loop(min(k_i, K_N),
+    s = k_rtt[i] + (now() - k_t[i]) * 0.0001;
+    s < b ? ( b = s; clk = k_off[i]; );
+    i += 1;
+  );
+);
+function handle(i) local(o, a, b, c, d, e, f, k) (   // line in #line, connection i
+  k = str_getchar(#line, 0);
+  k == 'P' ? (
+    match("P %f", #line, a) ? ( sprintf(#o, "Q %.6f %.6f\n", a, now()); send_to(i, #o); );
+  ) : k == 'Q' ? (
+    match("Q %f %f", #line, a, b) ? add_clock(a, b);
+  ) : k == 'W' ? (
+    match("W %d %d", #line, a, b) && b == VER ? ( myid = a; hello = 1; k_i = 0; ) : bad_ver = 1;
+  ) : k == 'J' && server ? (
+    c_in[i] = 1;
+    make_L(0); make_T(leader);
+    send_to(i, #mL); send_to(i, #mT); send_regions(i);
+  ) : k == 'T' ? (
+    match("T %d %d %f %f %f %f", #line, o, a, b, c, d, e) ? (
+      server ? (
+        leader = i + 1; apply_T(a, b, c, d, e);
+        sprintf(#o, "%s\n", #line); broadcast(#o);
+      ) : o == myid ? ( pendT = max(0, pendT - 1); leader = o; )
+      : pendT == 0 ? ( leader = o; apply_T(a, b, c, d, e); );
+      send_to(i, "A\n");
+    );
+  ) : k == 'L' ? (
+    match("L %d %f %f %d", #line, o, a, b, c) ? (
+      server ? (
+        apply_L(a, b, c); sprintf(#o, "%s\n", #line); broadcast(#o);
+      ) : o == myid ? pendL = max(0, pendL - 1)
+      : pendL == 0 ? apply_L(a, b, c);
+      send_to(i, "A\n");
+    );
+  ) : k == 'H' ? (
+    match("H %d %f %f %f %f", #line, o, a, b, c, d) ? (
+      server ? ( sprintf(#o, "%s\n", #line); broadcast(#o); );
+      o == leader && o != myid && pendT == 0 ? on_heartbeat(a, b, c, d);
+      send_to(i, "A\n");
+    );
+  ) : k == 'C' && !server ? (
+    match("C %d", #line, a) ? ( r_n[1] = 0; sel_row = -1; send_to(i, "A\n"); );
+  ) : k == 'R' && !server ? (
+    match("R %d %d %f %f %d %0s", #line, a, b, c, d, e, #nm) && a >= 0 && a < MAXR ? (
+      f = MAXR + a;
+      r_par[f] = b - 1; r_s[f] = c; r_e[f] = d; r_col[f] = e - 1; r_fold[f] = 0;
+      strcpy(NAMES + f, #nm); r_n[1] = a + 1;
+    );
+  );
+);
+function net_read(i) local(n, p, len, done) (
+  c_id[i] ? (
+    while (
+      n = tcp_recv(c_id[i], #rx, 4096);
+      n > 0 ? ( strcat(BUFS + i, #rx); c_rx[i] = now(); );
+      n > 0;
+    );
+    n < 0 ? drop(i);
+    done = 0;
+    while (
+      len = strlen(BUFS + i); p = 0;
+      while ( p < len && str_getchar(BUFS + i, p) != 10 ) ( p += 1; );
+      p < len ? (
+        strcpy_substr(#line, BUFS + i, 0, p);
+        strcpy_substr(#rest, BUFS + i, p + 1);
+        strcpy(BUFS + i, #rest);
+        handle(i);
+      ) : done = 1;
+      !done;
+    );
+    len > 20000 ? drop(i);
+  );
+);
+
+// ---- Server / client ------------------------------------------------------------
+function run_server() local(c, i, n) (
+  while (
+    c = now() > retry ? tcp_listen(port, "", #ip) : -1;
+    c > 0 ? (
+      tcp_set_block(c, 0);
+      i = 0; while (i < MAXC && c_id[i]) ( i += 1; );
+      i < MAXC ? (
+        c_id[i] = c; c_rx[i] = now(); c_in[i] = 0; strcpy(BUFS + i, "");
+        sprintf(#o, "W %d %d\n", i + 1, VER); send_to(i, #o);
+      ) : tcp_close(c);
+    );
+    c > 0;
+  );
+  c < 0 ? (
+    // port busy (or not yet released after a stop): retry
+    now() > retry ? ( tcp_listen_end(port); retry = now() + 2; );
+    sprintf(#status, "Port %d busy, retrying (1 min max) ...", port); online = 0;
+  ) : (
+    i = n = 0;
+    loop(MAXC,
+      net_read(i);
+      c_id[i] && now() - c_rx[i] > 15 ? drop(i);
+      c_in[i] ? n += 1;
+      i += 1;
+    );
+    leader > 0 && !c_in[leader - 1] ? leader = 0;   // leader left: the server takes over
+    sprintf(#status, "SERVER  port %d  -  %d connected", port, n); online = 1;
+  );
+);
+function ping() local(t) (    // measures the clock offset at a random phase
+  t = now() + rand(1) * 0.033;
+  while (now() < t) ( 0; );
+  got_q = 0; t = now();
+  sprintf(#o, "P %.6f\n", t); send_to(0, #o);
+  while (c_id[0] && !got_q && now() - t < 0.045) ( net_read(0); );
+  best_clock();
+);
+function run_client() (
+  !c_id[0] ? (
+    joined = hello = online = 0; pendT = pendL = 0;
+    bad_ver ? strcpy(#status, "Server runs another version of this script") :
+    sprintf(#status, "Connecting to %s:%d ...", #host, port);
+    now() > retry ? (
+      retry = now() + 3;
+      c_id[0] = max(0, tcp_connect(#host, port, 0));
+      c_rx[0] = now(); bad_ver = 0;
+    );
+  ) : (
+    net_read(0);
+    c_id[0] ? (
+      !hello ? ( now() - c_rx[0] > 4 ? drop(0); ) : (
+        now() - c_rx[0] > 15 ? drop(0);
+        !joined ? (
+          ping();
+          k_i >= 12 ? ( joined = 1; save_all(); next_ping = now() + 2; send_to(0, "J\n"); );
+          strcpy(#status, "Aligning clocks ...");
+        ) : (
+          now() > next_ping ? ( next_ping = now() + 2; ping(); );
+          sprintf(#status, "CLIENT %d  connected to %s", myid, #host); online = 1;
+        );
+      );
+    );
+  );
+);
+
+// ---- Changes made by the local user -------------------------------------------
+function watch_local() local(ps, cur, rate, pos, pred, ch, prj) (
+  prj = EnumProjects(-1, #prjfn);
+  prj != cur_prj ? ( cur_prj = prj; save_all(); ) : (
+    read_loop();
+    SYNC_LOOP && (abs(cs - ls) > 0.000001 || abs(ce - le) > 0.000001 || crep != lrep) ? (
+      save_loop(); make_L(myid); !server ? pendL += 1; publish(#mL);
+    );
+    ps = norm_ps(); cur = GetCursorPosition(); rate = Master_GetPlayRate(0); pos = GetPlayPosition();
+    ch = ps != kps || (SYNC_CURSOR && abs(cur - kcur) > 0.000001)
+      || (SYNC_RATE && abs(rate - krate) > 0.00001);
+    ps != kps ? grace = now() + 0.25;
+    ps == 1 && kps == 1 && now() > grace ? (
+      wrap_ref = bpos;
+      pred = wrap_pos(bpos + (now() - bt) * rate);
+      abs(wrap_err(pos - pred)) > 0.2 ? ( ch = 1; grace = now() + 0.25; );
+    );
+    ch ? (
+      make_T(myid); leader = myid; !server ? pendT += 1; publish(#mT);
+      next_h = now() + 0.2; have_err = 0; bad_bpm = 0;
+    );
+    save_transport();
+    ps == 1 && leader == myid && now() > next_h ? (
+      next_h = now() + 0.2;
+      sprintf(#o, "H %d %.6f %.6f %.9f %.4f\n", myid, t2q(pos), snow(), rate, bpm_at(pos)); publish(#o);
+    );
+  );
+);
+
+// ---- Window ---------------------------------------------------------------------
+HEAD = 84; ROW_S = 30; ROW_P = 25;
+function col(r, g, b) ( gfx_set(r / 255, g / 255, b / 255); );
+function text(s, x, y, x2, h, flags) ( gfx_x = x; gfx_y = y; gfx_drawstr(s, flags | 4, x2, y + h); );
+function in(x, y, w, h) ( mouse_x >= x && mouse_x < x + w && mouse_y >= y && mouse_y < y + h; );
+function cur_time() ( norm_ps() ? GetPlayPosition() : GetCursorPosition(); );
+function toggle_play() ( norm_ps() == 1 ? OnStopButton() : OnPlayButton(); );
+function jump(k) ( !is_rec() ? SetEditCurPos(q2t(r_s[k]), 1, 1); );
+function is_looped(k) ( lrep && abs(ls - q2t(r_s[k])) < 0.002 && abs(le - q2t(r_e[k])) < 0.002; );
+function toggle_loop(k) local(s, e, t) (
+  !is_rec() ? (
+    is_looped(k) ? GetSetRepeat(0) : (
+      s = q2t(r_s[k]); e = q2t(r_e[k]); t = cur_time();
+      GetSet_LoopTimeRange(1, 1, s, e, 0); GetSetRepeat(1);
+      t < s - 0.001 || t >= e ? jump(k);
+    );
+  );
+);
+function draw_loop_btn(on, x, y, h) (
+  on ? col(70, 150, 255) : col(58, 58, 63);
+  gfx_rect(x, y + 5, 46, h - 10);
+  on ? col(255, 255, 255) : col(165, 165, 172);
+  gfx_setfont(2); text("LOOP", x, y, x + 46, h, 1);
+);
+function draw_list() local(set, base, i, k, y, h, q, here, part, song, c, bar, x, total) (
+  set = r_n[0] == 0 && !server && joined && r_n[1] > 0;   // no region here: show the server's list
+  base = set * MAXR;
+  q = t2q(cur_time()) + 0.0001;
+  y = HEAD - scroll; i = 0; part = -1;
+  loop(r_n[set],
+    k = base + i; part = r_par[k] >= 0; song = part ? base + r_par[k] : k;
+    !(part && r_fold[song]) ? (
+      h = part ? ROW_P : ROW_S;
+      here = q >= r_s[k] && q < r_e[k];
+      here && (part || i + 1 >= r_n[set] || r_par[k+1] < 0) && sel_row != k ? (   // keep current row visible
+        sel_row = k;
+        y < HEAD ? scroll -= HEAD - y;
+        y + h > gfx_h ? scroll += y + h - gfx_h;
+      );
+      y + h > HEAD && y < gfx_h ? (
+        part ? ( here ? col(44, 74, 60) : col(33, 33, 36); ) : ( here ? col(56, 66, 62) : col(47, 47, 52); );
+        gfx_rect(0, y, gfx_w, h - 1);
+        here ? (                                        // progress inside the row
+          part ? col(60, 125, 90) : col(70, 105, 88);
+          gfx_rect(0, y + h - 4, gfx_w * (q - r_s[k]) / (r_e[k] - r_s[k]), 3);
+        );
+        c = r_col[k];
+        c >= 0 ? gfx_set(floor(c / 65536) / 255, (floor(c / 256) & 255) / 255, (c & 255) / 255) : col(110, 110, 118);
+        gfx_rect(part ? 28 : 0, y, 5, h - 1);
+        !part && i + 1 < r_n[set] && r_par[k+1] >= 0 ? (
+          col(190, 190, 196); gfx_setfont(1); text(r_fold[k] ? "+" : "-", 8, y, 26, h, 1);
+        );
+        here ? col(255, 255, 255) : part ? col(205, 205, 210) : col(238, 238, 242);
+        gfx_setfont(part ? 1 : 3);
+        text(NAMES + k, part ? 42 : 28, y, gfx_w - 118, h, 0);
+        TimeMap2_timeToBeats(0, q2t(r_s[k]) + 0.0001, bar);
+        col(135, 135, 142); gfx_setfont(2);
+        sprintf(#o, "bar %d", bar + 1); text(#o, gfx_w - 114, y, gfx_w - 60, h, 2);
+        draw_loop_btn(is_looped(k), gfx_w - 52, y, h);
+        click && mouse_y >= HEAD && in(0, y, gfx_w, h - 1) ? (
+          click = 0;
+          mouse_x >= gfx_w - 56 ? toggle_loop(k)
+          : !part && mouse_x < 26 ? r_fold[k] = !r_fold[k]
+          : last_row == k && now() - last_click < 0.35 ? (    // double click: play from here
+            last_row = -1; norm_ps() != 1 ? OnPlayButton();
+          ) : ( jump(k); last_row = k; last_click = now(); );
+        );
+      );
+      y += h;
+    );
+    i += 1;
+  );
+  total = y + scroll - HEAD;
+  scroll = max(0, min(scroll, total - (gfx_h - HEAD)));
+  r_n[set] == 0 ? (
+    col(150, 150, 156); gfx_setfont(1);
+    text("No regions in this project", 14, HEAD + 14, gfx_w - 10, 20, 0);
+    text("Song = big region, parts = regions inside it", 14, HEAD + 36, gfx_w - 10, 20, 0);
+  );
+);
+function draw_head() local(t, bt2, bar, cml, fb, den, ps) (
+  t = cur_time(); ps = norm_ps();
+  col(24, 24, 26); gfx_rect(0, 0, gfx_w, HEAD - 2);
+  online ? col(75, 215, 115) : col(242, 153, 50);
+  gfx_rect(12, 11, 9, 9);
+  col(200, 200, 205); gfx_setfont(1); text(#status, 30, 5, gfx_w - 8, 20, 0);
+  // position as bar . beat . sixteenth
+  bt2 = TimeMap2_timeToBeats(0, t, bar, cml, fb, den) + 0.0001;
+  den < 1 ? den = 4;
+  sprintf(#o, "%d.%d.%d", bar + 1, floor(bt2) + 1, floor((bt2 - floor(bt2)) * max(1, 16 / den)) + 1);
+  col(255, 255, 255); gfx_setfont(4); text(#o, 12, 26, 150, 32, 0);
+  sprintf(#o, "%.2f BPM", bpm_at(t)); col(150, 150, 156); gfx_setfont(1); text(#o, 150, 28, gfx_w - 90, 30, 0);
+  ps == 1 ? col(190, 60, 60) : col(45, 140, 80);
+  gfx_rect(gfx_w - 82, 29, 72, 28);
+  col(255, 255, 255); gfx_setfont(1); text(ps == 1 ? "STOP" : "PLAY", gfx_w - 82, 29, gfx_w - 10, 28, 1);
+  click && in(gfx_w - 82, 29, 72, 28) ? ( click = 0; toggle_play(); );
+  gfx_setfont(2); col(140, 140, 147);
+  online && kps == 1 && leader != myid && bad_bpm > 2 ? (
+    col(255, 165, 60);
+    sprintf(#o, "Tempo differs: leader %.2f, here %.2f BPM", lead_bpm, bpm_at(t));
+  ) : online && kps == 1 ? (
+    leader == myid ? strcpy(#o, "This machine leads playback")
+    : have_err ? sprintf(#o, "Offset with leader: %+.0f ms", err_ms)
+    : strcpy(#o, "Aligning ...");
+  ) : strcpy(#o, "Click = jump   Double click = play   Close window = stop sync");
+  text(#o, 12, 61, gfx_w - 8, 18, 0);
+);
+function draw() (
+  click = (mouse_cap & 1) && !(last_cap & 1); last_cap = mouse_cap;
+  mouse_wheel != 0 ? ( scroll = max(0, scroll - mouse_wheel * 0.5); mouse_wheel = 0; );
+  col(27, 27, 30); gfx_rect(0, 0, gfx_w, gfx_h);
+  draw_list(); draw_head();
+  gfx_update();
+);
+
+function tick() local(ch) (
+  server || joined ? watch_local();   // local gestures first, then the network
+  watch_regions();
+  server ? run_server() : run_client();
+  draw();
+  ch = gfx_getchar();
+  ch == 32 ? toggle_play();
+  ch >= 0 ? defer("tick();");
+);
+function quit() local(i) ( 
+  i = 0; loop(MAXC, drop(i); i += 1;);
+  server ? tcp_listen_end(port);
+);
+
+// ---- Start ------------------------------------------------------------------------
+function setup() local(p, n, ch) (
+  !GetExtState(#csv, "TodorokiNetworkSync", "cfg") || strlen(#csv) == 0 ? strcpy(#csv, ",9234");
+  GetUserInputs("Todoroki Network Sync", 2, "Server IP (empty = server),Port,extrawidth=120", #csv) ? (
+    SetExtState("TodorokiNetworkSync", "cfg", #csv, 1);
+    strcpy(#host, ""); port = 0; n = 0; p = 0;
+    loop(strlen(#csv),
+      ch = str_getchar(#csv, p); p += 1;
+      ch == ',' ? n += 1 : ch > 32 ? (
+        n == 0 ? ( sprintf(#o, "%c", ch); strcat(#host, #o); )
+        : ch >= '0' && ch <= '9' ? port = port * 10 + ch - '0';
+      );
+    );
+    port < 1 || port > 65535 ? port = 9234;
+    server = strlen(#host) == 0;
+    clk = 0; myid = 0; leader = 0;
+    cur_prj = EnumProjects(-1, #prjfn);
+    save_all();
+    gfx_init("Todoroki Network Sync", 440, 560);
+    gfx_setfont(4, "Arial", 28, 'b'); gfx_setfont(3, "Arial", 17, 'b');
+    gfx_setfont(2, "Arial", 13); gfx_setfont(1, "Arial", 16);
+    reg_cnt = -1; sel_row = last_row = -1;
+    atexit("quit();");
+    tick();
+  );
+);
+setup();

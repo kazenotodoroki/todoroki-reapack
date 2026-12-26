@@ -49,6 +49,7 @@ OVERRIDES = {
     "Todoroki_Param Sweep.lua": dict(title="Param Sweep", family="Tools"),
     "Todoroki_ZLEQ2 Curve Import.lua": dict(title="ZLEQ2 Curve Import", family="Tools"),
     "Todoroki_Analog Obsession Catalogue.lua": dict(title="Analog Obsession Catalogue", family="Tools"),
+    "Todoroki_Network Sync.eel": dict(title="Network Sync", family="Tools"),
     "Todoroki_Portable Backup.lua": dict(title="Portable Backup", family="Tools"),
     "Todoroki_FXLISTER_FX Param_idx_Lister.lua": dict(title="FX Param_idx Lister", family="Tools",
         note="Use it with **FX Lua Creator**: the list printed in the console is pasted into the Python tool."),
@@ -133,7 +134,8 @@ for cat in index.iter("category"):
                                      "Other effects" if p.get("type") == "effect" else "Other scripts")
         items.append(dict(
             key=name, title=o.get("title") or desc.split(" - ")[0].strip(), family=family,
-            kind="Python (external)" if is_py else "JSFX" if p.get("type") == "effect" else "Lua script",
+            kind="Python (external)" if is_py else "JSFX" if p.get("type") == "effect" else
+                 "EEL script" if name.endswith(".eel") else "Lua script",
             version=v.get("name"), date=(v.get("time") or "")[:10], files=len(v.findall("source")),
             main=main, readme=o.get("readme", find_readme(cname)), note=o.get("note"), beta=False))
 
