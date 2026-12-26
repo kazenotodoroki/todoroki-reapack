@@ -4,7 +4,7 @@ Every package of the **todoroki-reapack** repository, with its documentation com
 
 ReaPack repository: `https://github.com/kazenotodoroki/todoroki-reapack/raw/main/index.xml` (*Extensions → ReaPack → Import repositories*).
 
-_This file is generated automatically by `build_catalogue.py` on every push: do not edit it by hand, edit the READMEs and script headers instead._ Latest package update: 2026-12-24.
+_This file is generated automatically by `build_catalogue.py` on every push: do not edit it by hand, edit the READMEs and script headers instead._ Latest package update: 2026-12-26.
 
 ## Contents
 
@@ -30,6 +30,7 @@ _This file is generated automatically by `build_catalogue.py` on every push: do 
 | Tools | [Param Sweep](#pkg-todoroki-param-sweep-lua) | Lua script | 1.1 | 1 | @about |
 | Tools | [ZLEQ2 Curve Import](#pkg-todoroki-zleq2-curve-import-lua) | Lua script | 1.0 | 1 | @about |
 | Tools | [Analog Obsession Catalogue](#pkg-todoroki-analog-obsession-catalogue-lua) | Lua script | 1.0 | 71 | @about |
+| Tools | [Network Sync](#pkg-todoroki-network-sync-eel) | EEL script | 0.9 | 1 | @about |
 | Tools | [Portable Backup](#pkg-todoroki-portable-backup-lua) | Lua script | 1.1 | 18 | README |
 | Tools | [FX Param_idx Lister](#pkg-todoroki-fxlister-fx-param-idx-lister-lua) | Lua script | 1.0 | 1 | @about |
 | Tools | [FX Lua Creator (Python)](#pkg-todoroki-fxlist-fx-lua-creator-py) | Python (external) | 1.2 | 1 | @about |
@@ -1389,6 +1390,39 @@ Opens, in your web browser, a filterable catalogue of all the free Analog Obsess
   the press, identified by the community, or original design / not stated
 
 Works offline (only the web fonts need a connection). Screenshots (c) Analog Obsession.
+
+<a id="pkg-todoroki-network-sync-eel"></a>
+
+### Network Sync
+
+**Main file**: `Scripts/Network Sync/Todoroki_Network Sync.eel`  
+**Version**: 0.9 (2026-12-26)
+
+Links several REAPERs over the local network. Press play, jump or set a loop on any machine and
+the others follow. Positions travel in beats, not in seconds. No extension needed.
+
+#### Setup
+
+- Run the script on one machine and leave the server IP empty: it is the server.
+- Run it on the others and type the server's local IP (for example 192.168.1.20).
+- Allow REAPER in the server's firewall (TCP port 9234). Keep the window open to stay in sync.
+- Use the same version of the script and the same tempo map on every machine.
+- Turn off smooth seek in REAPER's preferences, or jumps wait for the end of the bar.
+
+#### Songs and parts
+
+A region that contains other regions is a song; the regions inside it are its parts. A client
+with no region in its project shows the server's list.
+
+- Click a row: every machine jumps there. Double click: jump and play.
+- LOOP: loops that song or part on every machine. Click again to turn repeat off.
+- Space, or the PLAY / STOP button: starts and stops playback.
+
+#### Good to know
+
+- The other machines start slightly late, then align within a second or two.
+- Recording is never started remotely. A recording machine ignores jumps and loops, but follows stop.
+- Audio and project edits are not transmitted. There is no password: use it on a trusted network.
 
 <a id="pkg-todoroki-portable-backup-lua"></a>
 
