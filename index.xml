@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="Todoroki" commit="0f362fe16e2cb74762ff0c3841c9aa9c307ccf6f">
+<index version="1" name="Todoroki" commit="ab847c4d9a842964e73627dcae0f3cdfcebb595f">
   <category name="FX">
     <reapack name="RefLab.jsfx" type="effect" desc="RefLab - Multi-track referencing (spectrum, LUFS, loudness match, loops, band solo)">
       <metadata>
@@ -780,6 +780,13 @@
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The edit cursor is placed that far ahead, so REAPER's own play button uses the pre-roll too.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Click USER once to select it, again to type a number, then Enter.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab There is no pre-roll before the start of the project.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Project sync (off by default)\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab PROJECT SYNC copies the tempo map and the regions between the machines where it is on. It has to be on at the server too.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab When a client turns it on (or reconnects), its tempo map and regions are REPLACED by the server's. After that, a change made on any machine goes to all the others.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Changing the tempo can move or stretch items, depending on the timebase of each project.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Received changes are undo points. An undo is a change like any other: it is sent too.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab It turns itself off when you switch to another project. Changes wait for the end of a recording.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Markers, items, tracks and effects are not copied.\sa180\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 MIDI learn\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Turn on LEARN, click a region, a LOOP button, PLAY or a pre-roll button, then press a pad or move a control (note, CC or program change). Right click removes the assignment.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Turn LEARN off to use the assignments. MIDI follows the same rules as the mouse.\par}
@@ -788,7 +795,7 @@
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Good to know\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The other machines start slightly late, then align within a second or two.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Recording is never started remotely. A recording machine ignores jumps and loops, but follows stop.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Audio and project edits are not transmitted. There is no password: use it on a trusted network.\sa180\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Audio, items, tracks and effects are not transmitted. There is no password: use it on a trusted network.\sa180\par}
 }
 ]]></description>
       </metadata>
@@ -803,6 +810,13 @@
 - Selecting a region during playback no longer changes anything; it only works when stopped
 - Update every machine: 0.10 does not connect to 0.9]]></changelog>
         <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/0f362fe16e2cb74762ff0c3841c9aa9c307ccf6f/Scripts/Network%20Sync/Todoroki_Network%20Sync.eel</source>
+      </version>
+      <version name="0.11" author="Todoroki" time="2026-12-26T23:10:18Z">
+        <changelog><![CDATA[- PROJECT SYNC button (off by default): tempo / time signature markers and regions are copied to
+  the other machines when they are created, moved, renamed or deleted
+- Long region lists are received reliably
+- Update every machine: 0.11 does not connect to older versions]]></changelog>
+        <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/ab847c4d9a842964e73627dcae0f3cdfcebb595f/Scripts/Network%20Sync/Todoroki_Network%20Sync.eel</source>
       </version>
     </reapack>
   </category>
