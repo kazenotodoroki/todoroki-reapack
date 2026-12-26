@@ -1,9 +1,11 @@
 // @description Todoroki Network Sync - play, position (in beats) and loop synced between several REAPERs, with a song / part list
 // @author Todoroki
-// @version 0.9
+// @version 0.10
 // @changelog
-//   - First version: play / pause / stop, position, play rate and loop synced over the local network
-//   - Regions listed as songs with their parts: click to jump, LOOP to loop, on every machine
+//   - MIDI learn for every region and LOOP button, PLAY / STOP and the pre-roll buttons
+//   - Pre-roll of 0, 4, 8 or a user number of beats before the selected region, shared by all machines
+//   - Selecting a region during playback no longer changes anything; it only works when stopped
+//   - Update every machine: 0.10 does not connect to 0.9
 // @about
 //   # Todoroki Network Sync
 //
@@ -23,9 +25,26 @@
 //   A region that contains other regions is a song; the regions inside it are its parts. A client
 //   with no region in its project shows the server's list.
 //
-//   - Click a row: every machine jumps there. Double click: jump and play.
+//   - When stopped, click a row to select it: every machine goes there. Double click also plays.
+//   - During playback, selecting a region changes nothing.
 //   - LOOP: loops that song or part on every machine. Click again to turn repeat off.
 //   - Space, or the PLAY / STOP button: starts and stops playback.
+//
+//   ## Pre-roll
+//
+//   - 0, 4, 8 or USER: number of beats (quarter notes) played before the selected region.
+//   - The edit cursor is placed that far ahead, so REAPER's own play button uses the pre-roll too.
+//   - Click USER once to select it, again to type a number, then Enter.
+//   - There is no pre-roll before the start of the project.
+//
+//   ## MIDI learn
+//
+//   - Turn on LEARN, click a region, a LOOP button, PLAY or a pre-roll button, then press a pad or
+//     move a control (note, CC or program change). Right click removes the assignment.
+//   - Turn LEARN off to use the assignments. MIDI follows the same rules as the mouse.
+//   - The controller must be enabled in REAPER's MIDI inputs (input or control).
+//   - Region assignments are saved in the project (save it) and follow the region number. The other
+//     ones are saved on the computer.
 //
 //   ## Good to know
 //
@@ -41,7 +60,7 @@ SYNC_RATE = 1;      // 0 = do not sync play rate
 SYNC_CURSOR = 1;    // 0 = do not sync edit cursor
 // -----------------------------------------------------------------------------
 
-VER = 2;  // network protocol, must match on every machine
+VER = 3;  // network protocol, must match on every machine
 MAXC = 16; BUFS = 100;           // max connections, text buffers (strings 100+)
 c_id = 0; c_rx = 32; c_in = 64;  // arrays: handle, last receive time, has joined
 k_rtt = 100; k_off = 120; k_t = 140; K_N = 16;
@@ -51,6 +70,11 @@ MAXR = 350; NAMES = 300;         // strings 300-649 (set 0) and 650-999 (set 1)
 r_s = 1000; r_e = 2000; r_col = 3000; r_par = 4000;  // start/end in beats, color, parent (-1 = song)
 r_fold = 5000; r_n = 6000;
 o_idx = 7000; o_s = 8000; o_e = 9000; o_col = 10000; // scan buffers, sorted
+
+r_num = 6100;                    // region numbers
+cc_v = 11000; cc_t = 13100;      // last value / time of each CC (16 x 128)
+b_act = 17000; b_num = 18000; b_key = 19000; MAXB = 900;   // MIDI assignments
+// actions: 1 = select region, 2 = loop region, 10 = play / stop, 11 = pre-roll button
 
 function now() ( time_precise(); );
 function snow() ( now() + clk; );        // shared clock (= server clock)
@@ -110,9 +134,12 @@ function make_L(org) (
   read_loop();
   sprintf(#mL, "L %d %.9f %.9f %d\n", org, t2q(cs), t2q(ce), crep);
 );
+function make_V(org) (                  // pre-roll and selected region
+  sprintf(#mV, "V %d %d %d %.6f\n", org, pre_i, pre_user, arm + 1);
+);
 function publish(s) ( server ? broadcast(s) : send_to(0, s); );
 
-// ---- Apply received state- ----------------------------------------------------
+// ---- Apply received state -----------------------------------------------------
 function reset_meas(after) ( m_n = 0; m_sum = 0; m_after = after; m_from = now() + 0.4; );
 function target_at(qn, t, rate) local(p) (
   p = q2t(qn);
@@ -189,13 +216,32 @@ function on_heartbeat(qn, t, rate, lbpm) local(e, tol, mybpm) (
   );
 );
 
+// ---- Selected region and pre-roll ----------------------------------------------
+function pre_beats() ( pre_i == 0 ? 0 : pre_i == 1 ? 4 : pre_i == 2 ? 8 : pre_user; );
+function arm_time() ( q2t(max(0, arm - pre_beats())); );   // arm = start of the selected region, in beats
+function on_arm() ( arm >= 0 && abs(GetCursorPosition() - arm_time()) < 0.003; );
+function say(s) ( strcpy(#msg, s); msg_t = now() + 2.5; );
+function select_region(k) (
+  GetPlayState() & 5 && norm_ps() != 2 ? say("Playing: selection ignored") : !is_rec() ? (
+    arm = r_s[k]; v_dirty = 1;
+    SetEditCurPos(arm_time(), 1, 1);
+  );
+);
+function set_preroll(i, user) local(was) (
+  was = on_arm();
+  pre_i = i; pre_user = max(0, min(999, floor(user)));
+  was && !is_rec() ? SetEditCurPos(arm_time(), 0, 0);     // moves the cursor only, never the playback
+  sprintf(#o, "%d,%d", pre_i, pre_user); SetExtState("TodorokiNetworkSync", "preroll", #o, 1);
+  v_dirty = 1;
+);
+
 // ---- Regions: songs and their parts --------------------------------------------
 // A region that contains other regions is a song; the regions inside it are its parts.
 function send_regions(i) local(k) (
   sprintf(#o, "C %d\n", r_n[0]); send_to(i, #o);
   k = 0;
   loop(r_n[0],
-    sprintf(#o, "R %d %d %.6f %.6f %d %s\n", k, r_par[k] + 1, r_s[k], r_e[k], r_col[k] + 1, NAMES + k);
+    sprintf(#o, "R %d %d %d %.6f %.6f %d %s\n", k, r_num[k], r_par[k] + 1, r_s[k], r_e[k], r_col[k] + 1, NAMES + k);
     send_to(i, #o); k += 1;
   );
 );
@@ -223,6 +269,7 @@ function scan_regions() local(i, n, j, isr, p, e, num, col, r, g, b, song) (
     song >= 0 && r_s[i] >= r_s[song] - 0.0001 && r_e[i] <= r_e[song] + 0.0001 ? r_par[i] = song
       : ( r_par[i] = -1; song = i; );
     EnumProjectMarkers3(0, o_idx[i], isr, p, e, #nm, num, col);
+    r_num[i] = num;
     strlen(#nm) ? strcpy(NAMES + i, #nm) : sprintf(NAMES + i, "Region %d", num);
     i += 1;
   );
@@ -252,7 +299,7 @@ function best_clock() local(i, b, s) (
     i += 1;
   );
 );
-function handle(i) local(o, a, b, c, d, e, f, k) (   // line in #line, connection i
+function handle(i) local(o, a, b, c, d, e, f, g, k) (   // line in #line, connection i
   k = str_getchar(#line, 0);
   k == 'P' ? (
     match("P %f", #line, a) ? ( sprintf(#o, "Q %.6f %.6f\n", a, now()); send_to(i, #o); );
@@ -263,7 +310,8 @@ function handle(i) local(o, a, b, c, d, e, f, k) (   // line in #line, connectio
   ) : k == 'J' && server ? (
     c_in[i] = 1;
     make_L(0); make_T(leader);
-    send_to(i, #mL); send_to(i, #mT); send_regions(i);
+    make_V(0);
+    send_to(i, #mL); send_to(i, #mT); send_to(i, #mV); send_regions(i);
   ) : k == 'T' ? (
     match("T %d %d %f %f %f %f", #line, o, a, b, c, d, e) ? (
       server ? (
@@ -281,6 +329,13 @@ function handle(i) local(o, a, b, c, d, e, f, k) (   // line in #line, connectio
       : pendL == 0 ? apply_L(a, b, c);
       send_to(i, "A\n");
     );
+  ) : k == 'V' ? (
+    match("V %d %d %d %f", #line, o, a, b, c) ? (
+      server || (o != myid && pendV == 0) ? ( pre_i = a; pre_user = b; arm = c - 1; );
+      server ? ( sprintf(#o, "%s\n", #line); broadcast(#o); )
+      : o == myid ? pendV = max(0, pendV - 1);
+      send_to(i, "A\n");
+    );
   ) : k == 'H' ? (
     match("H %d %f %f %f %f", #line, o, a, b, c, d) ? (
       server ? ( sprintf(#o, "%s\n", #line); broadcast(#o); );
@@ -290,9 +345,9 @@ function handle(i) local(o, a, b, c, d, e, f, k) (   // line in #line, connectio
   ) : k == 'C' && !server ? (
     match("C %d", #line, a) ? ( r_n[1] = 0; sel_row = -1; send_to(i, "A\n"); );
   ) : k == 'R' && !server ? (
-    match("R %d %d %f %f %d %0s", #line, a, b, c, d, e, #nm) && a >= 0 && a < MAXR ? (
+    match("R %d %d %d %f %f %d %0s", #line, a, g, b, c, d, e, #nm) && a >= 0 && a < MAXR ? (
       f = MAXR + a;
-      r_par[f] = b - 1; r_s[f] = c; r_e[f] = d; r_col[f] = e - 1; r_fold[f] = 0;
+      r_num[f] = g; r_par[f] = b - 1; r_s[f] = c; r_e[f] = d; r_col[f] = e - 1; r_fold[f] = 0;
       strcpy(NAMES + f, #nm); r_n[1] = a + 1;
     );
   );
@@ -361,7 +416,7 @@ function ping() local(t) (    // measures the clock offset at a random phase
 );
 function run_client() (
   !c_id[0] ? (
-    joined = hello = online = 0; pendT = pendL = 0;
+    joined = hello = online = 0; pendT = pendL = pendV = 0;
     bad_ver ? strcpy(#status, "Server runs another version of this script") :
     sprintf(#status, "Connecting to %s:%d ...", #host, port);
     now() > retry ? (
@@ -390,7 +445,7 @@ function run_client() (
 // ---- Changes made by the local user -------------------------------------------
 function watch_local() local(ps, cur, rate, pos, pred, ch, prj) (
   prj = EnumProjects(-1, #prjfn);
-  prj != cur_prj ? ( cur_prj = prj; save_all(); ) : (
+  prj != cur_prj ? ( cur_prj = prj; arm = -1; save_all(); ) : (
     read_loop();
     SYNC_LOOP && (abs(cs - ls) > 0.000001 || abs(ce - le) > 0.000001 || crep != lrep) ? (
       save_loop(); make_L(myid); !server ? pendL += 1; publish(#mL);
@@ -408,6 +463,9 @@ function watch_local() local(ps, cur, rate, pos, pred, ch, prj) (
       make_T(myid); leader = myid; !server ? pendT += 1; publish(#mT);
       next_h = now() + 0.2; have_err = 0; bad_bpm = 0;
     );
+    // after the transport, so that the others already have the cursor in place
+    v_dirty ? ( v_dirty = 0; make_V(myid); !server ? pendV += 1; publish(#mV); )
+    : ps == 0 && arm >= 0 && !on_arm() ? arm = -1;      // cursor moved elsewhere by hand
     save_transport();
     ps == 1 && leader == myid && now() > next_h ? (
       next_h = now() + 0.2;
@@ -417,33 +475,137 @@ function watch_local() local(ps, cur, rate, pos, pred, ch, prj) (
 );
 
 // ---- Window ---------------------------------------------------------------------
-HEAD = 84; ROW_S = 30; ROW_P = 25;
+HEAD = 116; ROW_S = 30; ROW_P = 25;
 function col(r, g, b) ( gfx_set(r / 255, g / 255, b / 255); );
 function text(s, x, y, x2, h, flags) ( gfx_x = x; gfx_y = y; gfx_drawstr(s, flags | 4, x2, y + h); );
 function in(x, y, w, h) ( mouse_x >= x && mouse_x < x + w && mouse_y >= y && mouse_y < y + h; );
 function cur_time() ( norm_ps() ? GetPlayPosition() : GetCursorPosition(); );
 function toggle_play() ( norm_ps() == 1 ? OnStopButton() : OnPlayButton(); );
-function jump(k) ( !is_rec() ? SetEditCurPos(q2t(r_s[k]), 1, 1); );
 function is_looped(k) ( lrep && abs(ls - q2t(r_s[k])) < 0.002 && abs(le - q2t(r_e[k])) < 0.002; );
 function toggle_loop(k) local(s, e, t) (
   !is_rec() ? (
     is_looped(k) ? GetSetRepeat(0) : (
       s = q2t(r_s[k]); e = q2t(r_e[k]); t = cur_time();
       GetSet_LoopTimeRange(1, 1, s, e, 0); GetSetRepeat(1);
-      t < s - 0.001 || t >= e ? jump(k);
+      norm_ps() != 1 && (t < s - 0.001 || t >= e) ? select_region(k);   // never jumps during playback
     );
   );
 );
-function draw_loop_btn(on, x, y, h) (
-  on ? col(70, 150, 255) : col(58, 58, 63);
-  gfx_rect(x, y + 5, 46, h - 10);
-  on ? col(255, 255, 255) : col(165, 165, 172);
-  gfx_setfont(2); text("LOOP", x, y, x + 46, h, 1);
+
+// ---- MIDI -----------------------------------------------------------------------
+function find_bind(act, num) local(i, r) (
+  i = 0; r = -1; loop(b_n, b_act[i] == act && b_num[i] == num ? r = i; i += 1;); r;
+);
+function bind_name(act, num) local(i, st) (      // short name in #bn: N60/1, CC20/1, PC3/1 (channel last)
+  i = find_bind(act, num);
+  i < 0 ? strcpy(#bn, "--") : (
+    st = floor(b_key[i] / 256);
+    sprintf(#bn, "%s%d/%d", (st & 0xF0) == 0x90 ? "N" : (st & 0xF0) == 0xB0 ? "CC" : "PC", b_key[i] & 127, (st & 15) + 1);
+  );
+);
+function save_binds() local(i) (
+  strcpy(#bs, ""); strcpy(#bg, ""); i = 0;
+  loop(b_n,
+    sprintf(#o, "%d %d %d ", b_act[i], b_num[i], b_key[i]);
+    b_act[i] >= 10 ? strcat(#bg, #o) : strcat(#bs, #o);
+    i += 1;
+  );
+  SetProjExtState(0, "TodorokiNetworkSync", "midi", #bs); MarkProjectDirty(0);
+  SetExtState("TodorokiNetworkSync", "midi", #bg, 1);
+);
+function parse_binds(s) local(p, c, v, n, in_num) (
+  p = v = n = in_num = 0;
+  loop(strlen(s),
+    c = str_getchar(s, p); p += 1;
+    c >= '0' && c <= '9' ? ( v = v * 10 + c - '0'; in_num = 1; ) : in_num ? (
+      n == 0 ? b_act[b_n] = v : n == 1 ? b_num[b_n] = v : b_key[b_n] = v;
+      n += 1; v = in_num = 0;
+      n == 3 ? ( n = 0; b_n < MAXB ? b_n += 1; );
+    );
+  );
+);
+function watch_binds() local(p) (                // region assignments belong to the project
+  p = EnumProjects(-1, #prjfn);
+  p != bind_prj ? (
+    bind_prj = p; b_n = 0; l_act = 0;
+    strcpy(#bs, ""); GetProjExtState(0, "TodorokiNetworkSync", "midi", #bs); parse_binds(#bs);
+    strcpy(#bg, ""); GetExtState(#bg, "TodorokiNetworkSync", "midi"); parse_binds(#bg);
+  );
+);
+function del_bind(i) (
+  b_n -= 1; b_act[i] = b_act[b_n]; b_num[i] = b_num[b_n]; b_key[i] = b_key[b_n];
+);
+function unbind(act, num) local(i) (
+  i = find_bind(act, num); i >= 0 ? ( del_bind(i); save_binds(); ); l_act = 0;
+);
+function bind(act, num, key) local(i) (          // one control per button, one button per control
+  i = b_n; while ( i > 0 ) ( i -= 1; b_key[i] == key || (b_act[i] == act && b_num[i] == num) ? del_bind(i); );
+  b_n < MAXB ? ( b_act[b_n] = act; b_num[b_n] = num; b_key[b_n] = key; b_n += 1; );
+  save_binds();
+  bind_name(act, num); sprintf(#o, "Learned %s", #bn); say(#o);
+);
+function run_action(act, num) local(i, k) (
+  act == 10 ? toggle_play() : act == 11 ? set_preroll(num, pre_user) : (
+    k = -1; i = 0;
+    loop(r_n[l_set], r_num[l_set * MAXR + i] == num ? k = l_set * MAXR + i; i += 1;);
+    k >= 0 ? ( act == 1 ? select_region(k) : toggle_loop(k); );
+  );
+);
+function midi_event(st, d1, d2) local(hi, i, fire) (
+  hi = st & 0xF0;
+  fire = (hi == 0x90 && d2 > 0) || hi == 0xC0;
+  hi == 0xB0 ? (           // buttons: rising value, or a repeated high value after a pause
+    i = (st & 15) * 128 + d1;
+    fire = learn && l_act ? d2 > 0 : d2 >= 64 && (cc_v[i] < 64 || now() - cc_t[i] > 0.25);
+    cc_v[i] = d2; cc_t[i] = now();
+  );
+  fire ? (
+    learn ? ( l_act ? ( bind(l_act, l_num, st * 256 + d1); l_act = 0; ); ) : (
+      i = 0;
+      while ( i < b_n && b_key[i] != st * 256 + d1 ) ( i += 1; );
+      i < b_n ? run_action(b_act[i], b_num[i]);
+    );
+  );
+);
+function poll_midi() local(n, seq, top, ts, dev, pp, lc) (
+  top = MIDI_GetRecentInputEvent(0, #mb, ts, dev, pp, lc);
+  !midi_on ? ( midi_on = 1; last_seq = top; );   // ignore what was played before the start
+  top != 0 && top != last_seq ? (
+    n = 0; seq = top;
+    while ( n += 1; seq = MIDI_GetRecentInputEvent(n, #mb, ts, dev, pp, lc); seq != 0 && seq != last_seq && n < 200; );
+    while ( n > 0 ) (                            // oldest first
+      n -= 1;
+      MIDI_GetRecentInputEvent(n, #mb, ts, dev, pp, lc) && strlen(#mb) >= 2 && strlen(#mb) <= 3 ?
+        midi_event(str_getchar(#mb, 0) & 255, str_getchar(#mb, 1) & 127, strlen(#mb) > 2 ? str_getchar(#mb, 2) & 127 : 0);
+    );
+    last_seq = top;
+  );
+);
+
+// ---- Drawing ----------------------------------------------------------------------
+// Handles the mouse on a control. Returns 1 when it is pressed (never in learn mode).
+function pressed(act, num, x, y, w, h) (
+  (click || rclick) && in(x, y, w, h) ? (
+    learn ? (
+      click ? ( l_act = act; l_num = num; ) : unbind(act, num);
+      click = rclick = 0;
+    ) : click ? ( click = 0; 1; );
+  );
+);
+function waiting(act, num) ( learn && l_act == act && l_num == num; );
+function button(act, num, on, label, x, y, w, h) (
+  waiting(act, num) ? col(235, 150, 40) : on ? col(70, 150, 255) : col(58, 58, 63);
+  gfx_rect(x, y, w, h);
+  on || waiting(act, num) ? col(255, 255, 255) : col(175, 175, 182);
+  learn ? bind_name(act, num) : strcpy(#bn, label);
+  waiting(act, num) ? strcpy(#bn, "...");
+  gfx_setfont(2); text(#bn, x, y, x + w, h, 1);
+  pressed(act, num, x, y, w, h);
 );
 function draw_list() local(set, base, i, k, y, h, q, here, part, song, c, bar, x, total) (
   set = r_n[0] == 0 && !server && joined && r_n[1] > 0;   // no region here: show the server's list
-  base = set * MAXR;
-  q = t2q(cur_time()) + 0.0001;
+  l_set = set; base = set * MAXR; strcpy(#cue, "");
+  q = (norm_ps() == 0 && arm >= 0 ? arm : t2q(cur_time())) + 0.0001;   // stopped: the selected region
   y = HEAD - scroll; i = 0; part = -1;
   loop(r_n[set],
     k = base + i; part = r_par[k] >= 0; song = part ? base + r_par[k] : k;
@@ -462,6 +624,7 @@ function draw_list() local(set, base, i, k, y, h, q, here, part, song, c, bar, x
           part ? col(60, 125, 90) : col(70, 105, 88);
           gfx_rect(0, y + h - 4, gfx_w * (q - r_s[k]) / (r_e[k] - r_s[k]), 3);
         );
+        waiting(1, r_num[k]) ? ( col(170, 105, 25); gfx_rect(0, y, gfx_w, h - 1); );
         c = r_col[k];
         c >= 0 ? gfx_set(floor(c / 65536) / 255, (floor(c / 256) & 255) / 255, (c & 255) / 255) : col(110, 110, 118);
         gfx_rect(part ? 28 : 0, y, 5, h - 1);
@@ -472,20 +635,23 @@ function draw_list() local(set, base, i, k, y, h, q, here, part, song, c, bar, x
         gfx_setfont(part ? 1 : 3);
         text(NAMES + k, part ? 42 : 28, y, gfx_w - 118, h, 0);
         TimeMap2_timeToBeats(0, q2t(r_s[k]) + 0.0001, bar);
-        col(135, 135, 142); gfx_setfont(2);
-        sprintf(#o, "bar %d", bar + 1); text(#o, gfx_w - 114, y, gfx_w - 60, h, 2);
-        draw_loop_btn(is_looped(k), gfx_w - 52, y, h);
-        click && mouse_y >= HEAD && in(0, y, gfx_w, h - 1) ? (
-          click = 0;
-          mouse_x >= gfx_w - 56 ? toggle_loop(k)
-          : !part && mouse_x < 26 ? r_fold[k] = !r_fold[k]
-          : last_row == k && now() - last_click < 0.35 ? (    // double click: play from here
-            last_row = -1; norm_ps() != 1 ? OnPlayButton();
-          ) : ( jump(k); last_row = k; last_click = now(); );
+        gfx_setfont(2);
+        learn ? ( bind_name(1, r_num[k]); strcpy(#o, #bn); col(250, 180, 80); )
+        : ( sprintf(#o, "bar %d", bar + 1); col(135, 135, 142); ); text(#o, gfx_w - 114, y, gfx_w - 60, h, 2);
+        mouse_y >= HEAD ? (
+          !part && click && in(0, y, 26, h - 1) ? ( click = 0; r_fold[k] = !r_fold[k]; );
+        ) : ( save_c = click; save_r = rclick; click = rclick = 0; );      // the header covers this area
+        button(2, r_num[k], is_looped(k), "LOOP", gfx_w - 52, y + 5, 46, h - 10) ? toggle_loop(k);
+        pressed(1, r_num[k], 0, y, gfx_w - 56, h - 1) ? (
+          last_row == k && now() - last_click < 0.35 ? (    // double click: play from here
+            last_row = -1; norm_ps() == 0 ? OnPlayButton();
+          ) : ( select_region(k); last_row = k; last_click = now(); );
         );
+        mouse_y < HEAD ? ( click = save_c; rclick = save_r; );
       );
       y += h;
     );
+    arm >= 0 && abs(r_s[k] - arm) < 0.001 ? strcpy(#cue, NAMES + k);
     i += 1;
   );
   total = y + scroll - HEAD;
@@ -495,6 +661,17 @@ function draw_list() local(set, base, i, k, y, h, q, here, part, song, c, bar, x
     text("No regions in this project", 14, HEAD + 14, gfx_w - 10, 20, 0);
     text("Song = big region, parts = regions inside it", 14, HEAD + 36, gfx_w - 10, 20, 0);
   );
+);
+function commit_edit() local(p, v) (
+  p = v = 0; loop(strlen(#ed), v = v * 10 + str_getchar(#ed, p) - '0'; p += 1;);
+  editing = 0; set_preroll(3, strlen(#ed) ? v : pre_user);
+);
+function key_pressed(ch) (
+  editing ? (
+    ch >= '0' && ch <= '9' && strlen(#ed) < 3 ? ( sprintf(#o, "%c", ch); strcat(#ed, #o); )
+    : ch == 8 ? strcpy_substr(#ed, #ed, 0, max(0, strlen(#ed) - 1))
+    : ch == 13 ? commit_edit() : ch == 27 ? editing = 0;
+  ) : ch == 32 ? toggle_play();
 );
 function draw_head() local(t, bt2, bar, cml, fb, den, ps) (
   t = cur_time(); ps = norm_ps();
@@ -507,24 +684,44 @@ function draw_head() local(t, bt2, bar, cml, fb, den, ps) (
   den < 1 ? den = 4;
   sprintf(#o, "%d.%d.%d", bar + 1, floor(bt2) + 1, floor((bt2 - floor(bt2)) * max(1, 16 / den)) + 1);
   col(255, 255, 255); gfx_setfont(4); text(#o, 12, 26, 150, 32, 0);
-  sprintf(#o, "%.2f BPM", bpm_at(t)); col(150, 150, 156); gfx_setfont(1); text(#o, 150, 28, gfx_w - 90, 30, 0);
-  ps == 1 ? col(190, 60, 60) : col(45, 140, 80);
+  sprintf(#o, "%.2f BPM", bpm_at(t)); col(150, 150, 156); gfx_setfont(1); text(#o, 140, 28, gfx_w - 176, 30, 0);
+  learn ? col(235, 150, 40) : col(58, 58, 63);
+  gfx_rect(gfx_w - 170, 29, 80, 28);
+  col(255, 255, 255); gfx_setfont(2); text("LEARN", gfx_w - 170, 29, gfx_w - 90, 28, 1);
+  click && in(gfx_w - 170, 29, 80, 28) ? ( click = 0; learn = !learn; l_act = 0; );
+  waiting(10, 0) ? col(235, 150, 40) : ps == 1 ? col(190, 60, 60) : col(45, 140, 80);
   gfx_rect(gfx_w - 82, 29, 72, 28);
-  col(255, 255, 255); gfx_setfont(1); text(ps == 1 ? "STOP" : "PLAY", gfx_w - 82, 29, gfx_w - 10, 28, 1);
-  click && in(gfx_w - 82, 29, 72, 28) ? ( click = 0; toggle_play(); );
+  learn ? bind_name(10, 0) : strcpy(#bn, ps == 1 ? "STOP" : "PLAY");
+  col(255, 255, 255); gfx_setfont(learn ? 2 : 1); text(#bn, gfx_w - 82, 29, gfx_w - 10, 28, 1);
+  pressed(10, 0, gfx_w - 82, 29, 72, 28) ? toggle_play();
+  col(150, 150, 156); gfx_setfont(2); text("PRE-ROLL", 12, 64, 84, 24, 0);
+  button(11, 0, pre_i == 0, "0", 84, 64, 48, 24) ? set_preroll(0, pre_user);
+  button(11, 1, pre_i == 1, "4", 136, 64, 48, 24) ? set_preroll(1, pre_user);
+  button(11, 2, pre_i == 2, "8", 188, 64, 48, 24) ? set_preroll(2, pre_user);
+  editing ? sprintf(#us, "%s_", #ed) : sprintf(#us, "USER %d", pre_user);
+  button(11, 3, pre_i == 3, #us, 240, 64, 88, 24) ? (
+    editing ? commit_edit() : pre_i == 3 ? ( editing = 1; strcpy(#ed, ""); ) : set_preroll(3, pre_user);
+  );
+  col(150, 150, 156); text("beats", 336, 64, gfx_w - 8, 24, 0);
   gfx_setfont(2); col(140, 140, 147);
-  online && kps == 1 && leader != myid && bad_bpm > 2 ? (
+  learn ? (
+    col(250, 180, 80);
+    strcpy(#o, now() < msg_t ? #msg : l_act ? "Now press a pad or move a control ..." : "Click a button or region to assign. Right click = remove");
+  ) : editing ? strcpy(#o, "Type the number of beats, then Enter")
+  : now() < msg_t ? ( col(250, 180, 80); strcpy(#o, #msg); )
+  : online && kps == 1 && leader != myid && bad_bpm > 2 ? (
     col(255, 165, 60);
     sprintf(#o, "Tempo differs: leader %.2f, here %.2f BPM", lead_bpm, bpm_at(t));
   ) : online && kps == 1 ? (
     leader == myid ? strcpy(#o, "This machine leads playback")
     : have_err ? sprintf(#o, "Offset with leader: %+.0f ms", err_ms)
     : strcpy(#o, "Aligning ...");
-  ) : strcpy(#o, "Click = jump   Double click = play   Close window = stop sync");
-  text(#o, 12, 61, gfx_w - 8, 18, 0);
+  ) : norm_ps() == 0 && strlen(#cue) ? sprintf(#o, "Selected: %s  (pre-roll %d)", #cue, pre_beats())
+  : strcpy(#o, "Click = select   Double click = play   Close window = stop sync");
+  text(#o, 12, 93, gfx_w - 8, 18, 0);
 );
 function draw() (
-  click = (mouse_cap & 1) && !(last_cap & 1); last_cap = mouse_cap;
+  click = (mouse_cap & 1) && !(last_cap & 1); rclick = (mouse_cap & 2) && !(last_cap & 2); last_cap = mouse_cap;
   mouse_wheel != 0 ? ( scroll = max(0, scroll - mouse_wheel * 0.5); mouse_wheel = 0; );
   col(27, 27, 30); gfx_rect(0, 0, gfx_w, gfx_h);
   draw_list(); draw_head();
@@ -533,11 +730,11 @@ function draw() (
 
 function tick() local(ch) (
   server || joined ? watch_local();   // local gestures first, then the network
-  watch_regions();
+  watch_regions(); watch_binds(); poll_midi();
   server ? run_server() : run_client();
   draw();
   ch = gfx_getchar();
-  ch == 32 ? toggle_play();
+  ch > 0 ? key_pressed(ch);
   ch >= 0 ? defer("tick();");
 );
 function quit() local(i) ( 
@@ -562,6 +759,9 @@ function setup() local(p, n, ch) (
     server = strlen(#host) == 0;
     clk = 0; myid = 0; leader = 0;
     cur_prj = EnumProjects(-1, #prjfn);
+    arm = -1; pre_i = 0; pre_user = 16;
+    GetExtState(#o, "TodorokiNetworkSync", "preroll") && match("%d,%d", #o, p, n) ? ( pre_i = p; pre_user = n; );
+    bind_prj = -1;
     save_all();
     gfx_init("Todoroki Network Sync", 440, 560);
     gfx_setfont(4, "Arial", 28, 'b'); gfx_setfont(3, "Arial", 17, 'b');
