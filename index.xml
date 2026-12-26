@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="Todoroki" commit="a7d1063c5873936ab16f8d4d793c16a5c8c44e13">
+<index version="1" name="Todoroki" commit="0f362fe16e2cb74762ff0c3841c9aa9c307ccf6f">
   <category name="FX">
     <reapack name="RefLab.jsfx" type="effect" desc="RefLab - Multi-track referencing (spectrum, LUFS, loudness match, loops, band solo)">
       <metadata>
@@ -771,9 +771,20 @@
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Turn off smooth seek in REAPER's preferences, or jumps wait for the end of the bar.\sa180\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Songs and parts\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 A region that contains other regions is a song; the regions inside it are its parts. A client with no region in its project shows the server's list.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Click a row: every machine jumps there. Double click: jump and play.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab When stopped, click a row to select it: every machine goes there. Double click also plays.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab During playback, selecting a region changes nothing.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab LOOP: loops that song or part on every machine. Click again to turn repeat off.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Space, or the PLAY / STOP button: starts and stops playback.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Pre-roll\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab 0, 4, 8 or USER: number of beats (quarter notes) played before the selected region.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The edit cursor is placed that far ahead, so REAPER's own play button uses the pre-roll too.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Click USER once to select it, again to type a number, then Enter.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab There is no pre-roll before the start of the project.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 MIDI learn\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Turn on LEARN, click a region, a LOOP button, PLAY or a pre-roll button, then press a pad or move a control (note, CC or program change). Right click removes the assignment.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Turn LEARN off to use the assignments. MIDI follows the same rules as the mouse.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The controller must be enabled in REAPER's MIDI inputs (input or control).\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Region assignments are saved in the project (save it) and follow the region number. The other ones are saved on the computer.\sa180\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Good to know\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The other machines start slightly late, then align within a second or two.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Recording is never started remotely. A recording machine ignores jumps and loops, but follows stop.\par}
@@ -785,6 +796,13 @@
         <changelog><![CDATA[- First version: play / pause / stop, position, play rate and loop synced over the local network
 - Regions listed as songs with their parts: click to jump, LOOP to loop, on every machine]]></changelog>
         <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/a7d1063c5873936ab16f8d4d793c16a5c8c44e13/Scripts/Network%20Sync/Todoroki_Network%20Sync.eel</source>
+      </version>
+      <version name="0.10" author="Todoroki" time="2026-12-26T21:54:07Z">
+        <changelog><![CDATA[- MIDI learn for every region and LOOP button, PLAY / STOP and the pre-roll buttons
+- Pre-roll of 0, 4, 8 or a user number of beats before the selected region, shared by all machines
+- Selecting a region during playback no longer changes anything; it only works when stopped
+- Update every machine: 0.10 does not connect to 0.9]]></changelog>
+        <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/0f362fe16e2cb74762ff0c3841c9aa9c307ccf6f/Scripts/Network%20Sync/Todoroki_Network%20Sync.eel</source>
       </version>
     </reapack>
   </category>
