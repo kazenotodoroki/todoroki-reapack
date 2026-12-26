@@ -31,6 +31,7 @@ _This file is generated automatically by `build_catalogue.py` on every push: do 
 | Tools | [ZLEQ2 Curve Import](#pkg-todoroki-zleq2-curve-import-lua) | Lua script | 1.0 | 1 | @about |
 | Tools | [Analog Obsession Catalogue](#pkg-todoroki-analog-obsession-catalogue-lua) | Lua script | 1.0 | 71 | @about |
 | Tools | [Network Sync](#pkg-todoroki-network-sync-eel) | EEL script | 0.11 | 1 | @about |
+| Tools | [OSC Markers + Curves](#pkg-todoroki-osc-markers-curves-lua) | Lua script | 0.1 | 1 | @about |
 | Tools | [Portable Backup](#pkg-todoroki-portable-backup-lua) | Lua script | 1.1 | 18 | README |
 | Tools | [FX Param_idx Lister](#pkg-todoroki-fxlister-fx-param-idx-lister-lua) | Lua script | 1.0 | 1 | @about |
 | Tools | [FX Lua Creator (Python)](#pkg-todoroki-fxlist-fx-lua-creator-py) | Python (external) | 1.2 | 1 | @about |
@@ -1451,6 +1452,63 @@ with no region in its project shows the server's list.
 - The other machines start slightly late, then align within a second or two.
 - Recording is never started remotely. A recording machine ignores jumps and loops, but follows stop.
 - Audio, items, tracks and effects are not transmitted. There is no password: use it on a trusted network.
+
+<a id="pkg-todoroki-osc-markers-curves-lua"></a>
+
+### OSC Markers + Curves
+
+**Main file**: `Scripts/OSC Markers Curves/Todoroki_OSC Markers Curves.lua`  
+**Version**: 0.1 (2026-12-26)
+
+Sends OSC messages (UDP) from the REAPER timeline to one or several devices: mixing consoles,
+lighting, video, other software. No extension needed. First version: try it with your own
+devices before using it in a show.
+
+#### Setup
+
+- Run the script, then add each device with the Devices button: a name, its IP and its UDP port.
+  The first device of the list is the default one.
+- Keep the window open: closing it stops sending.
+- The device list is saved on the computer, not in the project.
+
+#### Markers
+
+The marker name is the message. It is sent when playback reaches the marker.
+
+    OSC /address 1                             default device
+    OSC@lights /address 1                      a named device
+    OSC@desk,lights /address 1                 several devices
+    OSC@all /address 1                         every device
+    OSC@192.168.0.20:9000 /address 1           a raw address
+    OSC@desk /a 1 ; /b 2 ; @lights /c "text"   several messages
+
+In the last example, the @ before an address applies to that address alone.
+
+#### Curves
+
+New curve creates a track with an automation envelope. The track name is the message, with a range:
+
+    OSC@desk /address {min..max}               0 % = min, 100 % = max
+    OSC@desk /address {min..max,floor}         floor is sent at 0 %
+
+- About 30 values per second at most, only when the value changes.
+- Every curve sends its value when playback starts or jumps.
+- When stopped, curves send nothing unless "Curves when stopped" is on.
+- Mute the track to stop its curve.
+
+#### Types
+
+- 12 is an integer, 12.0 a float, "12" or a word a string, true / false OSC booleans.
+- i:12, f:12 and s:12 force the type.
+- {0..100} sends integers, {0.0..1.0} sends floats.
+
+#### Good to know
+
+- Jumping over markers does not fire them.
+- Check looks for mistakes in the markers and curves. Test sends a message right away.
+- It only sends: replies from the devices are not read.
+- Windows: the packets are sent by a small PowerShell helper, which an antivirus may block.
+- macOS: allow REAPER to access the local network if asked.
 
 <a id="pkg-todoroki-portable-backup-lua"></a>
 
