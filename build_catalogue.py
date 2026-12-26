@@ -50,6 +50,7 @@ OVERRIDES = {
     "Todoroki_ZLEQ2 Curve Import.lua": dict(title="ZLEQ2 Curve Import", family="Tools"),
     "Todoroki_Analog Obsession Catalogue.lua": dict(title="Analog Obsession Catalogue", family="Tools"),
     "Todoroki_Network Sync.eel": dict(title="Network Sync", family="Tools"),
+    "Todoroki_OSC Markers Curves.lua": dict(title="OSC Markers + Curves", family="Tools"),
     "Todoroki_Portable Backup.lua": dict(title="Portable Backup", family="Tools"),
     "Todoroki_FXLISTER_FX Param_idx_Lister.lua": dict(title="FX Param_idx Lister", family="Tools",
         note="Use it with **FX Lua Creator**: the list printed in the console is pasted into the Python tool."),
