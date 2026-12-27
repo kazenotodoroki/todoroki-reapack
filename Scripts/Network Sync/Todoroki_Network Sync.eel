@@ -1,10 +1,9 @@
 // @description Todoroki Network Sync - play, position (in beats) and loop synced between several REAPERs, with a song / part list
 // @author Todoroki
-// @version 0.12
+// @version 0.13
 // @changelog
-//   - Tablet remote: the server also serves a web page with the songs and parts, LOOP, PLAY / STOP and
-//     the pre-roll. Nothing to install on the tablet or phone
-//   - Works with 0.11 on the other machines: only the server needs this update
+//   - Tablet page: vertical list with the same square look as the script window; songs can be folded
+//   - Only the server needs this update (works with 0.11 and 0.12 on the other machines)
 // @about
 //   # Todoroki Network Sync
 //
@@ -802,48 +801,55 @@ function w_page() (
   strcat(#page, "<link rel='icon' href='data:,'>\n");
   strcat(#page, "<style>\n");
   strcat(#page, "*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\n");
-  strcat(#page, "body{margin:0;background:#17171a;color:#eee;font:18px system-ui,sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none}\n");
-  strcat(#page, "button{font:inherit;color:#ddd;background:#3a3a40;border:0;border-radius:10px;min-height:52px;padding:0 16px;touch-action:manipulation}\n");
+  strcat(#page, "body{margin:0;background:#1b1b1e;color:#eee;font:17px Arial,Helvetica,sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none}\n");
+  strcat(#page, "button{font:inherit;font-size:15px;color:#ccc;background:#3a3a3f;border:0;border-radius:0;min-height:48px;padding:0 14px;touch-action:manipulation}\n");
   strcat(#page, "button:active{filter:brightness(1.4)}\n");
-  strcat(#page, "header{position:sticky;top:0;z-index:2;background:#202024;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));box-shadow:0 2px 8px #0008}\n");
-  strcat(#page, ".r{display:flex;gap:10px;align-items:center;flex-wrap:wrap}\n");
-  strcat(#page, "#pos{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;min-width:170px}\n");
-  strcat(#page, "#bpm{color:#aaa;flex:1;white-space:nowrap}\n");
-  strcat(#page, "#play{min-width:150px;min-height:72px;font-size:26px;font-weight:700;background:#23804a;color:#fff}\n");
-  strcat(#page, "#play.on{background:#b83a3a}\n");
-  strcat(#page, "#pre{margin-top:10px}#pre span{color:#aaa}#pre button{min-width:58px}\n");
-  strcat(#page, ".on2{background:#2f6fd6!important;color:#fff}\n");
-  strcat(#page, "#msg{margin-top:8px;color:#aaa;font-size:16px;min-height:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n");
-  strcat(#page, "#msg.w{color:#ffb84d}\n");
-  strcat(#page, "main{padding:12px 16px 60px}\n");
-  strcat(#page, "section{margin-bottom:18px}\n");
-  strcat(#page, ".g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:10px}\n");
-  strcat(#page, ".t{position:relative;overflow:hidden;display:flex;align-items:center;background:#2a2a2f;border-radius:10px;border-left:8px solid #777;min-height:76px;outline:3px solid transparent;outline-offset:-3px}\n");
-  strcat(#page, ".s{background:#38383f;min-height:60px}\n");
-  strcat(#page, ".n{flex:1;min-width:0;padding:8px 6px 8px 12px;align-self:stretch;display:flex;flex-direction:column;justify-content:center;cursor:pointer}\n");
-  strcat(#page, ".n b,.n i{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n");
-  strcat(#page, ".n b{font-weight:600}.s b{font-size:21px;font-weight:700}\n");
-  strcat(#page, ".n i{font-style:normal;font-size:14px;color:#aaa}\n");
-  strcat(#page, ".t button{background:#505059;margin:0 10px;font-size:14px;min-width:64px;z-index:1}\n");
-  strcat(#page, ".p{position:absolute;left:0;bottom:0;height:6px;width:0;background:#4bd773}\n");
-  strcat(#page, ".h{background:#2b5540}.a{outline-color:#5b9bff}\n");
+  strcat(#page, "header{position:sticky;top:0;z-index:2;background:#18181a;padding:10px 12px 6px;padding-top:max(10px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}\n");
+  strcat(#page, ".r{display:flex;gap:4px;align-items:center}\n");
+  strcat(#page, ".r:first-child{flex:1 1 340px;gap:14px}\n");
+  strcat(#page, "#pos{font-size:38px;font-weight:700;font-variant-numeric:tabular-nums;min-width:140px}\n");
+  strcat(#page, "#bpm{color:#999;flex:1;white-space:nowrap}\n");
+  strcat(#page, "#play{min-width:120px;min-height:56px;font-size:21px;font-weight:700;background:#2d8c50;color:#fff}\n");
+  strcat(#page, "#play.on{background:#be3c3c}\n");
+  strcat(#page, "#pre span{color:#999;font-size:14px;margin-right:6px}#pre button{min-width:48px}\n");
+  strcat(#page, ".on2{background:#4696ff!important;color:#fff!important}\n");
+  strcat(#page, "#msg{flex:1 0 100%;color:#999;font-size:14px;height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n");
+  strcat(#page, "#msg.w{color:#ffb450}\n");
+  strcat(#page, "main{padding-bottom:60px}\n");
+  strcat(#page, "main p{padding:12px;color:#999}\n");
+  strcat(#page, ".t{position:relative;display:flex;align-items:center;background:#212124;height:48px;margin-bottom:1px;padding-left:28px}\n");
+  strcat(#page, ".t:before{content:'';position:absolute;left:var(--x,28px);top:0;bottom:0;width:6px;background:var(--c,#6e6e76)}\n");
+  strcat(#page, ".s{--x:0px;background:#2f2f34;height:54px;padding-left:6px}\n");
+  strcat(#page, ".f{width:44px;align-self:stretch;display:flex;align-items:center;justify-content:center;font-size:24px;color:#bbb;cursor:pointer}\n");
+  strcat(#page, ".n{flex:1;min-width:0;padding-left:18px;align-self:stretch;display:flex;align-items:center;cursor:pointer}\n");
+  strcat(#page, ".s .n{padding-left:4px}\n");
+  strcat(#page, ".n b{flex:1;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n");
+  strcat(#page, ".s b{font-size:19px;font-weight:700}\n");
+  strcat(#page, ".n i{font-style:normal;font-size:14px;color:#8c8c93;padding:0 14px}\n");
+  strcat(#page, ".t button{align-self:stretch;min-height:0;margin:5px 8px;min-width:72px;font-size:14px;background:#46464c}\n");
+  strcat(#page, ".p{position:absolute;left:0;bottom:0;height:4px;width:0;background:#4bb478}\n");
+  strcat(#page, ".h{background:#2c4a3c}.s.h{background:#38423e}\n");
+  strcat(#page, ".a{outline:2px solid #4696ff;outline-offset:-2px}\n");
+  strcat(#page, "@media(min-width:1000px){.r:first-child{display:contents}#play{order:1}#msg{order:2}}\n");
+  strcat(#page, "@media(max-width:480px){#pos{font-size:32px;min-width:105px}#play{min-width:100px}#pre{flex:1}#pre span{display:none}#pre button{flex:1 1 auto;min-width:0;padding:0 8px;white-space:nowrap}.n i{padding:0 8px}}\n");
   strcat(#page, ".off main,.off .r{opacity:.35;pointer-events:none}\n");
   strcat(#page, "</style></head><body class='off'>\n");
   strcat(#page, "<header><div class='r'><div id='pos'>-</div><div id='bpm'></div><button id='play'>PLAY</button></div>\n");
   strcat(#page, "<div class='r' id='pre'><span>PRE-ROLL</span><button>0</button><button>4</button><button>8</button><button>USER</button><button aria-label='Less'>-</button><button aria-label='More'>+</button></div>\n");
   strcat(#page, "<div id='msg'>Connecting ...</div></header><main></main>\n");
   strcat(#page, "<script>\n");
-  strcat(#page, "var $=function(i){return document.getElementById(i)},S={},R=[],T=0,rv=-1,touched=0,last=null,M=document.querySelector('main'),P=document.querySelectorAll('#pre button');\n");
+  strcat(#page, "var $=function(i){return document.getElementById(i)},S={},R=[],T=0,rv=-1,touched=0,last=null,F={},M=document.querySelector('main'),P=document.querySelectorAll('#pre button');\n");
   strcat(#page, "function get(u,m){var c=new AbortController(),t=setTimeout(function(){c.abort()},2500);\n");
   strcat(#page, "return fetch(u,{method:m||'GET',headers:{'X-NS':'1'},signal:c.signal,cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).finally(function(){clearTimeout(t)})}\n");
   strcat(#page, "function cmd(a,v){get('/c/'+a+'/'+(v||0),'POST').then(show).catch(lost)}\n");
   strcat(#page, "function lost(){document.body.className='off';$('msg').className='w';$('msg').textContent='Connection lost, retrying ...'}\n");
   strcat(#page, "function el(p,t,c,x){var e=document.createElement(t);e.className=c||'';if(x!=null)e.textContent=x;p.appendChild(e);return e}\n");
-  strcat(#page, "function build(){M.textContent='';last=null;var g=null;\n");
-  strcat(#page, "R.forEach(function(r){var song=r[1]<0;if(song){g=null;r.box=el(M,'section')}else{var b=R[r[1]].box;g=b.lastChild.className=='g'?b.lastChild:el(b,'div','g')}\n");
-  strcat(#page, "var t=r.t=el(song?r.box:g,'div','t');r.c=song?'t s':'t';if(r[4]>=0)t.style.borderLeftColor='#'+('00000'+r[4].toString(16)).slice(-6);\n");
+  strcat(#page, "function fold(){R.forEach(function(r){if(r[1]>=0)r.t.style.display=F[R[r[1]][0]]?'none':'';else if(r.f)r.f.textContent=F[r[0]]?'+':'-'})}\n");
+  strcat(#page, "function build(){M.textContent='';last=null;\n");
+  strcat(#page, "R.forEach(function(r,k){var song=r[1]<0,t=r.t=el(M,'div','t');r.c=song?'t s':'t';if(r[4]>=0)t.style.setProperty('--c','#'+('00000'+r[4].toString(16)).slice(-6));\n");
+  strcat(#page, "if(song){var f=el(t,'div','f');if(R[k+1]&&R[k+1][1]>=0){r.f=f;f.onclick=function(){F[r[0]]=!F[r[0]];fold()}}}\n");
   strcat(#page, "var n=el(t,'div','n');el(n,'b','',r[5]);el(n,'i','','bar '+r[6]);n.onclick=function(){cmd(1,r[0])};\n");
-  strcat(#page, "r.l=el(t,'button','','LOOP');r.l.onclick=function(){cmd(r.on?3:2,r[0])};r.p=el(t,'div','p')});\n");
+  strcat(#page, "r.l=el(t,'button','','LOOP');r.l.onclick=function(){cmd(r.on?3:2,r[0])};r.p=el(t,'div','p')});fold();\n");
   strcat(#page, "if(!R.length)el(M,'p','','No regions in this project. Song = big region, parts = regions inside it.')}\n");
   strcat(#page, "function regions(v,from,rows){return get('/r/'+from).then(function(d){if(d.rv!=v)return;rows=rows.concat(d.rows);\n");
   strcat(#page, "if(d.rows.length&&rows.length<d.n)return regions(v,rows.length,rows);rv=v;R=rows;build();show(S)})}\n");
@@ -856,7 +862,7 @@ function w_page() (
   strcat(#page, "function draw(){requestAnimationFrame(draw);if(S.ps==null)return;var q=S.q,cur=null;\n");
   strcat(#page, "if(S.ps==1){q+=Math.min(1500,performance.now()-T)/60000*S.bpm*S.rate;if(S.rep&&S.le>S.ls&&S.q<S.le&&q>=S.le)q=S.ls+(q-S.ls)%(S.le-S.ls)}\n");
   strcat(#page, "R.forEach(function(r){var h=q>=r[2]-.0001&&q<r[3]-.0001,c=r.c+(h?' h':'')+(S.ps!=1&&S.arm>=0&&Math.abs(r[2]-S.arm)<.001?' a':'');\n");
-  strcat(#page, "if(r.t.className!=c)r.t.className=c;r.p.style.width=h?100*(q-r[2])/(r[3]-r[2])+'%':0;if(h)cur=r});\n");
+  strcat(#page, "if(r.t.className!=c)r.t.className=c;r.p.style.width=h?100*(q-r[2])/(r[3]-r[2])+'%':0;if(h&&r.t.style.display!='none')cur=r});\n");
   strcat(#page, "if(cur!=last){last=cur;if(cur&&Date.now()-touched>5000)cur.t.scrollIntoView({block:'center',behavior:'smooth'})}}\n");
   strcat(#page, "function poll(){if(document.hidden)return setTimeout(poll,500);\n");
   strcat(#page, "get('/s').then(function(s){show(s);if(s.rv!=rv)return regions(s.rv,0,[])}).then(function(){setTimeout(poll,100)},function(){lost();setTimeout(poll,1000)})}\n");
