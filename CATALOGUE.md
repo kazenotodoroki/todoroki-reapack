@@ -30,7 +30,7 @@ _This file is generated automatically by `build_catalogue.py` on every push: do 
 | Tools | [Param Sweep](#pkg-todoroki-param-sweep-lua) | Lua script | 1.1 | 1 | @about |
 | Tools | [ZLEQ2 Curve Import](#pkg-todoroki-zleq2-curve-import-lua) | Lua script | 1.0 | 1 | @about |
 | Tools | [Analog Obsession Catalogue](#pkg-todoroki-analog-obsession-catalogue-lua) | Lua script | 1.0 | 71 | @about |
-| Tools | [Network Sync](#pkg-todoroki-network-sync-eel) | EEL script | 0.12 | 1 | @about |
+| Tools | [Network Sync](#pkg-todoroki-network-sync-eel) | EEL script | 0.13 | 1 | @about |
 | Tools | [OSC Markers + Curves](#pkg-todoroki-osc-markers-curves-lua) | Lua script | 0.1 | 1 | @about |
 | Tools | [Portable Backup](#pkg-todoroki-portable-backup-lua) | Lua script | 1.1 | 18 | README |
 | Tools | [FX Param_idx Lister](#pkg-todoroki-fxlister-fx-param-idx-lister-lua) | Lua script | 1.0 | 1 | @about |
@@ -1397,7 +1397,7 @@ Works offline (only the web fonts need a connection). Screenshots (c) Analog Obs
 ### Network Sync
 
 **Main file**: `Scripts/Network Sync/Todoroki_Network Sync.eel`  
-**Version**: 0.12 (2026-12-27)
+**Version**: 0.13 (2026-12-27)
 
 Links several REAPERs over the local network. Press play, jump or set a loop on any machine and
 the others follow. Positions travel in beats, not in seconds. No extension needed.
