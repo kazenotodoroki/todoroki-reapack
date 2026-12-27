@@ -1,11 +1,10 @@
 // @description Todoroki Network Sync - play, position (in beats) and loop synced between several REAPERs, with a song / part list
 // @author Todoroki
-// @version 0.11
+// @version 0.12
 // @changelog
-//   - PROJECT SYNC button (off by default): tempo / time signature markers and regions are copied to
-//     the other machines when they are created, moved, renamed or deleted
-//   - Long region lists are received reliably
-//   - Update every machine: 0.11 does not connect to older versions
+//   - Tablet remote: the server also serves a web page with the songs and parts, LOOP, PLAY / STOP and
+//     the pre-roll. Nothing to install on the tablet or phone
+//   - Works with 0.11 on the other machines: only the server needs this update
 // @about
 //   # Todoroki Network Sync
 //
@@ -29,6 +28,16 @@
 //   - During playback, selecting a region changes nothing.
 //   - LOOP: loops that song or part on every machine. Click again to turn repeat off.
 //   - Space, or the PLAY / STOP button: starts and stops playback.
+//
+//   ## Tablet or phone
+//
+//   - Connect it to the same network and open http://SERVER-IP:9235 in its browser (for example
+//     http://192.168.1.20:9235). The port is always the script's port + 1.
+//   - Allow that port in the server's firewall too (TCP 9235).
+//   - It shows the songs and parts of the server's project. Tap to select, LOOP, PLAY / STOP, pre-roll:
+//     same rules as in the window, and every machine follows.
+//   - Several tablets can be used together. Set TABLET = 0 in the script to turn this off.
+//   - Turn off the tablet's automatic lock for a show.
 //
 //   ## Pre-roll
 //
@@ -69,6 +78,7 @@ TOL_DRIFT = 0.025;  // s: offset corrected during playback
 SYNC_LOOP = 1;      // 0 = do not sync loop and repeat
 SYNC_RATE = 1;      // 0 = do not sync play rate
 SYNC_CURSOR = 1;    // 0 = do not sync edit cursor
+TABLET = 1;         // 0 = the server does not serve the tablet page
 // -----------------------------------------------------------------------------
 
 VER = 4;  // network protocol, must match on every machine
@@ -264,6 +274,7 @@ function send_regions(i) local(k) (
   );
 );
 function scan_regions() local(i, n, j, isr, p, e, num, col, r, g, b, song) (
+  scans += 1;
   // read, sorted by start, then longest first
   i = n = 0;
   while (
@@ -727,6 +738,174 @@ function toggle_loop(k) local(s, e, t) (
   );
 );
 
+// ---- Tablet page (small web server, on the server machine only) -----------------
+// Commands need a POST with the X-NS header, so that other web sites cannot send them.
+MAXW = 12; WB = 120;             // connections, text buffers (strings 120+)
+w_id = 240; w_rx = 260; w_poll = 280;
+function w_drop(i) ( w_id[i] ? tcp_close(w_id[i]); w_id[i] = 0; w_poll[i] = 0; strcpy(WB + i, ""); );
+function w_send(i, code, type, body) (
+  sprintf(#wh, "HTTP/1.1 %s\r\nContent-Type: %s\r\nContent-Length: %d\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: keep-alive\r\n\r\n",
+    code, type, strlen(body));
+  strcat(#wh, body);
+  tcp_send(w_id[i], #wh) != strlen(#wh) ? w_drop(i);
+);
+function json_text(s) local(p, c) (              // quoted and escaped, in #js
+  strcpy(#js, "\""); p = 0;
+  loop(strlen(s),
+    c = str_getchar(s, p) & 255; p += 1;
+    c == 34 || c == 92 ? strcat(#js, "\\");
+    str_setchar(#js, strlen(#js), c < 32 ? 32 : c);
+  );
+  strcat(#js, "\"");
+);
+function w_state(i) local(t, ps, b, bar, cml, fb, den, n, k) (
+  read_loop(); ps = norm_ps(); t = cur_time();
+  b = TimeMap2_timeToBeats(0, t, bar, cml, fb, den) + 0.0001; den < 1 ? den = 4;
+  n = k = 0; loop(MAXC, c_in[k] ? n += 1; k += 1;);
+  json_text(now() < msg_t ? #msg : "");
+  sprintf(#ws, "{\"ps\":%d,\"rec\":%d,\"pos\":\"%d.%d.%d\",\"q\":%.5f,\"bpm\":%.3f,\"rate\":%.5f,\"pre\":%d,\"user\":%d,\"arm\":%.5f,",
+    ps, is_rec(), bar + 1, floor(b) + 1, floor((b - floor(b)) * max(1, 16 / den)) + 1,
+    ps == 0 && arm >= 0 ? arm : t2q(t), bpm_at(t), Master_GetPlayRate(0), pre_i, pre_user, arm);
+  sprintf(#wt, "\"rep\":%d,\"ls\":%.5f,\"le\":%.5f,\"rv\":%d,\"n\":%d,\"msg\":%s}", crep, t2q(cs), t2q(ce), w_rv, n, #js);
+  strcat(#ws, #wt);
+  w_send(i, "200 OK", "application/json", #ws);
+);
+function w_regions(i, k) local(bar, first) (     // as many rows as fit, the page asks for the rest
+  sprintf(#ws, "{\"rv\":%d,\"n\":%d,\"rows\":[", w_rv, r_n[0]);
+  first = 1;
+  while ( k >= 0 && k < r_n[0] && strlen(#ws) < 12000 ) (
+    TimeMap2_timeToBeats(0, q2t(r_s[k]) + 0.0001, bar);
+    json_text(NAMES + k);
+    sprintf(#wt, "%s[%d,%d,%.5f,%.5f,%d,%s,%d]", first ? "" : ",", r_num[k], r_par[k], r_s[k], r_e[k], r_col[k], #js, bar + 1);
+    strcat(#ws, #wt); first = 0; k += 1;
+  );
+  strcat(#ws, "]}");
+  w_send(i, "200 OK", "application/json", #ws);
+);
+function w_command(a, v) local(i, k) (
+  a <= 3 ? (
+    k = -1; i = 0; loop(r_n[0], r_num[i] == v ? k = i; i += 1;);
+    k >= 0 ? (
+      read_loop(); ls = cs; le = ce;
+      a == 1 ? select_region(k) : (a == 2) != is_looped(k) ? toggle_loop(k);
+    );
+  ) : a == 10 ? ( norm_ps() != 1 ? OnPlayButton(); )
+  : a == 11 ? ( norm_ps() != 0 ? OnStopButton(); )
+  : a == 12 && v <= 3 ? set_preroll(v, pre_user)
+  : a == 13 ? set_preroll(3, v);
+);
+function w_page() (
+  strcpy(#page, "");
+  strcat(#page, "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><title>Network Sync</title>\n");
+  strcat(#page, "<meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>\n");
+  strcat(#page, "<meta name='mobile-web-app-capable' content='yes'><meta name='apple-mobile-web-app-capable' content='yes'>\n");
+  strcat(#page, "<link rel='icon' href='data:,'>\n");
+  strcat(#page, "<style>\n");
+  strcat(#page, "*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\n");
+  strcat(#page, "body{margin:0;background:#17171a;color:#eee;font:18px system-ui,sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none}\n");
+  strcat(#page, "button{font:inherit;color:#ddd;background:#3a3a40;border:0;border-radius:10px;min-height:52px;padding:0 16px;touch-action:manipulation}\n");
+  strcat(#page, "button:active{filter:brightness(1.4)}\n");
+  strcat(#page, "header{position:sticky;top:0;z-index:2;background:#202024;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));box-shadow:0 2px 8px #0008}\n");
+  strcat(#page, ".r{display:flex;gap:10px;align-items:center;flex-wrap:wrap}\n");
+  strcat(#page, "#pos{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;min-width:170px}\n");
+  strcat(#page, "#bpm{color:#aaa;flex:1;white-space:nowrap}\n");
+  strcat(#page, "#play{min-width:150px;min-height:72px;font-size:26px;font-weight:700;background:#23804a;color:#fff}\n");
+  strcat(#page, "#play.on{background:#b83a3a}\n");
+  strcat(#page, "#pre{margin-top:10px}#pre span{color:#aaa}#pre button{min-width:58px}\n");
+  strcat(#page, ".on2{background:#2f6fd6!important;color:#fff}\n");
+  strcat(#page, "#msg{margin-top:8px;color:#aaa;font-size:16px;min-height:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n");
+  strcat(#page, "#msg.w{color:#ffb84d}\n");
+  strcat(#page, "main{padding:12px 16px 60px}\n");
+  strcat(#page, "section{margin-bottom:18px}\n");
+  strcat(#page, ".g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:10px}\n");
+  strcat(#page, ".t{position:relative;overflow:hidden;display:flex;align-items:center;background:#2a2a2f;border-radius:10px;border-left:8px solid #777;min-height:76px;outline:3px solid transparent;outline-offset:-3px}\n");
+  strcat(#page, ".s{background:#38383f;min-height:60px}\n");
+  strcat(#page, ".n{flex:1;min-width:0;padding:8px 6px 8px 12px;align-self:stretch;display:flex;flex-direction:column;justify-content:center;cursor:pointer}\n");
+  strcat(#page, ".n b,.n i{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n");
+  strcat(#page, ".n b{font-weight:600}.s b{font-size:21px;font-weight:700}\n");
+  strcat(#page, ".n i{font-style:normal;font-size:14px;color:#aaa}\n");
+  strcat(#page, ".t button{background:#505059;margin:0 10px;font-size:14px;min-width:64px;z-index:1}\n");
+  strcat(#page, ".p{position:absolute;left:0;bottom:0;height:6px;width:0;background:#4bd773}\n");
+  strcat(#page, ".h{background:#2b5540}.a{outline-color:#5b9bff}\n");
+  strcat(#page, ".off main,.off .r{opacity:.35;pointer-events:none}\n");
+  strcat(#page, "</style></head><body class='off'>\n");
+  strcat(#page, "<header><div class='r'><div id='pos'>-</div><div id='bpm'></div><button id='play'>PLAY</button></div>\n");
+  strcat(#page, "<div class='r' id='pre'><span>PRE-ROLL</span><button>0</button><button>4</button><button>8</button><button>USER</button><button aria-label='Less'>-</button><button aria-label='More'>+</button></div>\n");
+  strcat(#page, "<div id='msg'>Connecting ...</div></header><main></main>\n");
+  strcat(#page, "<script>\n");
+  strcat(#page, "var $=function(i){return document.getElementById(i)},S={},R=[],T=0,rv=-1,touched=0,last=null,M=document.querySelector('main'),P=document.querySelectorAll('#pre button');\n");
+  strcat(#page, "function get(u,m){var c=new AbortController(),t=setTimeout(function(){c.abort()},2500);\n");
+  strcat(#page, "return fetch(u,{method:m||'GET',headers:{'X-NS':'1'},signal:c.signal,cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).finally(function(){clearTimeout(t)})}\n");
+  strcat(#page, "function cmd(a,v){get('/c/'+a+'/'+(v||0),'POST').then(show).catch(lost)}\n");
+  strcat(#page, "function lost(){document.body.className='off';$('msg').className='w';$('msg').textContent='Connection lost, retrying ...'}\n");
+  strcat(#page, "function el(p,t,c,x){var e=document.createElement(t);e.className=c||'';if(x!=null)e.textContent=x;p.appendChild(e);return e}\n");
+  strcat(#page, "function build(){M.textContent='';last=null;var g=null;\n");
+  strcat(#page, "R.forEach(function(r){var song=r[1]<0;if(song){g=null;r.box=el(M,'section')}else{var b=R[r[1]].box;g=b.lastChild.className=='g'?b.lastChild:el(b,'div','g')}\n");
+  strcat(#page, "var t=r.t=el(song?r.box:g,'div','t');r.c=song?'t s':'t';if(r[4]>=0)t.style.borderLeftColor='#'+('00000'+r[4].toString(16)).slice(-6);\n");
+  strcat(#page, "var n=el(t,'div','n');el(n,'b','',r[5]);el(n,'i','','bar '+r[6]);n.onclick=function(){cmd(1,r[0])};\n");
+  strcat(#page, "r.l=el(t,'button','','LOOP');r.l.onclick=function(){cmd(r.on?3:2,r[0])};r.p=el(t,'div','p')});\n");
+  strcat(#page, "if(!R.length)el(M,'p','','No regions in this project. Song = big region, parts = regions inside it.')}\n");
+  strcat(#page, "function regions(v,from,rows){return get('/r/'+from).then(function(d){if(d.rv!=v)return;rows=rows.concat(d.rows);\n");
+  strcat(#page, "if(d.rows.length&&rows.length<d.n)return regions(v,rows.length,rows);rv=v;R=rows;build();show(S)})}\n");
+  strcat(#page, "function show(s){S=s;T=performance.now();document.body.className='';$('pos').textContent=s.pos;$('bpm').textContent=s.bpm.toFixed(2)+' BPM'+(s.rec?'  REC':'');\n");
+  strcat(#page, "$('play').textContent=s.ps==1?'STOP':'PLAY';$('play').className=s.ps==1?'on':'';\n");
+  strcat(#page, "for(var i=0;i<4;i++)P[i].className=s.pre==i?'on2':'';P[3].textContent='USER '+s.user;\n");
+  strcat(#page, "var a=R.filter(function(r){return s.arm>=0&&Math.abs(r[2]-s.arm)<.001}).pop();\n");
+  strcat(#page, "$('msg').className=s.msg?'w':'';$('msg').textContent=s.msg||(a?'Selected: '+a[5]+'  (pre-roll '+[0,4,8,s.user][s.pre]+')':s.n+' other machine'+(s.n==1?'':'s')+' connected');\n");
+  strcat(#page, "R.forEach(function(r){r.on=s.rep&&Math.abs(r[2]-s.ls)<.01&&Math.abs(r[3]-s.le)<.01;r.l.className=r.on?'on2':''})}\n");
+  strcat(#page, "function draw(){requestAnimationFrame(draw);if(S.ps==null)return;var q=S.q,cur=null;\n");
+  strcat(#page, "if(S.ps==1){q+=Math.min(1500,performance.now()-T)/60000*S.bpm*S.rate;if(S.rep&&S.le>S.ls&&S.q<S.le&&q>=S.le)q=S.ls+(q-S.ls)%(S.le-S.ls)}\n");
+  strcat(#page, "R.forEach(function(r){var h=q>=r[2]-.0001&&q<r[3]-.0001,c=r.c+(h?' h':'')+(S.ps!=1&&S.arm>=0&&Math.abs(r[2]-S.arm)<.001?' a':'');\n");
+  strcat(#page, "if(r.t.className!=c)r.t.className=c;r.p.style.width=h?100*(q-r[2])/(r[3]-r[2])+'%':0;if(h)cur=r});\n");
+  strcat(#page, "if(cur!=last){last=cur;if(cur&&Date.now()-touched>5000)cur.t.scrollIntoView({block:'center',behavior:'smooth'})}}\n");
+  strcat(#page, "function poll(){if(document.hidden)return setTimeout(poll,500);\n");
+  strcat(#page, "get('/s').then(function(s){show(s);if(s.rv!=rv)return regions(s.rv,0,[])}).then(function(){setTimeout(poll,100)},function(){lost();setTimeout(poll,1000)})}\n");
+  strcat(#page, "$('play').onclick=function(){cmd(S.ps==1?11:10)};\n");
+  strcat(#page, "P.forEach(function(b,i){b.onclick=function(){i<4?cmd(12,i):cmd(13,Math.max(0,S.user+(i==4?-1:1)))}});\n");
+  strcat(#page, "addEventListener('touchstart',function(){touched=Date.now()},{passive:true});addEventListener('wheel',function(){touched=Date.now()},{passive:true});\n");
+  strcat(#page, "draw();poll();\n");
+  strcat(#page, "</script></body></html>\n");
+);
+function w_request(i) local(a, v) (              // request in the string WB + i
+  match("GET / HTTP*", WB + i) ?
+    w_send(i, "200 OK", "text/html; charset=utf-8", #page)
+  : match("GET /s HTTP*", WB + i) ? ( w_poll[i] = now(); w_state(i); )
+  : match("GET /r/%d HTTP*", WB + i, a) ? w_regions(i, a)
+  : match("POST /c/%d/%d HTTP*", WB + i, a, v) && matchi("*\r\nX-NS: 1\r\n*", WB + i) ? ( w_command(a, v); w_state(i); )
+  : w_send(i, "404 Not Found", "text/plain", "");
+);
+function run_web() local(c, i, n, len, h) (
+  scans != w_scans ? (                           // new version number when the list really changed
+    w_scans = scans; h = hash_regions() + hash_tempo() * 2; h != w_hash ? ( w_hash = h; w_rv += 1; );
+  );
+  while (
+    c = now() > w_retry ? tcp_listen(port + 1, "", #ip) : -1;
+    c > 0 ? (
+      tcp_set_block(c, 0);
+      i = 0; while (i < MAXW && w_id[i]) ( i += 1; );
+      i < MAXW ? ( w_id[i] = c; w_rx[i] = now(); strcpy(WB + i, ""); ) : tcp_close(c);
+    );
+    c > 0;
+  );
+  w_ok = c == 0;
+  c < 0 && now() > w_retry ? ( tcp_listen_end(port + 1); w_retry = now() + 3; );
+  i = tablets = 0;
+  loop(MAXW,
+    w_id[i] ? (
+      n = tcp_recv(w_id[i], #rx, 4096);
+      n < 0 ? w_drop(i) : n > 0 ? (
+        w_rx[i] = now(); strcat(WB + i, #rx); len = strlen(WB + i);
+        len > 8000 ? w_drop(i)
+        : len > 3 && str_getchar(WB + i, len - 1) == 10 && str_getchar(WB + i, len - 2) == 13 && str_getchar(WB + i, len - 3) == 10 ? (
+          w_request(i); strcpy(WB + i, "");
+        );
+      ) : now() - w_rx[i] > 60 ? w_drop(i);
+      w_poll[i] && now() - w_poll[i] < 3 ? tablets += 1;
+    );
+    i += 1;
+  );
+);
+
 // ---- MIDI -----------------------------------------------------------------------
 function find_bind(act, num) local(i, r) (
   i = 0; r = -1; loop(b_n, b_act[i] == act && b_num[i] == num ? r = i; i += 1;); r;
@@ -960,7 +1139,10 @@ function draw_head() local(t, bt2, bar, cml, fb, den, ps) (
     : have_err ? sprintf(#o, "Offset with leader: %+.0f ms", err_ms)
     : strcpy(#o, "Aligning ...");
   ) : norm_ps() == 0 && strlen(#cue) ? sprintf(#o, "Selected: %s  (pre-roll %d)", #cue, pre_beats())
-  : strcpy(#o, "Click = select   Double click = play   Close window = stop sync");
+  : server && online && TABLET && !tablets ? (
+    w_ok ? sprintf(#o, "Tablet: open http://IP-OF-THIS-COMPUTER:%d in its browser", port + 1)
+    : sprintf(#o, "Tablet page: port %d busy, retrying ...", port + 1);
+  ) : strcpy(#o, "Click = select   Double click = play   Close window = stop sync");
   text(#o, 12, 93, gfx_w - 8, 18, 0);
 );
 function draw() (
@@ -975,6 +1157,7 @@ function tick() local(ch) (
   server || joined ? watch_local();   // local gestures first, then the network
   watch_regions(); watch_project(); watch_binds(); poll_midi();
   server ? run_server() : run_client();
+  server && online && TABLET && port < 65535 ? run_web();
   draw();
   ch = gfx_getchar();
   ch > 0 ? key_pressed(ch);
@@ -982,7 +1165,8 @@ function tick() local(ch) (
 );
 function quit() local(i) ( 
   i = 0; loop(MAXC, drop(i); i += 1;);
-  server ? tcp_listen_end(port);
+  i = 0; loop(MAXW, w_drop(i); i += 1;);
+  server ? ( tcp_listen_end(port); w_ok ? tcp_listen_end(port + 1); );
 );
 
 // ---- Start ------------------------------------------------------------------------
@@ -1011,6 +1195,7 @@ function setup() local(p, n, ch) (
     gfx_setfont(2, "Arial", 13); gfx_setfont(1, "Arial", 16);
     x_from = -1; ps_prj = EnumProjects(-1, #ps_fn);
     reg_cnt = -1; sel_row = last_row = -1;
+    server && TABLET ? w_page();
     atexit("quit();");
     tick();
   );
