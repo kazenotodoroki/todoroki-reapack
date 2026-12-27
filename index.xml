@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="Todoroki" commit="05cb7fe019e3a956a19fb890bdfbb4252aa0b915">
+<index version="1" name="Todoroki" commit="ff8bce00d40f0f04f60675443f3881cbf30bcf69">
   <category name="FX">
     <reapack name="RefLab.jsfx" type="effect" desc="RefLab - Multi-track referencing (spectrum, LUFS, loudness match, loops, band solo)">
       <metadata>
@@ -829,6 +829,11 @@
   the pre-roll. Nothing to install on the tablet or phone
 - Works with 0.11 on the other machines: only the server needs this update]]></changelog>
         <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/05cb7fe019e3a956a19fb890bdfbb4252aa0b915/Scripts/Network%20Sync/Todoroki_Network%20Sync.eel</source>
+      </version>
+      <version name="0.13" author="Todoroki" time="2026-12-27T16:52:41Z">
+        <changelog><![CDATA[- Tablet page: vertical list with the same square look as the script window; songs can be folded
+- Only the server needs this update (works with 0.11 and 0.12 on the other machines)]]></changelog>
+        <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/ff8bce00d40f0f04f60675443f3881cbf30bcf69/Scripts/Network%20Sync/Todoroki_Network%20Sync.eel</source>
       </version>
     </reapack>
   </category>
