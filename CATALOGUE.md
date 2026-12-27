@@ -4,7 +4,7 @@ Every package of the **todoroki-reapack** repository, with its documentation com
 
 ReaPack repository: `https://github.com/kazenotodoroki/todoroki-reapack/raw/main/index.xml` (*Extensions → ReaPack → Import repositories*).
 
-_This file is generated automatically by `build_catalogue.py` on every push: do not edit it by hand, edit the READMEs and script headers instead._ Latest package update: 2026-12-26.
+_This file is generated automatically by `build_catalogue.py` on every push: do not edit it by hand, edit the READMEs and script headers instead._ Latest package update: 2026-12-27.
 
 ## Contents
 
@@ -30,7 +30,7 @@ _This file is generated automatically by `build_catalogue.py` on every push: do 
 | Tools | [Param Sweep](#pkg-todoroki-param-sweep-lua) | Lua script | 1.1 | 1 | @about |
 | Tools | [ZLEQ2 Curve Import](#pkg-todoroki-zleq2-curve-import-lua) | Lua script | 1.0 | 1 | @about |
 | Tools | [Analog Obsession Catalogue](#pkg-todoroki-analog-obsession-catalogue-lua) | Lua script | 1.0 | 71 | @about |
-| Tools | [Network Sync](#pkg-todoroki-network-sync-eel) | EEL script | 0.11 | 1 | @about |
+| Tools | [Network Sync](#pkg-todoroki-network-sync-eel) | EEL script | 0.12 | 1 | @about |
 | Tools | [OSC Markers + Curves](#pkg-todoroki-osc-markers-curves-lua) | Lua script | 0.1 | 1 | @about |
 | Tools | [Portable Backup](#pkg-todoroki-portable-backup-lua) | Lua script | 1.1 | 18 | README |
 | Tools | [FX Param_idx Lister](#pkg-todoroki-fxlister-fx-param-idx-lister-lua) | Lua script | 1.0 | 1 | @about |
@@ -1397,7 +1397,7 @@ Works offline (only the web fonts need a connection). Screenshots (c) Analog Obs
 ### Network Sync
 
 **Main file**: `Scripts/Network Sync/Todoroki_Network Sync.eel`  
-**Version**: 0.11 (2026-12-26)
+**Version**: 0.12 (2026-12-27)
 
 Links several REAPERs over the local network. Press play, jump or set a loop on any machine and
 the others follow. Positions travel in beats, not in seconds. No extension needed.
@@ -1419,6 +1419,16 @@ with no region in its project shows the server's list.
 - During playback, selecting a region changes nothing.
 - LOOP: loops that song or part on every machine. Click again to turn repeat off.
 - Space, or the PLAY / STOP button: starts and stops playback.
+
+#### Tablet or phone
+
+- Connect it to the same network and open http://SERVER-IP:9235 in its browser (for example
+  http://192.168.1.20:9235). The port is always the script's port + 1.
+- Allow that port in the server's firewall too (TCP 9235).
+- It shows the songs and parts of the server's project. Tap to select, LOOP, PLAY / STOP, pre-roll:
+  same rules as in the window, and every machine follows.
+- Several tablets can be used together. Set TABLET = 0 in the script to turn this off.
+- Turn off the tablet's automatic lock for a show.
 
 #### Pre-roll
 
