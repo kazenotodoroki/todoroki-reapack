@@ -4,7 +4,7 @@ Every package of the **todoroki-reapack** repository, with its documentation com
 
 ReaPack repository: `https://github.com/kazenotodoroki/todoroki-reapack/raw/main/index.xml` (*Extensions → ReaPack → Import repositories*).
 
-_This file is generated automatically by `build_catalogue.py` on every push: do not edit it by hand, edit the READMEs and script headers instead._ Latest package update: 2026-12-27.
+_This file is generated automatically by `build_catalogue.py` on every push: do not edit it by hand, edit the READMEs and script headers instead._ Latest package update: 2026-12-28.
 
 ## Contents
 
@@ -30,7 +30,7 @@ _This file is generated automatically by `build_catalogue.py` on every push: do 
 | Tools | [Param Sweep](#pkg-todoroki-param-sweep-lua) | Lua script | 1.1 | 1 | @about |
 | Tools | [ZLEQ2 Curve Import](#pkg-todoroki-zleq2-curve-import-lua) | Lua script | 1.0 | 1 | @about |
 | Tools | [Analog Obsession Catalogue](#pkg-todoroki-analog-obsession-catalogue-lua) | Lua script | 1.0 | 71 | @about |
-| Tools | [Network Sync](#pkg-todoroki-network-sync-eel) | EEL script | 0.13 | 1 | @about |
+| Tools | [Network Sync](#pkg-todoroki-network-sync-eel) | EEL script | 0.14 | 1 | @about |
 | Tools | [OSC Markers + Curves](#pkg-todoroki-osc-markers-curves-lua) | Lua script | 0.1 | 1 | @about |
 | Tools | [Portable Backup](#pkg-todoroki-portable-backup-lua) | Lua script | 1.1 | 18 | README |
 | Tools | [FX Param_idx Lister](#pkg-todoroki-fxlister-fx-param-idx-lister-lua) | Lua script | 1.0 | 1 | @about |
@@ -1397,7 +1397,7 @@ Works offline (only the web fonts need a connection). Screenshots (c) Analog Obs
 ### Network Sync
 
 **Main file**: `Scripts/Network Sync/Todoroki_Network Sync.eel`  
-**Version**: 0.13 (2026-12-27)
+**Version**: 0.14 (2026-12-28)
 
 Links several REAPERs over the local network. Press play, jump or set a loop on any machine and
 the others follow. Positions travel in beats, not in seconds. No extension needed.
@@ -1437,6 +1437,16 @@ with no region in its project shows the server's list.
 - Click USER once to select it, again to type a number, then Enter.
 - There is no pre-roll before the start of the project.
 
+#### Auto rec (off by default)
+
+- With AUTO REC on, this machine starts recording when play is pressed on another machine or on the
+  tablet. Pressing play on this machine only plays. Stop on any machine ends the recording.
+- At least one track must be armed, otherwise it only plays.
+- Connecting while the others are already playing does not start a recording.
+- A recording cannot be re-aligned once started. Its offset with the leader is measured and
+  corrected on the next takes: do two or three short test takes first.
+- While recording, a pause, jump or loop made elsewhere is ignored.
+
 #### Project sync (off by default)
 
 - PROJECT SYNC copies the tempo map and the regions between the machines where it is on. It has to
@@ -1460,7 +1470,7 @@ with no region in its project shows the server's list.
 #### Good to know
 
 - The other machines start slightly late, then align within a second or two.
-- Recording is never started remotely. A recording machine ignores jumps and loops, but follows stop.
+- Recording is only started remotely where AUTO REC is on. A recording machine ignores jumps and loops, but follows stop.
 - Audio, items, tracks and effects are not transmitted. There is no password: use it on a trusted network.
 
 <a id="pkg-todoroki-osc-markers-curves-lua"></a>
