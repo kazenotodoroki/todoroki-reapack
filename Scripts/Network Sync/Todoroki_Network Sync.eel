@@ -1,9 +1,11 @@
 // @description Todoroki Network Sync - play, position (in beats) and loop synced between several REAPERs, with a song / part list
 // @author Todoroki
-// @version 0.13
+// @version 0.14
 // @changelog
-//   - Tablet page: vertical list with the same square look as the script window; songs can be folded
-//   - Only the server needs this update (works with 0.11 and 0.12 on the other machines)
+//   - AUTO REC button (off by default): this machine records when play is pressed on another one, and
+//     only plays when play is pressed on itself. MIDI learn works on it too
+//   - Tighter starts: each machine learns how late it really starts after play is pressed
+//   - Works with 0.11 and later on the other machines, but updating all of them gives tighter starts
 // @about
 //   # Todoroki Network Sync
 //
@@ -45,6 +47,16 @@
 //   - Click USER once to select it, again to type a number, then Enter.
 //   - There is no pre-roll before the start of the project.
 //
+//   ## Auto rec (off by default)
+//
+//   - With AUTO REC on, this machine starts recording when play is pressed on another machine or on the
+//     tablet. Pressing play on this machine only plays. Stop on any machine ends the recording.
+//   - At least one track must be armed, otherwise it only plays.
+//   - Connecting while the others are already playing does not start a recording.
+//   - A recording cannot be re-aligned once started. Its offset with the leader is measured and
+//     corrected on the next takes: do two or three short test takes first.
+//   - While recording, a pause, jump or loop made elsewhere is ignored.
+//
 //   ## Project sync (off by default)
 //
 //   - PROJECT SYNC copies the tempo map and the regions between the machines where it is on. It has to
@@ -68,7 +80,7 @@
 //   ## Good to know
 //
 //   - The other machines start slightly late, then align within a second or two.
-//   - Recording is never started remotely. A recording machine ignores jumps and loops, but follows stop.
+//   - Recording is only started remotely where AUTO REC is on. A recording machine ignores jumps and loops, but follows stop.
 //   - Audio, items, tracks and effects are not transmitted. There is no password: use it on a trusted network.
 
 // ---- Settings ---------------------------------------------------------------
@@ -101,7 +113,7 @@ o_idx = 7000; o_s = 8000; o_e = 9000; o_col = 10000; // scan buffers, sorted
 r_num = 6100;                    // region numbers
 cc_v = 11000; cc_t = 13100;      // last value / time of each CC (16 x 128)
 b_act = 17000; b_num = 18000; b_key = 19000; MAXB = 900;   // MIDI assignments
-// actions: 1 = select region, 2 = loop region, 10 = play / stop, 11 = pre-roll button
+// actions: 1 = select region, 2 = loop region, 10 = play / stop, 11 = pre-roll button, 12 = auto rec
 
 function now() ( time_precise(); );
 function snow() ( now() + clk; );        // shared clock (= server clock)
@@ -154,6 +166,9 @@ function make_T(org) local(p) (
   p = GetPlayPosition();
   // right after a start, REAPER may still report an old position
   norm_ps() == 1 && kps == 0 && abs(p - GetCursorPosition()) > 0.5 ? p = GetCursorPosition();
+  norm_ps() == 1 && kps == 0 ? (                 // own start: announce the position including the learned start lag
+    st_p = p; st_t = now(); st_wait = 1; p += start_lag;
+  ) : st_wait = 0;
   sprintf(#mT, "T %d %d %.6f %.6f %.6f %.9f\n", org, norm_ps(), t2q(GetCursorPosition()),
     t2q(p), snow(), Master_GetPlayRate(0));
 );
@@ -184,8 +199,22 @@ function start_at(p, cur) (
   SetEditCurPos(cur, 0, 0);
   reset_meas(1);
 );
-function apply_T(ps, curqn, qn, t, rate) local(mine, mycur, tg, e) (
+function has_armed() local(i, r) (
+  i = r = 0; loop(CountTracks(0), GetMediaTrackInfo_Value(GetTrack(0, i), "I_RECARM") > 0 ? r = 1; i += 1;); r;
+);
+function can_rec() (                             // without an armed track REAPER could show a warning and block
+  auto_rec && (has_armed() ? 1 : ( strcpy(#msg, "AUTO REC: no armed track, playing only"); msg_t = now() + 5; 0; ));
+);
+function rec_at(p, cur) (
+  SetEditCurPos(max(0, wrap_pos(p + rec_bias)), 0, 0);
+  Main_OnCommand(1013, 0);                       // Transport: Record
+  SetEditCurPos(cur, 0, 0);
+  reset_meas(3);
+);
+function apply_T(ps, curqn, qn, t, rate) local(mine, mycur, tg, e, pressed_play) (
   mine = norm_ps();
+  pressed_play = ps == 1 && (group_ps == 0 || group_ps == 2);   // -1 = just connected: not a press
+  group_ps = ps;
   is_rec() ? (
     ps == 0 ? OnStopButton();              // a recording machine only follows stop
   ) : (
@@ -199,7 +228,10 @@ function apply_T(ps, curqn, qn, t, rate) local(mine, mycur, tg, e) (
       SetEditCurPos(mycur, 0, 0);
     ) : (
       tg = target_at(qn, t, rate);
-      mine == 0 ? start_at(tg, mycur) : (
+      mine != 1 && pressed_play && can_rec() ? (
+        mine == 2 ? OnStopButton();
+        rec_at(tg, mycur);
+      ) : mine == 0 ? start_at(tg, mycur) : (
         mine == 2 ? OnPlayButton();
         e = wrap_err(GetPlayPosition() - tg);
         mine == 2 || abs(e) > 0.06 ? seek_to(tg, mycur) : SetEditCurPos(mycur, 0, 0);
@@ -222,7 +254,17 @@ function apply_L(sq, eq, r) local(s, e) (
 function on_heartbeat(qn, t, rate, lbpm) local(e, tol, mybpm) (
   mybpm = bpm_at(q2t(qn)); lead_bpm = lbpm;
   abs(mybpm - lbpm) > 0.02 ? bad_bpm += 1 : bad_bpm = 0;
-  norm_ps() == 1 && kps == 1 && !is_rec() && now() > m_from ? (
+  norm_ps() == 1 && kps == 1 && is_rec() && now() > m_from ? (      // recording: measure only, for the next take
+    m_sum += wrap_err(GetPlayPosition() - target_at(qn, t, rate)); m_n += 1;
+    m_n >= 4 ? (
+      e = m_sum / m_n; err_ms = e * 1000; have_err = 1;
+      m_after == 3 && abs(e) < 0.5 && bad_bpm == 0 ? (
+        rec_bias = max(-0.5, min(0.5, rec_bias - e));
+        sprintf(#o, "%d", floor(rec_bias * 1000000 + 500000.5)); SetExtState("TodorokiNetworkSync", "recbias", #o, 1);
+      );
+      m_n = 0; m_sum = 0; m_after = 0;
+    );
+  ) : norm_ps() == 1 && kps == 1 && now() > m_from ? (
     e = wrap_err(GetPlayPosition() - target_at(qn, t, rate));
     m_sum += e; m_n += 1;
     m_n >= 4 ? (
@@ -671,6 +713,7 @@ function run_client() (
   ) : (
     net_read(0);
     c_id[0] ? (
+      !joined ? group_ps = -1;
       !hello ? ( now() - c_rx[0] > 4 ? drop(0); ) : (
         now() - c_rx[0] > 15 ? drop(0);
         !joined ? (
@@ -705,13 +748,18 @@ function watch_local() local(ps, cur, rate, pos, pred, ch, prj) (
       abs(wrap_err(pos - pred)) > 0.2 ? ( ch = 1; grace = now() + 0.25; );
     );
     ch ? (
-      make_T(myid); leader = myid; !server ? pendT += 1; publish(#mT);
+      make_T(myid); leader = myid; group_ps = ps; !server ? pendT += 1; publish(#mT);
       next_h = now() + 0.2; have_err = 0; bad_bpm = 0;
     );
     // after the transport, so that the others already have the cursor in place
     v_dirty ? ( v_dirty = 0; make_V(myid); !server ? pendV += 1; publish(#mV); )
     : ps == 0 && arm >= 0 && !on_arm() ? arm = -1;      // cursor moved elsewhere by hand
     save_transport();
+    // how late this machine really starts after play is pressed
+    st_wait && ps == 1 && leader == myid && now() > st_t + 0.4 ? (
+      st_wait = 0; st_d = pos - st_p - (now() - st_t) * rate;
+      abs(st_d) < 0.3 ? ( start_lag = st_known ? (start_lag + st_d) * 0.5 : st_d; st_known = 1; );
+    );
     ps == 1 && leader == myid && now() > next_h ? (
       next_h = now() + 0.2;
       sprintf(#o, "H %d %.6f %.6f %.9f %.4f\n", myid, t2q(pos), snow(), rate, bpm_at(pos)); publish(#o);
@@ -788,7 +836,7 @@ function w_command(a, v) local(i, k) (
       read_loop(); ls = cs; le = ce;
       a == 1 ? select_region(k) : (a == 2) != is_looped(k) ? toggle_loop(k);
     );
-  ) : a == 10 ? ( norm_ps() != 1 ? OnPlayButton(); )
+  ) : a == 10 ? ( norm_ps() != 1 ? ( norm_ps() == 0 && can_rec() ? Main_OnCommand(1013, 0) : OnPlayButton(); ); )
   : a == 11 ? ( norm_ps() != 0 ? OnStopButton(); )
   : a == 12 && v <= 3 ? set_preroll(v, pre_user)
   : a == 13 ? set_preroll(3, v);
@@ -965,7 +1013,7 @@ function bind(act, num, key) local(i) (          // one control per button, one 
   bind_name(act, num); sprintf(#o, "Learned %s", #bn); say(#o);
 );
 function run_action(act, num) local(i, k) (
-  act == 10 ? toggle_play() : act == 11 ? set_preroll(num, pre_user) : (
+  act == 10 ? toggle_play() : act == 12 ? auto_rec = !auto_rec : act == 11 ? set_preroll(num, pre_user) : (
     k = -1; i = 0;
     loop(r_n[l_set], r_num[l_set * MAXR + i] == num ? k = l_set * MAXR + i; i += 1;);
     k >= 0 ? ( act == 1 ? select_region(k) : toggle_loop(k); );
@@ -1014,7 +1062,7 @@ function pressed(act, num, x, y, w, h) (
 );
 function waiting(act, num) ( learn && l_act == act && l_num == num; );
 function button(act, num, on, label, x, y, w, h) (
-  waiting(act, num) ? col(235, 150, 40) : on ? col(70, 150, 255) : col(58, 58, 63);
+  waiting(act, num) ? col(235, 150, 40) : on == 2 ? col(200, 45, 45) : on ? col(70, 150, 255) : col(58, 58, 63);
   gfx_rect(x, y, w, h);
   on || waiting(act, num) ? col(255, 255, 255) : col(175, 175, 182);
   learn ? bind_name(act, num) : strcpy(#bn, label);
@@ -1127,17 +1175,21 @@ function draw_head() local(t, bt2, bar, cml, fb, den, ps) (
   button(11, 1, pre_i == 1, "4", 136, 64, 48, 24) ? set_preroll(1, pre_user);
   button(11, 2, pre_i == 2, "8", 188, 64, 48, 24) ? set_preroll(2, pre_user);
   editing ? sprintf(#us, "%s_", #ed) : sprintf(#us, "USER %d", pre_user);
-  button(11, 3, pre_i == 3, #us, 240, 64, 88, 24) ? (
+  button(11, 3, pre_i == 3, #us, 240, 64, 78, 24) ? (
     editing ? commit_edit() : pre_i == 3 ? ( editing = 1; strcpy(#ed, ""); ) : set_preroll(3, pre_user);
   );
-  col(150, 150, 156); text("beats", 336, 64, gfx_w - 8, 24, 0);
+  col(150, 150, 156); text("beats", 323, 64, gfx_w - 84, 24, 0);
+  button(12, 0, auto_rec ? 2 : 0, "AUTO REC", gfx_w - 82, 64, 72, 24) ? auto_rec = !auto_rec;
   gfx_setfont(2); col(140, 140, 147);
   learn ? (
     col(250, 180, 80);
     strcpy(#o, now() < msg_t ? #msg : l_act ? "Now press a pad or move a control ..." : "Click a button or region to assign. Right click = remove");
   ) : editing ? strcpy(#o, "Type the number of beats, then Enter")
   : now() < msg_t ? ( col(250, 180, 80); strcpy(#o, #msg); )
-  : online && kps == 1 && leader != myid && bad_bpm > 2 ? (
+  : is_rec() ? (
+    col(255, 95, 95);
+    leader != myid && have_err ? sprintf(#o, "RECORDING   Offset with leader: %+.0f ms", err_ms) : strcpy(#o, "RECORDING");
+  ) : online && kps == 1 && leader != myid && bad_bpm > 2 ? (
     col(255, 165, 60);
     sprintf(#o, "Tempo differs: leader %.2f, here %.2f BPM", lead_bpm, bpm_at(t));
   ) : online && kps == 1 ? (
@@ -1194,7 +1246,8 @@ function setup() local(p, n, ch) (
     cur_prj = EnumProjects(-1, #prjfn);
     arm = -1; pre_i = 0; pre_user = 16;
     GetExtState(#o, "TodorokiNetworkSync", "preroll") && match("%d,%d", #o, p, n) ? ( pre_i = p; pre_user = n; );
-    bind_prj = -1;
+    bind_prj = -1; group_ps = server ? norm_ps() : -1;
+    GetExtState(#o, "TodorokiNetworkSync", "recbias") && match("%d", #o, p) ? rec_bias = p / 1000000 - 0.5;
     save_all();
     gfx_init("Todoroki Network Sync", 440, 560);
     gfx_setfont(4, "Arial", 28, 'b'); gfx_setfont(3, "Arial", 17, 'b');
