@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="Todoroki" commit="ff8bce00d40f0f04f60675443f3881cbf30bcf69">
+<index version="1" name="Todoroki" commit="bc67dc9abfe0246e891a0bb6b442d6f027931c4c">
   <category name="FX">
     <reapack name="RefLab.jsfx" type="effect" desc="RefLab - Multi-track referencing (spectrum, LUFS, loudness match, loops, band solo)">
       <metadata>
@@ -786,6 +786,12 @@
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The edit cursor is placed that far ahead, so REAPER's own play button uses the pre-roll too.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Click USER once to select it, again to type a number, then Enter.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab There is no pre-roll before the start of the project.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Auto rec (off by default)\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab With AUTO REC on, this machine starts recording when play is pressed on another machine or on the tablet. Pressing play on this machine only plays. Stop on any machine ends the recording.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab At least one track must be armed, otherwise it only plays.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Connecting while the others are already playing does not start a recording.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab A recording cannot be re-aligned once started. Its offset with the leader is measured and corrected on the next takes: do two or three short test takes first.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab While recording, a pause, jump or loop made elsewhere is ignored.\sa180\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Project sync (off by default)\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab PROJECT SYNC copies the tempo map and the regions between the machines where it is on. It has to be on at the server too.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab When a client turns it on (or reconnects), its tempo map and regions are REPLACED by the server's. After that, a change made on any machine goes to all the others.\par}
@@ -800,7 +806,7 @@
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Region assignments are saved in the project (save it) and follow the region number. The other ones are saved on the computer.\sa180\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Good to know\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The other machines start slightly late, then align within a second or two.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Recording is never started remotely. A recording machine ignores jumps and loops, but follows stop.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Recording is only started remotely where AUTO REC is on. A recording machine ignores jumps and loops, but follows stop.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Audio, items, tracks and effects are not transmitted. There is no password: use it on a trusted network.\sa180\par}
 }
 ]]></description>
@@ -834,6 +840,13 @@
         <changelog><![CDATA[- Tablet page: vertical list with the same square look as the script window; songs can be folded
 - Only the server needs this update (works with 0.11 and 0.12 on the other machines)]]></changelog>
         <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/ff8bce00d40f0f04f60675443f3881cbf30bcf69/Scripts/Network%20Sync/Todoroki_Network%20Sync.eel</source>
+      </version>
+      <version name="0.14" author="Todoroki" time="2026-12-28T13:41:37Z">
+        <changelog><![CDATA[- AUTO REC button (off by default): this machine records when play is pressed on another one, and
+  only plays when play is pressed on itself. MIDI learn works on it too
+- Tighter starts: each machine learns how late it really starts after play is pressed
+- Works with 0.11 and later on the other machines, but updating all of them gives tighter starts]]></changelog>
+        <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/bc67dc9abfe0246e891a0bb6b442d6f027931c4c/Scripts/Network%20Sync/Todoroki_Network%20Sync.eel</source>
       </version>
     </reapack>
   </category>
