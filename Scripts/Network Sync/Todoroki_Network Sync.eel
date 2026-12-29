@@ -1,11 +1,19 @@
 // @description Todoroki Network Sync - play, position (in beats) and loop synced between several REAPERs, with a song / part list
 // @author Todoroki
-// @version 0.14
+// @version 0.15
 // @changelog
-//   - AUTO REC button (off by default): this machine records when play is pressed on another one, and
-//     only plays when play is pressed on itself. MIDI learn works on it too
-//   - Tighter starts: each machine learns how late it really starts after play is pressed
-//   - Works with 0.11 and later on the other machines, but updating all of them gives tighter starts
+//   Everything new is off until you turn it on. Works with 0.11 and later on the other machines.
+//   - LISTEN ALONE, REC TRACKS and VIEW NOTES only appear when AUTO REC is on
+//   - LISTEN ALONE: play pressed on this machine is not sent to the others
+//   - REC TRACKS: choose the tracks that AUTO REC arms. They are disarmed while you listen on this machine
+//   - DOCK: docks the window, remembered. HIDE: keeps running without a window
+//   - New action "Network Sync show-hide": brings the window back, wherever it is
+//   - AUTO REC opens a small form at each recording, to comment, keep, reject or delete the take.
+//     VIEW NOTES shows them all in a grid (songs, sections, lanes)
+// @provides
+//   [main] .
+//   [main] Todoroki_Network Sync show-hide.lua
+//   [main] Todoroki_Network Sync Take Notes.lua
 // @about
 //   # Todoroki Network Sync
 //
@@ -16,7 +24,7 @@
 //
 //   - Run the script on one machine and leave the server IP empty: it is the server.
 //   - Run it on the others and type the server's local IP (for example 192.168.1.20).
-//   - Allow REAPER in the server's firewall (TCP port 9234). Keep the window open to stay in sync.
+//   - Allow REAPER in the server's firewall (TCP port 9234). Closing the window stops the sync (HIDE does not).
 //   - Use the same version of the script and the same tempo map on every machine.
 //   - Turn off smooth seek in REAPER's preferences, or jumps wait for the end of the bar.
 //
@@ -56,6 +64,41 @@
 //   - A recording cannot be re-aligned once started. Its offset with the leader is measured and
 //     corrected on the next takes: do two or three short test takes first.
 //   - While recording, a pause, jump or loop made elsewhere is ignored.
+//
+//   ## Listen alone (off by default)
+//
+//   - The LISTEN ALONE button appears when AUTO REC is on, and only works with it.
+//   - With LISTEN ALONE on, pressing play here while everything is stopped only plays on this machine.
+//     Nothing is sent until you stop. Recording from here, and stopping a common playback, are still sent.
+//   - If someone presses play on another machine meanwhile, this machine stops listening and follows.
+//
+//   ## Rec tracks
+//
+//   - The REC TRACKS button appears when AUTO REC is on. It opens the track list: click the tracks that AUTO REC has to arm. Saved in the project.
+//   - They are armed while AUTO REC is on, and disarmed while you listen from this machine (play pressed
+//     here), then armed again at stop or when a recording is started from another machine.
+//   - With no track chosen, the script never touches the record arm buttons.
+//
+//   ## Window
+//
+//   - DOCK docks or undocks the window. HIDE closes it but the sync goes on. To get it back, run the
+//     action "Todoroki_Network Sync show-hide" (give it a shortcut or a toolbar button).
+//   - A hidden window comes back by itself if the connection is lost while the transport is stopped.
+//   - Closing the window still stops the sync.
+//
+//   ## Take notes
+//
+//   - AUTO REC also starts Take Notes, and stops it when you turn AUTO REC off. A small form opens at each
+//     recording: comment the section being played, or the whole take. At stop: KEEP, REJECT (muted, can be
+//     kept again) or DELETE (items and audio files erased, no undo).
+//   - VIEW NOTES opens the grid: one tab per song, one column per section, one row per lane. Click a take to
+//     listen to it, keep, reject or delete it. Double click a section or a take to comment it.
+//   - In the grid, POPUP: OFF names the takes without showing the form. TURN OFF stops Take Notes, also for the
+//     next times AUTO REC is turned on, until you press VIEW NOTES.
+//   - Answers and comments go to the same take on every machine that runs Take Notes. All of them, and the
+//     server, need version 0.15. Without AUTO REC, run Take Notes from the action list.
+//   - While Take Notes runs, REAPER's own "save / delete new files" window is off. It is put back when Take
+//     Notes stops. This needs REAPER 7.74 or the SWS extension, else turn it off in the preferences.
 //
 //   ## Project sync (off by default)
 //
@@ -113,7 +156,7 @@ o_idx = 7000; o_s = 8000; o_e = 9000; o_col = 10000; // scan buffers, sorted
 r_num = 6100;                    // region numbers
 cc_v = 11000; cc_t = 13100;      // last value / time of each CC (16 x 128)
 b_act = 17000; b_num = 18000; b_key = 19000; MAXB = 900;   // MIDI assignments
-// actions: 1 = select region, 2 = loop region, 10 = play / stop, 11 = pre-roll button, 12 = auto rec
+// actions: 1 = select region, 2 = loop region, 10 = play / stop, 11 = pre-roll button, 12 = auto rec, 13 = listen alone
 
 function now() ( time_precise(); );
 function snow() ( now() + clk; );        // shared clock (= server clock)
@@ -127,6 +170,10 @@ function norm_ps() local(p) (            // 0 stop, 1 play, 2 pause
   p & 2 ? 2 : (p & 5) ? 1 : 0;
 );
 function is_rec() ( (GetPlayState() & 4) != 0; );
+function pub_ps() ( solo ? 0 : norm_ps(); );   // state for the others: listening alone = stopped
+function mark_take(t) (                        // same id on every machine, read by the Take Notes script
+  sprintf(#tk, "%.6f %.6f", t, now()); SetExtState("TodorokiNetworkSync", "take", #tk, 0);
+);
 function read_loop() (
   cs = ce = 0;
   GetSet_LoopTimeRange(0, 1, cs, ce, 0);
@@ -169,8 +216,10 @@ function make_T(org) local(p) (
   norm_ps() == 1 && kps == 0 ? (                 // own start: announce the position including the learned start lag
     st_p = p; st_t = now(); st_wait = 1; p += start_lag;
   ) : st_wait = 0;
-  sprintf(#mT, "T %d %d %.6f %.6f %.6f %.9f\n", org, norm_ps(), t2q(GetCursorPosition()),
-    t2q(p), snow(), Master_GetPlayRate(0));
+  mt_t = snow();
+  is_rec() && kps == 0 ? mark_take(mt_t);
+  sprintf(#mT, "T %d %d %.6f %.6f %.6f %.9f\n", org, pub_ps(), t2q(GetCursorPosition()),
+    t2q(p), mt_t, Master_GetPlayRate(0));
 );
 function make_L(org) (
   read_loop();
@@ -202,7 +251,31 @@ function start_at(p, cur) (
 function has_armed() local(i, r) (
   i = r = 0; loop(CountTracks(0), GetMediaTrackInfo_Value(GetTrack(0, i), "I_RECARM") > 0 ? r = 1; i += 1;); r;
 );
+// Tracks chosen for AUTO REC, marked in the project. rt_n = how many, 0 = the feature is off.
+function is_rt(tr) ( strcpy(#pe, ""); GetSetMediaTrackInfo_String(tr, "P_EXT:TodorokiNetSyncRec", #pe, 0); strcmp(#pe, "1") == 0; );
+function set_arm(tr, v) ( (GetMediaTrackInfo_Value(tr, "I_RECARM") > 0) != (v != 0) ? SetMediaTrackInfo_Value(tr, "I_RECARM", v); );
+function count_rt() local(i) ( i = rt_n = 0; loop(CountTracks(0), is_rt(GetTrack(0, i)) ? rt_n += 1; i += 1;); );
+function arm_tracks(v) local(i, tr) (
+  i = 0; loop(CountTracks(0), tr = GetTrack(0, i); is_rt(tr) ? set_arm(tr, v); i += 1;);
+  rt_armed = v;
+);
+function toggle_rt(tr) (
+  strcpy(#pe, is_rt(tr) ? "" : "1");
+  GetSetMediaTrackInfo_String(tr, "P_EXT:TodorokiNetSyncRec", #pe, 1); MarkProjectDirty(0);
+  rt_armed && !is_rec() ? set_arm(tr, strlen(#pe) != 0);
+  count_rt();
+);
+function watch_arm() local(c, p, want) (         // before watch_local: needs the previous transport state
+  c = GetProjectStateChangeCount(0); p = EnumProjects(-1);
+  p != rt_prj ? ( rt_prj = p; rt_armed = 0; listening = 0; rt_cnt = -1; );
+  c != rt_cnt && now() > rt_next ? ( rt_cnt = c; rt_next = now() + 0.3; count_rt(); );
+  norm_ps() == 0 ? listening = 0
+  : norm_ps() == 1 && kps == 0 && !is_rec() && now() > group_until ? listening = 1;    // play pressed here
+  want = auto_rec && rt_n && !listening;
+  want != rt_armed && !is_rec() ? arm_tracks(want);
+);
 function can_rec() (                             // without an armed track REAPER could show a warning and block
+  auto_rec && rt_n ? ( listening = 0; arm_tracks(1); );
   auto_rec && (has_armed() ? 1 : ( strcpy(#msg, "AUTO REC: no armed track, playing only"); msg_t = now() + 5; 0; ));
 );
 function rec_at(p, cur) (
@@ -211,7 +284,7 @@ function rec_at(p, cur) (
   SetEditCurPos(cur, 0, 0);
   reset_meas(3);
 );
-function apply_T(ps, curqn, qn, t, rate) local(mine, mycur, tg, e, pressed_play) (
+function follow_T(ps, curqn, qn, t, rate) local(mine, mycur, tg, e, pressed_play) (
   mine = norm_ps();
   pressed_play = ps == 1 && (group_ps == 0 || group_ps == 2);   // -1 = just connected: not a press
   group_ps = ps;
@@ -230,6 +303,7 @@ function apply_T(ps, curqn, qn, t, rate) local(mine, mycur, tg, e, pressed_play)
       tg = target_at(qn, t, rate);
       mine != 1 && pressed_play && can_rec() ? (
         mine == 2 ? OnStopButton();
+        mark_take(t);
         rec_at(tg, mycur);
       ) : mine == 0 ? start_at(tg, mycur) : (
         mine == 2 ? OnPlayButton();
@@ -241,6 +315,12 @@ function apply_T(ps, curqn, qn, t, rate) local(mine, mycur, tg, e, pressed_play)
   fixes = 0;
   grace = now() + 0.35;
   save_transport();
+);
+function end_solo() ( OnStopButton(); solo = 0; kps = 0; );
+function apply_T(ps, curqn, qn, t, rate) (
+  solo && ps == 1 ? ( is_rec() ? solo = 0 : end_solo(); );
+  solo ? ( group_ps = ps; solo_cur = curqn; solo_has = 1; )      // listening alone: only a start matters
+  : follow_T(ps, curqn, qn, t, rate);
 );
 function apply_L(sq, eq, r) local(s, e) (
   s = q2t(sq); e = q2t(eq);
@@ -543,6 +623,19 @@ function toggle_ps() (
   : ( ps_ask = now() + 4; strcpy(#msg, "Click again: tempo and regions REPLACED by the server's"); msg_t = ps_ask; );
 );
 
+// ---- Take notes -----------------------------------------------------------------
+// The Take Notes script talks to this one through ExtState. Line: "take_id K|X note" (keep / reject).
+function note_in(s) (
+  GetExtState(#ni, "TodorokiNetworkSync", "note_in") && strlen(#ni) && strlen(#ni) < 4000 ? strcat(#ni, "\n") : strcpy(#ni, "");
+  strcat(#ni, s); SetExtState("TodorokiNetworkSync", "note_in", #ni, 0);
+);
+function poll_notes() (
+  (server || joined) && GetExtState(#no, "TodorokiNetworkSync", "note_out") && strlen(#no) ? (
+    SetExtState("TodorokiNetworkSync", "note_out", "", 0);
+    strlen(#no) < 2000 ? ( strcpy(#nl, "N "); sprintf(#nn, "%d ", myid); strcat(#nl, #nn); strcat(#nl, #no); strcat(#nl, "\n"); publish(#nl); );
+  );
+);
+
 // ---- Messages -----------------------------------------------------------------
 function add_clock(t0, ts) local(t1) (
   t1 = now();
@@ -599,6 +692,12 @@ function handle(i) local(o, a, b, c, d, e, f, g, k, p) (   // line in #line, con
     match("H %d %f %f %f %f", #line, o, a, b, c, d) ? (
       server ? ( sprintf(#o, "%s\n", #line); broadcast(#o); );
       o == leader && o != myid && pendT == 0 ? on_heartbeat(a, b, c, d);
+      send_to(i, "A\n");
+    );
+  ) : k == 'N' ? (                                // note on a take
+    match("N %d %0s", #line, o, #nm) ? (
+      server ? ( strcpy(#nl, #line); strcat(#nl, "\n"); broadcast(#nl); );
+      o != myid ? note_in(#nm);
       send_to(i, "A\n");
     );
   ) : k == 'U' && !server ? (                     // project sync on / off at the server
@@ -730,9 +829,19 @@ function run_client() (
 );
 
 // ---- Changes made by the local user -------------------------------------------
+function watch_solo() (                          // 1 = listening alone, nothing is sent
+  solo && norm_ps() == 0 ? (
+    solo = 0; kps = 0;
+    solo_has && SYNC_CURSOR && abs(GetCursorPosition() - kcur) <= 0.000001 ? (     // moved by the others meanwhile
+      SetEditCurPos(q2t(solo_cur), 0, 0); kcur = GetCursorPosition();
+    );
+  );
+  !solo && auto_rec && local_play && norm_ps() == 1 && kps == 0 && !is_rec() && now() > group_until ? ( solo = 1; solo_has = 0; );
+  solo;
+);
 function watch_local() local(ps, cur, rate, pos, pred, ch, prj) (
   prj = EnumProjects(-1, #prjfn);
-  prj != cur_prj ? ( cur_prj = prj; arm = -1; save_all(); ) : (
+  prj != cur_prj ? ( cur_prj = prj; arm = -1; solo = 0; save_all(); ) : !watch_solo() ? (
     read_loop();
     SYNC_LOOP && (force_pub || abs(cs - ls) > 0.000001 || abs(ce - le) > 0.000001 || crep != lrep) ? (
       save_loop(); make_L(myid); !server ? pendL += 1; publish(#mL);
@@ -768,7 +877,7 @@ function watch_local() local(ps, cur, rate, pos, pred, ch, prj) (
 );
 
 // ---- Window ---------------------------------------------------------------------
-HEAD = 116; ROW_S = 30; ROW_P = 25;
+HEAD = 144; ROW_S = 30; ROW_P = 25;
 function col(r, g, b) ( gfx_set(r / 255, g / 255, b / 255); );
 function text(s, x, y, x2, h, flags) ( gfx_x = x; gfx_y = y; gfx_drawstr(s, flags | 4, x2, y + h); );
 function in(x, y, w, h) ( mouse_x >= x && mouse_x < x + w && mouse_y >= y && mouse_y < y + h; );
@@ -806,7 +915,7 @@ function json_text(s) local(p, c) (              // quoted and escaped, in #js
   strcat(#js, "\"");
 );
 function w_state(i) local(t, ps, b, bar, cml, fb, den, n, k) (
-  read_loop(); ps = norm_ps(); t = cur_time();
+  read_loop(); ps = pub_ps(); t = cur_time();
   b = TimeMap2_timeToBeats(0, t, bar, cml, fb, den) + 0.0001; den < 1 ? den = 4;
   n = k = 0; loop(MAXC, c_in[k] ? n += 1; k += 1;);
   json_text(now() < msg_t ? #msg : "");
@@ -836,7 +945,7 @@ function w_command(a, v) local(i, k) (
       read_loop(); ls = cs; le = ce;
       a == 1 ? select_region(k) : (a == 2) != is_looped(k) ? toggle_loop(k);
     );
-  ) : a == 10 ? ( norm_ps() != 1 ? ( norm_ps() == 0 && can_rec() ? Main_OnCommand(1013, 0) : OnPlayButton(); ); )
+  ) : a == 10 ? ( solo ? end_solo(); group_until = now() + 0.5; norm_ps() != 1 ? ( norm_ps() == 0 && can_rec() ? Main_OnCommand(1013, 0) : OnPlayButton(); ); )
   : a == 11 ? ( norm_ps() != 0 ? OnStopButton(); )
   : a == 12 && v <= 3 ? set_preroll(v, pre_user)
   : a == 13 ? set_preroll(3, v);
@@ -1013,7 +1122,7 @@ function bind(act, num, key) local(i) (          // one control per button, one 
   bind_name(act, num); sprintf(#o, "Learned %s", #bn); say(#o);
 );
 function run_action(act, num) local(i, k) (
-  act == 10 ? toggle_play() : act == 12 ? auto_rec = !auto_rec : act == 11 ? set_preroll(num, pre_user) : (
+  act == 10 ? toggle_play() : act == 12 ? auto_rec = !auto_rec : act == 13 ? ( auto_rec ? local_play = !local_play : say("LISTEN ALONE needs AUTO REC"); ) : act == 11 ? set_preroll(num, pre_user) : (
     k = -1; i = 0;
     loop(r_n[l_set], r_num[l_set * MAXR + i] == num ? k = l_set * MAXR + i; i += 1;);
     k >= 0 ? ( act == 1 ? select_region(k) : toggle_loop(k); );
@@ -1069,6 +1178,35 @@ function button(act, num, on, label, x, y, w, h) (
   waiting(act, num) ? strcpy(#bn, "...");
   gfx_setfont(2); text(#bn, x, y, x + w, h, 1);
   pressed(act, num, x, y, w, h);
+);
+function plain(on, label, x, y, w, h) (          // button without MIDI learn
+  on ? col(70, 150, 255) : col(58, 58, 63);
+  gfx_rect(x, y, w, h);
+  on ? col(255, 255, 255) : col(175, 175, 182);
+  gfx_setfont(2); text(label, x, y, x + w, h, 1);
+  click && in(x, y, w, h) ? ( click = 0; 1; );
+);
+function draw_tracks() local(i, n, y, tr, on) (  // choice of the tracks armed by AUTO REC
+  i = 0; n = CountTracks(0);
+  scroll = max(0, min(scroll, n * ROW_P - (gfx_h - HEAD)));
+  y = HEAD - scroll;
+  loop(n,
+    y + ROW_P > HEAD && y < gfx_h ? (
+      tr = GetTrack(0, i); on = is_rt(tr);
+      on ? col(84, 40, 42) : col(33, 33, 36);
+      gfx_rect(0, y, gfx_w, ROW_P - 1);
+      on ? col(225, 60, 60) : col(80, 80, 86);
+      gfx_rect(12, y + 6, 12, 12);
+      strcpy(#nm, ""); GetSetMediaTrackInfo_String(tr, "P_NAME", #nm, 0);
+      strlen(#nm) ? sprintf(#o, "%d   ", i + 1) : sprintf(#o, "%d   Track %d", i + 1, i + 1);
+      strcat(#o, #nm);
+      on ? col(255, 255, 255) : col(190, 190, 196);
+      gfx_setfont(1); text(#o, 36, y, gfx_w - 10, ROW_P, 0);
+      click && mouse_y >= HEAD && in(0, y, gfx_w, ROW_P - 1) ? ( click = 0; toggle_rt(tr); );
+    );
+    y += ROW_P; i += 1;
+  );
+  n == 0 ? ( col(150, 150, 156); gfx_setfont(1); text("No tracks in this project", 14, HEAD + 14, gfx_w - 10, 20, 0); );
 );
 function draw_list() local(set, base, i, k, y, h, q, here, part, song, c, bar, x, total) (
   set = r_n[0] == 0 && !server && joined && r_n[1] > 0;   // no region here: show the server's list
@@ -1180,12 +1318,22 @@ function draw_head() local(t, bt2, bar, cml, fb, den, ps) (
   );
   col(150, 150, 156); text("beats", 323, 64, gfx_w - 84, 24, 0);
   button(12, 0, auto_rec ? 2 : 0, "AUTO REC", gfx_w - 82, 64, 72, 24) ? auto_rec = !auto_rec;
+  auto_rec ? (                                   // these two only exist with AUTO REC
+    button(13, 0, local_play, "LISTEN ALONE", 12, 92, 104, 24) ? local_play = !local_play;
+    rt_n ? sprintf(#us, "REC TRACKS: %d", rt_n) : strcpy(#us, "REC TRACKS");
+    plain(view, #us, 120, 92, 98, 24) ? ( view = !view; scroll = 0; );
+    plain(0, "VIEW NOTES", 222, 92, 82, 24) ? want_notes = 1;
+  ) : view = 0;
+  plain(gfx_dock(-1) & 1, "DOCK", gfx_w - 130, 92, 58, 24) ? gfx_dock(gfx_dock(-1) & 1 ? 0 : 1);
+  plain(0, "HIDE", gfx_w - 68, 92, 58, 24) ? want_hide = 1;
   gfx_setfont(2); col(140, 140, 147);
   learn ? (
     col(250, 180, 80);
     strcpy(#o, now() < msg_t ? #msg : l_act ? "Now press a pad or move a control ..." : "Click a button or region to assign. Right click = remove");
   ) : editing ? strcpy(#o, "Type the number of beats, then Enter")
   : now() < msg_t ? ( col(250, 180, 80); strcpy(#o, #msg); )
+  : view ? strcpy(#o, "Click the tracks that AUTO REC has to arm (saved in the project)")
+  : solo ? ( col(120, 180, 255); strcpy(#o, "Listening alone: the other machines do not play"); )
   : is_rec() ? (
     col(255, 95, 95);
     leader != myid && have_err ? sprintf(#o, "RECORDING   Offset with leader: %+.0f ms", err_ms) : strcpy(#o, "RECORDING");
@@ -1201,27 +1349,83 @@ function draw_head() local(t, bt2, bar, cml, fb, den, ps) (
     w_ok ? sprintf(#o, "Tablet: open http://IP-OF-THIS-COMPUTER:%d in its browser", port + 1)
     : sprintf(#o, "Tablet page: port %d busy, retrying ...", port + 1);
   ) : strcpy(#o, "Click = select   Double click = play   Close window = stop sync");
-  text(#o, 12, 93, gfx_w - 8, 18, 0);
+  text(#o, 12, 121, gfx_w - 8, 18, 0);
 );
 function draw() (
   click = (mouse_cap & 1) && !(last_cap & 1); rclick = (mouse_cap & 2) && !(last_cap & 2); last_cap = mouse_cap;
   mouse_wheel != 0 ? ( scroll = max(0, scroll - mouse_wheel * 0.5); mouse_wheel = 0; );
   col(27, 27, 30); gfx_rect(0, 0, gfx_w, gfx_h);
-  draw_list(); draw_head();
+  view ? draw_tracks() : draw_list(); draw_head();
   gfx_update();
 );
 
+function open_win(back) (                        // back = window shown again: at a place that is on the screen
+  back ? gfx_init("Todoroki Network Sync", 440, 588, dock, 100, 100) : gfx_init("Todoroki Network Sync", 440, 588, dock);
+  gfx_setfont(4, "Arial", 28, 'b'); gfx_setfont(3, "Arial", 17, 'b');
+  gfx_setfont(2, "Arial", 13); gfx_setfont(1, "Arial", 16);
+);
+function check_notes() local(d) (
+  notes_on = GetExtState(#o, "TodorokiTakeNotes", "alive") && match("%f", #o, d) && abs(now() - d) < 5;
+);
+function start_notes(show) local(p, n, c, id) (  // the Take Notes script is next to this one
+  strcpy(#sf, ""); get_action_context(#sf, ctx_a, ctx_b, ctx_c, ctx_d, ctx_e);
+  p = n = 0;
+  loop(strlen(#sf), c = str_getchar(#sf, p); p += 1; c == '/' || c == '\\' ? n = p;);
+  strcpy_substr(#sd, #sf, 0, n); strcat(#sd, "Todoroki_Network Sync Take Notes.lua");
+  id = n ? AddRemoveReaScript(1, 0, #sd, 1) : 0;
+  id ? (
+    SetExtState("TodorokiTakeNotes", "by_ns", "1", 0); SetExtState("TodorokiTakeNotes", "open", show ? "1" : "", 0);
+    Main_OnCommand(id, 0); notes_on = 1;
+  ) : say("Take Notes script not found next to this one");
+);
+function watch_notes() (                         // Take Notes runs while AUTO REC is on
+  want_notes ? (
+    want_notes = 0; check_notes();
+    SetExtState("TodorokiTakeNotes", "auto", "", 1);
+    notes_on ? SetExtState("TodorokiTakeNotes", "list", "1", 0) : start_notes(1);
+  );
+  auto_rec != notes_auto && !is_rec() ? (
+    notes_auto = auto_rec; check_notes();
+    !auto_rec ? ( notes_on ? SetExtState("TodorokiTakeNotes", "quit", "1", 0); )
+    : notes_on ? SetExtState("TodorokiTakeNotes", "quit", "", 0)
+    : !(GetExtState(#o, "TodorokiTakeNotes", "auto") && strcmp(#o, "0") == 0) ? start_notes(0);
+  );
+);
+function watch_window() local(d) (
+  now() > next_alive ? (
+    next_alive = now() + 1; sprintf(#o, "%.3f", now()); SetExtState("TodorokiNetworkSync", "alive", #o, 0);
+  );
+  watch_notes();
+  GetExtState(#o, "TodorokiNetworkSync", "show") && strlen(#o) ? (       // from the show-hide action
+    SetExtState("TodorokiNetworkSync", "show", "", 0);
+    hidden ? want_show = 1 : want_hide = 1;
+  );
+  online || norm_ps() ? off_t = now();
+  hidden && now() - off_t > 5 ? want_show = 1;                            // connection lost: do not hide it
+  !hidden ? (
+    d = gfx_dock(-1);
+    d != dock ? ( dock = d; sprintf(#o, "%d", dock); SetExtState("TodorokiNetworkSync", "dock", #o, 1); );
+  );
+  want_hide && !hidden ? ( hidden = 1; editing = learn = l_act = 0; gfx_quit(); )
+  : want_show && hidden ? ( hidden = 0; last_cap = 0; open_win(1); );
+  want_hide = want_show = 0;
+);
+
 function tick() local(ch) (
+  watch_arm();
   server || joined ? watch_local();   // local gestures first, then the network
-  watch_regions(); watch_project(); watch_binds(); poll_midi();
+  watch_regions(); watch_project(); watch_binds(); poll_midi(); poll_notes();
   server ? run_server() : run_client();
   server && online && TABLET && port < 65535 ? run_web();
-  draw();
-  ch = gfx_getchar();
-  ch > 0 ? key_pressed(ch);
-  ch >= 0 ? defer("tick();");
+  hidden ? ch = 0 : (
+    draw();
+    ch = gfx_getchar();
+    ch > 0 ? key_pressed(ch);
+  );
+  ch >= 0 ? ( watch_window(); defer("tick();"); );
 );
 function quit() local(i) ( 
+  notes_auto ? SetExtState("TodorokiTakeNotes", "quit", "1", 0);
   i = 0; loop(MAXC, drop(i); i += 1;);
   i = 0; loop(MAXW, w_drop(i); i += 1;);
   server ? ( tcp_listen_end(port); w_ok ? tcp_listen_end(port + 1); );
@@ -1249,9 +1453,10 @@ function setup() local(p, n, ch) (
     bind_prj = -1; group_ps = server ? norm_ps() : -1;
     GetExtState(#o, "TodorokiNetworkSync", "recbias") && match("%d", #o, p) ? rec_bias = p / 1000000 - 0.5;
     save_all();
-    gfx_init("Todoroki Network Sync", 440, 560);
-    gfx_setfont(4, "Arial", 28, 'b'); gfx_setfont(3, "Arial", 17, 'b');
-    gfx_setfont(2, "Arial", 13); gfx_setfont(1, "Arial", 16);
+    GetExtState(#o, "TodorokiNetworkSync", "dock") && match("%d", #o, p) ? dock = p;
+    SetExtState("TodorokiNetworkSync", "show", "", 0); SetExtState("TodorokiNetworkSync", "note_out", "", 0);
+    off_t = now(); rt_prj = rt_cnt = -1;
+    open_win(0);
     x_from = -1; ps_prj = EnumProjects(-1, #ps_fn);
     reg_cnt = -1; sel_row = last_row = -1;
     server && TABLET ? w_page();
