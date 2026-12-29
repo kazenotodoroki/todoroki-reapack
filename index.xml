@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="Todoroki" commit="0e553a216e19222199b5d4b0a4c8b1b1fa2c3844">
+<index version="1" name="Todoroki" commit="b393c134050eec2236eef2b0a345368a414b7c23">
   <category name="FX">
     <reapack name="RefLab.jsfx" type="effect" desc="RefLab - Multi-track referencing (spectrum, LUFS, loudness match, loops, band solo)">
       <metadata>
@@ -97,7 +97,7 @@
 \widowctrl\hyphauto
 
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 Harmony\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 ChordMachineGun 2 as a JSFX on the track: the same chords, colors, voicing and voice leading engine, the same MIDI out (one channel per voice, doublings, drone), without the Ctrl / Alt / Space shortcuts: everything is on screen.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Whole chords from one key or one click, on the track: colors, voicing, voice leading, one MIDI channel per voice, doublings, drone. Everything is on screen. Inspired by ChordMachineGun and ChordGun (pandabot / Ben Johnson, MIT license).\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Grid of the degrees of the key (keys 1-7 or the numeric keypad play them)\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Rows: Borrow (parallel modes, scale of the chord), PLR (neo-Riemannian), Substitutions\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Colors 7 9 11 13 sus2 sus4 no3 on every chord\par}
@@ -195,6 +195,48 @@
   chords played on the MIDI keyboard recognised and voiced again, Rain inside]]></changelog>
         <source>https://github.com/kazenotodoroki/todoroki-reapack/raw/922139be28db27c943ba8f73c39c57a12cca5c22/FX/Todoroki%20Harmony.jsfx</source>
       </version>
+      <version name="0.17" author="Todoroki" time="2026-12-29T15:17:25Z">
+        <changelog><![CDATA[- FULL fills the plugin window only: the script "Todoroki_Fullscreen" is no longer used
+- Readable interface: all the texts are about 45 % bigger, greys with more contrast, bigger buttons
+- The interface grows with the window (large or 4K screens)
+- Texts wrap to the width of their panel; labels no longer cut or on top of each other
+- PLAY: the right panel in three tabs (MIDI, VOICING, VOICES) instead of one long scroll
+- PLAY: the history strip is no longer cut at the bottom of the window
+- Fifth degree shown as V (it was "VC")
+- Rain, Pendulum and Orbit are now only inside Harmony; new README
+- Keypad + / -: the NEXT chord is voiced moving up / down (the upper voices rise or fall, the top
+  voice leading, the bass free; no parallel fifths / octaves, no crossings, tendency tones resolve).
+  Press again to cancel. Octave: keypad * and /
+- LEAD renamed SMOOTH (voice leading)
+- Rain, Pendulum, Orbit: smoother animation, HQ / LITE, 32-line log, ignore impacts per line,
+  click in the void deselects, no LOG button in full screen
+- Rain: up to 5 more sources (SOURCES page), each with its notes and MIDI channel
+- Rain, Pendulum, Orbit: full screen (16:9), impact console, MIDI triggers (Gate / Toggle /
+  Restart, Learn), RESTART button
+- Pendulum, Orbit: the orbs go back to their start when stopped; start set by dragging an orb;
+  finer Spread (0.1 %)
+- Cosmic look for Rain, Pendulum and Orbit (nebula, neon lines, luminous orbs with trails)
+- Orbit: shapes (circle, triangle, diamond, hexagon); web between the orbs
+- Tabs on their own row (PENDULUM and ORBIT were hidden in a narrow window)
+- PENDULUM and ORBIT tabs: orbs that play when they cross lines, own MIDI channels (3 and 4),
+  following Harmony's chords
+- Tabs PROGRESSIONS (the library of every scale), MODULATION (paths to any key),
+  SKETCH (7 slots), HISTORY (exact replay); next-chord hints on the degree pads; history strip
+- Drag and drop of chords, progressions, sketches and history onto tracks, INSERT at the edit cursor
+  (with the action Todoroki_Harmony Bridge)
+- Doublings per voice (menu, Custom..., clear)
+- Rain: PRESETS menu (8 presets, 10 slots of your own)
+- ADD VOICES (bass -8va, root below, root / 3rd / 5th / 7th / top +8va), also on chords played live
+- CHORDS OUT / MUTED: Rain alone
+- Rain: one choice for the notes (Scale, Harmony, Progression, Sequence), texts no longer drift
+- Play page like Chorder: degree pads, Borrowed / PLR / Substitutions rows, long press = variants and colors
+- Rain: RUN / STOP, starts stopped, channel 2, follows Harmony's chords, keys no longer make drops
+- One self-contained file
+- First version: grid, colors, borrowed / PLR / substitution rows,
+  voicing and voice leading engine, MIDI channels per voice, doublings, drone, CC sliders,
+  chords played on the MIDI keyboard recognised and voiced again, Rain inside]]></changelog>
+        <source>https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/FX/Todoroki%20Harmony.jsfx</source>
+      </version>
     </reapack>
     <reapack name="Todoroki_DS-8 Distortion Compressor.jsfx" type="effect" desc="DS-8 Distortion Compressor (Distressor style)">
       <metadata>
@@ -282,61 +324,6 @@
         <source>https://github.com/kazenotodoroki/todoroki-reapack/raw/0e553a216e19222199b5d4b0a4c8b1b1fa2c3844/Python%20Utilities/Todoroki_FXLIST_FX_lua_Creator.py</source>
       </version>
     </reapack>
-    <reapack name="Todoroki_Sampling_05_Reaper_To_DS.py" type="script" desc="Reaper To DecentSampler">
-      <metadata>
-        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
-{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
-\widowctrl\hyphauto
-
-{\pard \ql \f0 \sa180 \li0 \fi0 Step 5 of the sampling workflow (see Regions Creator): creates a DecentSampler library from the samples rendered in REAPER. External tool: run it with Python, outside REAPER.\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 Choose the folder of the WAV files, then type the name of the library in the console.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab File names: {\f1 Mic_C4_064_RR1.wav} (microphone, note, velocity, round robin). Velocity and round robin are optional.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab C3 is MIDI note 60. Samples recorded with Regions Creator 1.0 are named 2 octaves too high (C4 was note 48).\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The files are {\b moved} to a {\f1 Samples} folder. Files without a note in their name are taken as reverb impulse responses and moved to {\f1 IR}. Work on a copy of your renders.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab It writes {\f1 <name>.dspreset} and {\f1 DSLibraryInfo.xml}.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The interface has, for each microphone: volume, attack, decay, sustain, release and, when there are impulse responses, a reverb menu and its mix.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Round robins are played at random.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Velocities: the number in the name is the {\b top} of the layer. Name the loudest layer 127, otherwise the hits above it play nothing.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Background picture: put your own {\f1 background.jpg} in the {\f1 Images} folder.\sa180\par}
-}
-]]></description>
-      </metadata>
-      <version name="1.0" author="Todoroki" time="2026-10-20T13:57:10Z">
-        <changelog><![CDATA[Première version]]></changelog>
-        <source>https://github.com/kazenotodoroki/todoroki-reapack/raw/e61beadd389e89043492eab7db447b4f837003b8/Python%20Utilities/Todoroki_Sampling_05_Reaper_To_DS.py</source>
-      </version>
-      <version name="1.1" author="Todoroki" time="2026-12-29T11:52:50Z">
-        <changelog><![CDATA[- Round robins without a velocity in the name (Mic_C4_RR1.wav) no longer stop the tool
-- Notes are written as MIDI numbers with C3 = 60, as in Regions Creator 1.1 and Kontakt]]></changelog>
-        <source>https://github.com/kazenotodoroki/todoroki-reapack/raw/0e553a216e19222199b5d4b0a4c8b1b1fa2c3844/Python%20Utilities/Todoroki_Sampling_05_Reaper_To_DS.py</source>
-      </version>
-    </reapack>
-    <reapack name="Todoroki_Sampling_05_Reaper_To_Kontakt.py" type="script" desc="Reaper To Kontakt">
-      <metadata>
-        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
-{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
-\widowctrl\hyphauto
-
-{\pard \ql \f0 \sa180 \li0 \fi0 Step 5 of the sampling workflow (see Regions Creator): renames and sorts the samples rendered in REAPER, ready to be dropped into Kontakt. It does not create a Kontakt instrument. External tool: run it with Python, outside REAPER.\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 Choose the folder of the WAV files. Names: {\f1 Mic_C4_064_RR1.wav} (microphone, note, velocity, round robin). Velocity and round robin are optional.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The note becomes its MIDI number, with C3 = 60: {\f1 Mic_C4_064_RR1.wav} becomes {\f1 Mic_072_064_RR1.wav}.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab One folder per microphone when there are several.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab One folder per round robin inside it: {\f1 group_01}, {\f1 group_02}...\sa180\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 The files are {\b moved and renamed} in place: work on a copy of your renders.\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 {\b Samples recorded with Regions Creator 1.0:} C4 was MIDI note 48 there, and this tool numbers C4 as 72. After importing them into Kontakt, move them 2 octaves down.\par}
-}
-]]></description>
-      </metadata>
-      <version name="1.0" author="Todoroki" time="2026-10-20T13:57:10Z">
-        <changelog><![CDATA[Première version]]></changelog>
-        <source>https://github.com/kazenotodoroki/todoroki-reapack/raw/e61beadd389e89043492eab7db447b4f837003b8/Python%20Utilities/Todoroki_Sampling_05_Reaper_To_Kontakt.py</source>
-      </version>
-      <version name="1.1" author="Todoroki" time="2026-12-29T11:52:50Z">
-        <changelog><![CDATA[- Round robins without a velocity in the name (Mic_C4_RR1.wav) are sorted into their group folders
-- Regions Creator 1.1 now uses the same octaves (C3 = 60): no more 2-octave shift]]></changelog>
-        <source>https://github.com/kazenotodoroki/todoroki-reapack/raw/0e553a216e19222199b5d4b0a4c8b1b1fa2c3844/Python%20Utilities/Todoroki_Sampling_05_Reaper_To_Kontakt.py</source>
-      </version>
-    </reapack>
   </category>
   <category name="Scripts">
     <reapack name="Todoroki_FXLISTER_FX Param_idx_Lister.lua" type="script" desc="FX Param_idx Lister">
@@ -372,13 +359,12 @@
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The project tempo is set to 120 BPM. Use a new project.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab First and last note: a note with its octave, {\f1 C4}, {\f1 C#4} or {\f1 Bb2}. The names of the regions use sharps.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab C3 is MIDI note 60, as in Kontakt. REAPER calls this note C4 with its default setting.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Before version 1.1, C4 was MIDI note 48: samples recorded with version 1.0 have names 2 octaves too high for the Python tools.\sa180\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Before version 1.1, C4 was MIDI note 48: the names made by version 1.0 are 2 octaves higher than the names made now.\sa180\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 {\b The whole workflow}\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 1.\tx360\tab {\b Regions Creator}: regions and MIDI notes. Send the track to the instrument and record it, one track per microphone. Name each track after its microphone.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 2.\tx360\tab {\b Session Cleaner}: removes what is outside the samples.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 3.\tx360\tab {\b Loops Creator} (only for sustained sounds): makes the loops.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 4.\tx360\tab {\b Select Regions to export}: chooses what to render. Render with the pattern {\f1 $track$region}, which gives {\f1 Mic_C4_064_RR1.wav}.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 5.\tx360\tab {\b Reaper To DecentSampler} or {\b Reaper To Kontakt} (Python): builds or sorts the library.\sa180\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 4.\tx360\tab {\b Select Regions to export}: chooses what to render. Render with the pattern {\f1 $track$region}, which gives {\f1 Mic_C4_064_RR1.wav}.\sa180\par}
 }
 ]]></description>
       </metadata>
@@ -458,16 +444,17 @@
         <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/e61beadd389e89043492eab7db447b4f837003b8/Scripts/Todoroki_Sampling_04_Select_Regions_to_export.lua</source>
       </version>
     </reapack>
-    <reapack name="Todoroki_ZLEQ2 Curve Import.lua" type="script" desc="Todoroki ZLEQ2 Curve Import - AutoEQ / Open Sound Meter curves to ZL Equalizer 2">
+    <reapack name="Todoroki_ZLEQ2 Curve Import.lua" type="script" desc="Todoroki ZLEQ2 Curve Import (experimental) - AutoEQ / Open Sound Meter curves to ZL Equalizer 2">
       <metadata>
         <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
 {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
 \widowctrl\hyphauto
 
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 Todoroki ZLEQ2 Curve Import\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 {\b Experimental}: check the bands in ZL Equalizer 2 before you rely on them.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 Reads a curve and turns it into bands for {\b ZL Equalizer 2} (ZL Audio).\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 Select the track that holds ZL Equalizer 2, run the script and choose the file. The windows are in French; answer {\f1 o} (yes) or {\f1 n} (no). Your settings are remembered.\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 | Field | Meaning | |---|---| | Bandes max | number of bands, 1 to 24 | | Inverser | {\f1 o} for a measurement (makes its correction), {\f1 n} for a curve that is already a correction | | Freq min, Freq max | range to correct, in Hz | | Boost max, Cut max, Q max | limits of the bands | | Lissage 1/N oct | smoothing: 6 = 1/6 octave, 0 = none | | Pente cible | slope of the target, in dB per octave | | Shelves aux extremites | allow shelves at both ends | | Sortie | outputs: A, C, M or several letters (see below) | | Preamp -> Output Gain | also sets the output gain, to avoid clipping |\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Select the track that holds ZL Equalizer 2, run the script and choose the file. Answer {\f1 y} (yes) or {\f1 n} (no). Your settings are remembered.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 | Field | Meaning | |---|---| | Max bands | number of bands, 1 to 24 | | Invert | {\f1 y} for a measurement (makes its correction), {\f1 n} for a curve that is already a correction | | Min freq, Max freq | range to correct, in Hz | | Max boost, Max cut, Max Q | limits of the bands | | Smoothing 1/N oct | smoothing: 6 = 1/6 octave, 0 = none | | Target slope | slope of the target, in dB per octave | | Shelves at both ends | allow shelves at both ends | | Output | outputs: A, C, M or several letters (see below) | | Preamp -> Output Gain | also sets the output gain, to avoid clipping |\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 For a ParametricEQ file, only the last two fields are asked.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 Accepted files:\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b AutoEQ}: ParametricEQ.txt (filters taken as they are), GraphicEQ.txt, AutoEQ CSV (equalization / error_smoothed / raw + target columns)\par}
@@ -485,6 +472,11 @@
         <changelog><![CDATA[Premiere version]]></changelog>
         <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/050f4c3c4da8dcc15d0e3a4dc83d46eadaf7006a/Scripts/Todoroki_ZLEQ2%20Curve%20Import.lua</source>
       </version>
+      <version name="1.1" author="Todoroki" time="2026-12-29T15:17:25Z">
+        <changelog><![CDATA[- Everything in English; answer y (yes) or n (no)
+- Marked as experimental: check the result by ear and in ZL Equalizer 2]]></changelog>
+        <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Todoroki_ZLEQ2%20Curve%20Import.lua</source>
+      </version>
     </reapack>
   </category>
   <category name="Scripts/Analog Obsession Catalogue">
@@ -495,7 +487,7 @@
 \widowctrl\hyphauto
 
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 Todoroki Analog Obsession Catalogue\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 Opens, in your web browser, a filterable catalogue of all the free Analog Obsession plugins (62 plugins + 6 bundles, as listed on analogobsession.com on 18 December 2026), with the screenshot of each one. The page is in French.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Opens, in your web browser, a filterable catalogue of all the free Analog Obsession plugins (62 plugins + 6 bundles, as listed on analogobsession.com on 18 December 2026), with the screenshot of each one.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Filter by category (EQ, dynamics, colour / preamp / saturation, channel strip, bundles), sub-type (Vari-Mu, FET, opto, diode bridge, Baxandall, Pultec, tape...) and use (vocals, drums, bass, guitar, keys, bus, master)\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Search by plugin or by hardware name (1176, Neve, Pultec, Fairchild...), filter by reliability, sort by name or by hardware\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Each card: hardware equivalent, why that hardware is famous, where to use it, sources and the Patreon download link\par}
@@ -578,179 +570,80 @@
         <source file="img/2026_11_MasterTone-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2026_11_MasterTone-1024x576.webp</source>
         <source file="img/2026_12_DBridge-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/7ad8429d68a1b4dedff6fb6ae9c3a260a78e7564/Scripts/Analog%20Obsession%20Catalogue/img/2026_12_DBridge-1024x576.webp</source>
       </version>
-    </reapack>
-  </category>
-  <category name="Scripts/ChordMachineGun">
-    <reapack name="Todoroki_ChordMachineGun.lua" type="script" desc="ChordMachineGun">
-      <metadata>
-        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
-{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
-\widowctrl\hyphauto
-
-{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 ChordMachineGun\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 Chord generator for REAPER, based on {\b ChordGun} by pandabot (MIT licence). Installs next to ChordGun without changing it.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Scale chord grid: insert into the MIDI editor or play live\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Voice leading (classical rules), analysed live from the MIDI keyboard, playback or the MIDI item\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Custom positions (e.g. {\f1 1 5 3 13 9}), automatic inversion\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b Ctrl}: degrees of the selected chord's scale (borrowed chords)\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b Alt}: neo-Riemannian transformations P, L, R, N, S, H, PR, explorable endlessly\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab MIDI split per voice, channel per voice, doublings (octave, fifth, third\u8230 ?)\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Drone: fixed notes under every chord, ignored by voice leading\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab History window, two CC sliders and a velocity slider (mouse or MIDI controller)\sa180\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 Recommended: the {\b js_ReaScriptAPI} extension (ReaPack), for Ctrl/Alt + digits and window pinning.\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 Full manual: {\f1 Todoroki_ChordMachineGun README.md}, installed with the script.\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 MIT licence. ChordGun \u169 ? 2018 pandabot (Ben Johnson), ChordMachineGun \u169 ? 2026 Todoroki.\par}
-}
-]]></description>
-      </metadata>
-      <version name="1.0" author="Todoroki" time="2026-10-20T14:50:54Z">
-        <changelog><![CDATA[Première version publique.
-- Conduite de voix live (clavier MIDI, lecture, item) et positions personnalisées
-- Degrés de la gamme de l'accord (Ctrl) et transformations néo-riemanniennes explorables (Alt)
-- Split MIDI par voix (aucun / toutes les voix / basse seule / par voix) et doublures
-- Fenêtre Historique, curseurs CC et vélocité, épinglage des fenêtres]]></changelog>
-        <source main="main midi_editor">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun PLR 1 - P (parallel).lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20PLR%201%20-%20P%20(parallel).lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun PLR 2 - L (leading-tone exchange).lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20PLR%202%20-%20L%20(leading-tone%20exchange).lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun PLR 3 - R (relative).lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20PLR%203%20-%20R%20(relative).lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun PLR 4 - N (nebenverwandt).lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20PLR%204%20-%20N%20(nebenverwandt).lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun PLR 5 - S (slide).lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20PLR%205%20-%20S%20(slide).lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun PLR 6 - H (hexatonic pole).lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20PLR%206%20-%20H%20(hexatonic%20pole).lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun PLR 7 - PR (chromatic mediant).lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20PLR%207%20-%20PR%20(chromatic%20mediant).lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun PLR back.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20PLR%20back.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun borrowed scale chord 1.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20borrowed%20scale%20chord%201.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun borrowed scale chord 2.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20borrowed%20scale%20chord%202.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun borrowed scale chord 3.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20borrowed%20scale%20chord%203.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun borrowed scale chord 4.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20borrowed%20scale%20chord%204.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun borrowed scale chord 5.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20borrowed%20scale%20chord%205.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun borrowed scale chord 6.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20borrowed%20scale%20chord%206.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun borrowed scale chord 7.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20borrowed%20scale%20chord%207.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun decrement chord inversion.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20decrement%20chord%20inversion.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun decrement chord type.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20decrement%20chord%20type.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun decrement octave.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20decrement%20octave.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun decrement scale tonic note.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20decrement%20scale%20tonic%20note.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun decrement scale type.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20decrement%20scale%20type.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun double grid size.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20double%20grid%20size.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun explode MIDI item to voice tracks.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20explode%20MIDI%20item%20to%20voice%20tracks.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun halve grid size.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20halve%20grid%20size.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun higher scale note 1.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20higher%20scale%20note%201.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun higher scale note 2.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20higher%20scale%20note%202.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun higher scale note 3.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20higher%20scale%20note%203.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun higher scale note 4.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20higher%20scale%20note%204.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun higher scale note 5.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20higher%20scale%20note%205.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun higher scale note 6.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20higher%20scale%20note%206.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun higher scale note 7.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20higher%20scale%20note%207.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun history.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20history.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun increment chord inversion.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20increment%20chord%20inversion.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun increment chord type.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20increment%20chord%20type.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun increment octave.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20increment%20octave.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun increment scale tonic note.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20increment%20scale%20tonic%20note.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun increment scale type.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20increment%20scale%20type.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun lower scale note 1.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20lower%20scale%20note%201.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun lower scale note 2.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20lower%20scale%20note%202.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun lower scale note 3.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20lower%20scale%20note%203.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun lower scale note 4.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20lower%20scale%20note%204.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun lower scale note 5.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20lower%20scale%20note%205.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun lower scale note 6.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20lower%20scale%20note%206.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun lower scale note 7.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20lower%20scale%20note%207.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun reset voice leading reference.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20reset%20voice%20leading%20reference.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale chord 1.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20chord%201.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale chord 2.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20chord%202.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale chord 3.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20chord%203.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale chord 4.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20chord%204.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale chord 5.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20chord%205.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale chord 6.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20chord%206.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale chord 7.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20chord%207.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale note 1.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20note%201.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale note 2.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20note%202.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale note 3.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20note%203.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale note 4.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20note%204.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale note 5.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20note%205.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale note 6.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20note%206.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale note 7.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20note%207.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun set voice leading reference from selected notes.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20set%20voice%20leading%20reference%20from%20selected%20notes.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun stop all notes from playing.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20stop%20all%20notes%20from%20playing.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun toggle MIDI channel per voice.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20toggle%20MIDI%20channel%20per%20voice.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun toggle custom position.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20toggle%20custom%20position.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun toggle voice leading source (live - item).lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20toggle%20voice%20leading%20source%20(live%20-%20item).lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun toggle voice leading.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20toggle%20voice%20leading.lua</source>
-        <source file="Todoroki_ChordMachineGun_core.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun_core.lua</source>
-        <source file="Todoroki_ChordMachineGun LISEZMOI.md">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20LISEZMOI.md</source>
-        <source file="LICENSE.md">https://github.com/kazenotodoroki/todoroki-reapack/raw/5a726cbac863bb80e9aeb298a821e6b83c501ee6/Scripts/ChordMachineGun/LICENSE.md</source>
-      </version>
-      <version name="1.1" author="Todoroki" time="2026-11-01T01:06:25Z">
-        <changelog><![CDATA[- New: drone. Pick one or more fixed notes played under every chord; voice leading ignores them.
-  Optional hold between chords, own MIDI channel, "toggle drone" action.
-- Whole script translated to English (interface, messages, README).]]></changelog>
-        <source main="main midi_editor">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun PLR 1 - P (parallel).lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20PLR%201%20-%20P%20(parallel).lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun PLR 2 - L (leading-tone exchange).lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20PLR%202%20-%20L%20(leading-tone%20exchange).lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun PLR 3 - R (relative).lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20PLR%203%20-%20R%20(relative).lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun PLR 4 - N (nebenverwandt).lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20PLR%204%20-%20N%20(nebenverwandt).lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun PLR 5 - S (slide).lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20PLR%205%20-%20S%20(slide).lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun PLR 6 - H (hexatonic pole).lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20PLR%206%20-%20H%20(hexatonic%20pole).lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun PLR 7 - PR (chromatic mediant).lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20PLR%207%20-%20PR%20(chromatic%20mediant).lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun PLR back.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20PLR%20back.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun borrowed scale chord 1.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20borrowed%20scale%20chord%201.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun borrowed scale chord 2.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20borrowed%20scale%20chord%202.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun borrowed scale chord 3.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20borrowed%20scale%20chord%203.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun borrowed scale chord 4.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20borrowed%20scale%20chord%204.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun borrowed scale chord 5.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20borrowed%20scale%20chord%205.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun borrowed scale chord 6.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20borrowed%20scale%20chord%206.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun borrowed scale chord 7.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20borrowed%20scale%20chord%207.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun decrement chord inversion.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20decrement%20chord%20inversion.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun decrement chord type.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20decrement%20chord%20type.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun decrement octave.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20decrement%20octave.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun decrement scale tonic note.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20decrement%20scale%20tonic%20note.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun decrement scale type.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20decrement%20scale%20type.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun double grid size.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20double%20grid%20size.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun explode MIDI item to voice tracks.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20explode%20MIDI%20item%20to%20voice%20tracks.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun halve grid size.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20halve%20grid%20size.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun higher scale note 1.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20higher%20scale%20note%201.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun higher scale note 2.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20higher%20scale%20note%202.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun higher scale note 3.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20higher%20scale%20note%203.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun higher scale note 4.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20higher%20scale%20note%204.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun higher scale note 5.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20higher%20scale%20note%205.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun higher scale note 6.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20higher%20scale%20note%206.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun higher scale note 7.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20higher%20scale%20note%207.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun history.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20history.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun increment chord inversion.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20increment%20chord%20inversion.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun increment chord type.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20increment%20chord%20type.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun increment octave.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20increment%20octave.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun increment scale tonic note.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20increment%20scale%20tonic%20note.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun increment scale type.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20increment%20scale%20type.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun lower scale note 1.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20lower%20scale%20note%201.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun lower scale note 2.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20lower%20scale%20note%202.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun lower scale note 3.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20lower%20scale%20note%203.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun lower scale note 4.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20lower%20scale%20note%204.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun lower scale note 5.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20lower%20scale%20note%205.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun lower scale note 6.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20lower%20scale%20note%206.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun lower scale note 7.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20lower%20scale%20note%207.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun reset voice leading reference.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20reset%20voice%20leading%20reference.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale chord 1.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20chord%201.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale chord 2.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20chord%202.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale chord 3.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20chord%203.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale chord 4.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20chord%204.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale chord 5.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20chord%205.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale chord 6.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20chord%206.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale chord 7.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20chord%207.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale note 1.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20note%201.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale note 2.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20note%202.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale note 3.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20note%203.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale note 4.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20note%204.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale note 5.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20note%205.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale note 6.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20note%206.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun scale note 7.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20scale%20note%207.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun set voice leading reference from selected notes.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20set%20voice%20leading%20reference%20from%20selected%20notes.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun stop all notes from playing.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20stop%20all%20notes%20from%20playing.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun toggle MIDI channel per voice.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20toggle%20MIDI%20channel%20per%20voice.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun toggle custom position.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20toggle%20custom%20position.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun toggle drone.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20toggle%20drone.lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun toggle voice leading source (live - item).lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20toggle%20voice%20leading%20source%20(live%20-%20item).lua</source>
-        <source main="main midi_editor" file="Todoroki_ChordMachineGun toggle voice leading.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20toggle%20voice%20leading.lua</source>
-        <source file="Todoroki_ChordMachineGun_core.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun_core.lua</source>
-        <source file="Todoroki_ChordMachineGun README.md">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/Todoroki_ChordMachineGun%20README.md</source>
-        <source file="LICENSE.md">https://github.com/kazenotodoroki/todoroki-reapack/raw/1e941535f91b338a7a61add2f139527e09c67ed1/Scripts/ChordMachineGun/LICENSE.md</source>
+      <version name="1.1" author="Todoroki" time="2026-12-29T15:17:25Z">
+        <changelog><![CDATA[The page is now in English
+First version (68 entries, site checked on 2026-12-18)]]></changelog>
+        <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/Todoroki_Analog%20Obsession%20Catalogue.lua</source>
+        <source file="Todoroki_AO Catalogue.html">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/Todoroki_AO%20Catalogue.html</source>
+        <source file="Todoroki_AO Catalogue data.js">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/Todoroki_AO%20Catalogue%20data.js</source>
+        <source file="img/2023_04_BUSTERse-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_BUSTERse-1-1024x665.webp</source>
+        <source file="img/2023_04_BritBundle-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_BritBundle-1-1024x665.webp</source>
+        <source file="img/2023_04_BritChannel-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_BritChannel-1-1024x665.webp</source>
+        <source file="img/2023_04_BritPre-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_BritPre-1-1024x665.webp</source>
+        <source file="img/2023_04_Britpressor-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_Britpressor-1-1024x665.webp</source>
+        <source file="img/2023_04_COMPER-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_COMPER-1-1024x665.webp</source>
+        <source file="img/2023_04_FETish-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_FETish-1024x665.webp</source>
+        <source file="img/2023_04_FetBundle-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_FetBundle-1024x665.webp</source>
+        <source file="img/2023_04_FetDrive-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_FetDrive-1024x665.webp</source>
+        <source file="img/2023_04_FetSnap-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_FetSnap-1024x665.webp</source>
+        <source file="img/2023_04_GrapHack-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_GrapHack-1-1024x665.webp</source>
+        <source file="img/2023_04_Kolin-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_Kolin-1-1024x665.webp</source>
+        <source file="img/2023_04_LALA-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_LALA-1-1024x665.webp</source>
+        <source file="img/2023_04_NOSBundle-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_NOSBundle-1-1024x665.webp</source>
+        <source file="img/2023_04_OSS-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_OSS-1-1024x665.webp</source>
+        <source file="img/2023_04_TUBA-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_TUBA-1-1024x665.webp</source>
+        <source file="img/2023_04_TuPre-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_TuPre-1-1024x665.webp</source>
+        <source file="img/2023_04_VariMoon-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_VariMoon-1-1024x665.webp</source>
+        <source file="img/2023_04_YALA-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_YALA-1-1024x665.webp</source>
+        <source file="img/2023_04_dBComp-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_04_dBComp-1-1024x665.webp</source>
+        <source file="img/2023_05_BLENDEQ-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_05_BLENDEQ-1024x665.webp</source>
+        <source file="img/2023_05_BXQ-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_05_BXQ-1024x665.webp</source>
+        <source file="img/2023_05_F-Bundle-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_05_F-Bundle-1024x665.webp</source>
+        <source file="img/2023_05_Frank-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_05_Frank-1024x665.webp</source>
+        <source file="img/2023_05_FrankCS-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_05_FrankCS-1024x665.webp</source>
+        <source file="img/2023_05_G395a-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_05_G395a-1024x665.webp</source>
+        <source file="img/2023_05_HLQSE-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_05_HLQSE-1024x665.webp</source>
+        <source file="img/2023_05_Harqules-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_05_Harqules-1024x665.webp</source>
+        <source file="img/2023_06_KolinMB-1-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_06_KolinMB-1-1024x665.webp</source>
+        <source file="img/2023_07_TREQ-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_07_TREQ-1024x665.webp</source>
+        <source file="img/2023_08_UREQ-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_08_UREQ-1024x665.webp</source>
+        <source file="img/2023_09_AMERICAN_BUNDLE-1-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_09_AMERICAN_BUNDLE-1-1024x576.webp</source>
+        <source file="img/2023_10_Rare_Bundle-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_10_Rare_Bundle-1024x665.webp</source>
+        <source file="img/2023_11_FetCB-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_11_FetCB-1024x665.webp</source>
+        <source file="img/2023_12_MAXBAX-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_12_MAXBAX-1024x665.webp</source>
+        <source file="img/2023_12_MPReq-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_12_MPReq-1024x665.webp</source>
+        <source file="img/2023_12_N492ME-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_12_N492ME-1024x665.webp</source>
+        <source file="img/2023_12_OAQ-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_12_OAQ-1024x665.webp</source>
+        <source file="img/2023_12_SSQ-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_12_SSQ-1024x665.webp</source>
+        <source file="img/2023_12_STEQ-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_12_STEQ-1024x665.webp</source>
+        <source file="img/2023_12_TILTA-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2023_12_TILTA-1024x665.webp</source>
+        <source file="img/2024_02_COLOR_BUNDLE-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2024_02_COLOR_BUNDLE-1024x665.webp</source>
+        <source file="img/2024_02_TRAX-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2024_02_TRAX-1024x665.webp</source>
+        <source file="img/2024_03_MoMa-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2024_03_MoMa-1024x665.webp</source>
+        <source file="img/2024_04_ATONE-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2024_04_ATONE-1024x665.webp</source>
+        <source file="img/2024_05_CITE-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2024_05_CITE-1024x665.webp</source>
+        <source file="img/2024_09_LOADES-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2024_09_LOADES-1024x665.webp</source>
+        <source file="img/2024_10_ReLife-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2024_10_ReLife-1024x665.webp</source>
+        <source file="img/2024_11_DrGate-1024x665.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2024_11_DrGate-1024x665.webp</source>
+        <source file="img/2025_01_POORTEC-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2025_01_POORTEC-1024x576.webp</source>
+        <source file="img/2025_02_ATTRACTOR-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2025_02_ATTRACTOR-1024x576.webp</source>
+        <source file="img/2025_04_MythPre-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2025_04_MythPre-1024x576.webp</source>
+        <source file="img/2025_05_EDComp.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2025_05_EDComp.webp</source>
+        <source file="img/2025_08_INDEQ-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2025_08_INDEQ-1024x576.webp</source>
+        <source file="img/2025_10_MidBoss-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2025_10_MidBoss-1024x576.webp</source>
+        <source file="img/2026_01_FIVER-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2026_01_FIVER-1024x576.webp</source>
+        <source file="img/2026_02_RazorClip-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2026_02_RazorClip-1024x576.webp</source>
+        <source file="img/2026_03_LAEA-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2026_03_LAEA-1024x576.webp</source>
+        <source file="img/2026_05_MuChild-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2026_05_MuChild-1024x576.webp</source>
+        <source file="img/2026_06_LOVEND-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2026_06_LOVEND-1024x576.webp</source>
+        <source file="img/2026_07_TheBus-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2026_07_TheBus-1024x576.webp</source>
+        <source file="img/2026_08_THEDI-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2026_08_THEDI-1024x576.webp</source>
+        <source file="img/2026_09_EQProfiler-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2026_09_EQProfiler-1024x576.webp</source>
+        <source file="img/2026_09_ToneShaper-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2026_09_ToneShaper-1024x576.webp</source>
+        <source file="img/2026_10_DiodeCrush-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2026_10_DiodeCrush-1024x576.webp</source>
+        <source file="img/2026_10_TheMachine-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2026_10_TheMachine-1024x576.webp</source>
+        <source file="img/2026_11_MasterTone-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2026_11_MasterTone-1024x576.webp</source>
+        <source file="img/2026_12_DBridge-1024x576.webp">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Analog%20Obsession%20Catalogue/img/2026_12_DBridge-1024x576.webp</source>
       </version>
     </reapack>
   </category>
@@ -965,7 +858,7 @@ OSC@desk /address \{min..max,floor\}         floor is sent at 0 %\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 Param Sweep\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 Automates the variation of one or more FX parameters and creates one region per step, ready to be rendered with the {\f1 $region} pattern.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 1.\tx360\tab Set a {\b time selection} (the passage replayed for each step: test signal, loop, MIDI item\u8230 ?).\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 2.\tx360\tab Run the script, then {\b move the parameters} to analyse in the plugin windows (or click {\i Scan} to detect every parameter changed since launch).\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 2.\tx360\tab Run the script, then {\b move the parameters} to analyse in the plugin windows (or click {\i Scan changes} to detect every parameter changed since launch).\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 3.\tx360\tab {\b Continue}: for each parameter enter {\f1 steps min% max%} (e.g. {\f1 10 0 100}), whether the parameters {\b interact}, and the {\b tail} (silence after each step).\sa180\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab No interaction: 10 + 10 steps = 20 regions (the other parameters stay at their initial value).\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Interaction: 10 \u215 ? 10 = 100 regions (every combination).\sa180\par}
@@ -986,6 +879,13 @@ OSC@desk /address \{min..max,floor\}         floor is sent at 0 %\par}
 (optimized Latin hypercube + corners + held-out validation) instead of a grid,
 names the regions with a parsable scheme and writes a manifest for `namp import-reaper`.]]></changelog>
         <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/2358ae0a68b9c1ceb97ff3cf3a8133993eca88c0/Scripts/Param%20Sweep/Todoroki_Param%20Sweep.lua</source>
+      </version>
+      <version name="1.2" author="Todoroki" time="2026-12-29T15:17:25Z">
+        <changelog><![CDATA[Everything in English; answer y (yes) or n (no).
+New "→ Parametric NAM" mode: plans the captures for a parametric Neural Amp Modeler
+(optimized Latin hypercube + corners + held-out validation) instead of a grid,
+names the regions with a parsable scheme and writes a manifest for `namp import-reaper`.]]></changelog>
+        <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Param%20Sweep/Todoroki_Param%20Sweep.lua</source>
       </version>
     </reapack>
   </category>
@@ -1057,17 +957,14 @@ names the regions with a parsable scheme and writes a manifest for `namp import-
     </reapack>
   </category>
   <category name="Scripts/Rain">
-    <reapack name="Todoroki_Rain Import.lua" type="script" desc="Rain Import - open a .rain (Chorder) or a ChordMachineGun progression in the Rain tab of Harmony">
+    <reapack name="Todoroki_Rain Import.lua" type="script" desc="Rain Import - open a .rain file (Chorder) in the Rain tab of Harmony">
       <metadata>
         <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
 {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
 \widowctrl\hyphauto
 
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 Rain Import\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 Companion action of the {\b Harmony} JSFX (RAIN tab). Opens a menu at the mouse:\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b Open a .rain file}: a Rain exported from the Chorder Android app (lines, settings, progression, sequence). Offers to set the project tempo to the Rain's tempo.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b ChordMachineGun 2 sketch A\u8230 ?G}: the chords of a sketch slot become Rain's progression, with the key of ChordMachineGun 2.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b ChordMachineGun 2 / 1: key only}.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Companion action of the {\b Harmony} JSFX (RAIN tab). Opens a {\b .rain file}, a Rain exported from the Chorder Android app (lines, settings, progression, sequence), and offers to set the project tempo to the tempo of the Rain.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 Works on the first Harmony of the selected track (or an old Rain plugin still on it); adds Harmony when the track has neither. The import goes to the RAIN tab (the key is Harmony's key).\par}
 }
 ]]></description>
@@ -1100,6 +997,17 @@ names the regions with a parsable scheme and writes a manifest for `namp import-
 - First version: .rain files exported by Chorder (Android), ChordMachineGun 2 sketch slots,
   key of ChordMachineGun 2 or 1, adds Rain to the selected track when it is missing]]></changelog>
         <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/922139be28db27c943ba8f73c39c57a12cca5c22/Scripts/Rain/Todoroki_Rain%20Import.lua</source>
+      </version>
+      <version name="1.6" author="Todoroki" time="2026-12-29T15:17:25Z">
+        <changelog><![CDATA[- Opens the file window directly; the other sources of the menu are removed
+- Rain now lives in Harmony only: adds Harmony (not the old Rain plugin) when the track has neither
+- Lines: "ignore impacts" percentage (8th number of a "line")
+- Extra sources ("src" lines of a .rain): place, rhythm, density, notes, channel
+- Rain's notes come from one choice (Scale, Play, Progression, Sequence): imports set Progression,
+  older .rain files are converted
+- Also imports into Harmony (Rain tab), the track's first Rain or Harmony is used
+- First version: .rain files exported by Chorder (Android)]]></changelog>
+        <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/b393c134050eec2236eef2b0a345368a414b7c23/Scripts/Rain/Todoroki_Rain%20Import.lua</source>
       </version>
     </reapack>
   </category>
@@ -1629,26 +1537,6 @@ names the regions with a parsable scheme and writes a manifest for `namp import-
         <source file="toolbar_icons/200/Todoroki_Companion.png">https://github.com/kazenotodoroki/todoroki-reapack/raw/050f4c3c4da8dcc15d0e3a4dc83d46eadaf7006a/Scripts/Todoroki%20Companion/toolbar_icons/200/Todoroki_Companion.png</source>
         <source file="Todoroki_Companion_API.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/050f4c3c4da8dcc15d0e3a4dc83d46eadaf7006a/Scripts/Todoroki%20Companion/Todoroki_Companion_API.lua</source>
         <source file="Todoroki_Companion README.md">https://github.com/kazenotodoroki/todoroki-reapack/raw/050f4c3c4da8dcc15d0e3a4dc83d46eadaf7006a/Scripts/Todoroki%20Companion/Todoroki_Companion%20README.md</source>
-      </version>
-    </reapack>
-  </category>
-  <category name="Scripts/Visuals">
-    <reapack name="Todoroki_Fullscreen.lua" type="script" desc="Todoroki Fullscreen - the FULL button of Harmony (Rain, Pendulum, Orbit) covers the whole screen">
-      <metadata>
-        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
-{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
-\widowctrl\hyphauto
-
-{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 Todoroki Fullscreen\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 For the RAIN, PENDULUM and ORBIT tabs of {\b Harmony}. Without this script, FULL fills the FX window only. With it running, FULL also turns the floating FX window into a borderless window over the whole monitor it is on (16:9 or any size), hiding the title bar and the preset bar of REAPER's FX window. EXIT (or Esc in Harmony) restores the window.\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 Needs the js_ReaScriptAPI extension (ReaPack). Works with the FX window floating (if the FX is only in an FX chain, the script floats it). Run it once per session (or add it to your startup actions). Run it again to stop it.\par}
-}
-]]></description>
-      </metadata>
-      <version name="1.0" author="Todoroki" time="2026-12-15T14:20:18Z">
-        <changelog><![CDATA[- First version: FULL makes the floating FX window borderless over the whole monitor (no REAPER
-  title bar, no FX window header); EXIT / Esc puts it back as it was]]></changelog>
-        <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/6a7948ef8765e8cad218716c761c3669c7df0c54/Scripts/Visuals/Todoroki_Fullscreen.lua</source>
       </version>
     </reapack>
   </category>
