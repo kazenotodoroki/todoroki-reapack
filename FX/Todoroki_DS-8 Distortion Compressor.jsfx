@@ -23,6 +23,8 @@
 //   - Fixed internal threshold: drive with INPUT, compensate with OUTPUT (like the hardware)
 //   - LED gain-reduction meter and exact value readouts under every knob
 //   - MATCH: automatic loudness compensation for level-matched bypass comparison
+//   - MIX: blends the dry and the compressed signal (parallel compression). IN: compressor on, or bypass without click
+//   - External sidechain: send the key signal to channels 3/4 of the track
 //
 //   Mouse: drag knobs (Shift = fine), wheel, double-click = reset. Click ratio / mode buttons.
 desc:DS-8 Distortion Compressor (Distressor style)

@@ -4,7 +4,36 @@
 -- @changelog
 --   First version
 -- @about
---   Creates the regions and a MIDI track to record samples.
+--   Step 1 of the sampling workflow: prepares a project to record an instrument note by note.
+--
+--   It asks for: round robins, velocity layers, first note, last note, note length, reverb length (tail kept after
+--   the note) and silence between two notes, in seconds. With several velocity layers, it then asks for the
+--   velocity of each one.
+--
+--   It creates, from bar 5:
+--
+--   - one region per sample, named `_C4`, `_C4_064` (velocity) or `_C4_064_RR1` (velocity and round robin);
+--   - a `/STOP` marker at the end of each note and a `/SILENCE` region after each tail;
+--   - a new track at the top, with a MIDI item that plays every note at the right velocity.
+--
+--   **Good to know**
+--
+--   - The project tempo is set to 120 BPM. Use a new project.
+--   - First and last note: a note without sharp, with its octave (`C4`, not `C#4`). The notes in between include
+--     the sharps.
+--   - Here C4 is MIDI note 48. REAPER calls this note C3 with its default setting.
+--   - For the Python tools of step 5, use at least 2 velocity layers when you use round robins: they read the
+--     velocity before the round robin in the name.
+--
+--   **The whole workflow**
+--
+--   1. **Regions Creator**: regions and MIDI notes. Send the track to the instrument and record it, one track per
+--      microphone. Name each track after its microphone.
+--   2. **Session Cleaner**: removes what is outside the samples.
+--   3. **Loops Creator** (only for sustained sounds): makes the loops.
+--   4. **Select Regions to export**: chooses what to render. Render with the pattern `$track$region`, which gives
+--      `Mic_C4_064_RR1.wav`.
+--   5. **Reaper To DecentSampler** or **Reaper To Kontakt** (Python): builds or sorts the library.
 
 -- Initialize local variables with default values
 local roundRobinsNumber = 1

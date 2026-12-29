@@ -24,6 +24,12 @@ After installing, run **Todoroki_RS Trig Rescan Library** once (Actions list: se
 - **All 8 slots default to note 36 (C2)**: they play together. Change NOTE (or LEARN) per slot if needed.
 - The **velocity x round robin grid** shows the last hit. Click a cell to audition that exact sample and lock the waveform view.
 
+### Top bar
+
+- **VOICES**: number of voices playing now.
+- **MIDI**: channel listened to (OMNI = all).
+- **MASTER**: volume of the whole instrument.
+
 ### Per-slot controls
 
 | Control | What it does |

@@ -4,7 +4,18 @@
 -- @changelog
 --   First version
 -- @about
---   Exports every region except those whose name starts with "#".
+--   Step 4 of the sampling workflow (see Regions Creator): fills the **region render matrix**. It does not render.
+--
+--   A window shows one field per track. Write `1` for the tracks to export and `0` for the others, without leaving
+--   an empty field. For each chosen track, every region is ticked, except those whose name starts with `#`
+--   (for example `#LOOP`).
+--
+--   Then open *File > Render*, choose *Region render matrix* as the source and `$track$region` as the file name.
+--
+--   **Good to know**
+--
+--   - It only adds ticks. To start again, clear the matrix in REAPER first (*View > Region render matrix*).
+--   - REAPER's input window is limited to 16 fields, so to 16 tracks. Track names must not contain a comma.
 
 local track_count = reaper.CountTracks(0)
 local track_names = {}

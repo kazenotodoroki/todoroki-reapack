@@ -4,7 +4,24 @@
 -- @changelog
 --   First version
 -- @about
---   Creates a seamless loop on each sample.
+--   Step 3 of the sampling workflow (see Regions Creator), for sustained sounds: makes a loop on each sample.
+--
+--   1. Run Session Cleaner first: one item per sample, one region per sample.
+--   2. Select the track of the samples.
+--   3. Make a **time selection** inside the first sample: the part to loop, where the sound is stable. The same part
+--      is used for all the samples.
+--   4. Run the script.
+--
+--   Each sample is cut in the middle of the loop and its second half is moved, so that the end of the loop joins its
+--   start. The following samples are moved to make room, the regions are adjusted, and a region named `#LOOP` marks
+--   the loop of each sample.
+--
+--   **Good to know**
+--
+--   - Needs the **SWS** extension.
+--   - The other tracks must hold no items: the script goes through all the items of the project, 4 by 4.
+--   - Everything is undone with one undo.
+--   - `#LOOP` regions are ignored by Select Regions to export.
 
 -- Get the length of the time selection
 start_time, end_time = reaper.GetSet_LoopTimeRange2(0, false, false, 0, 0, false)

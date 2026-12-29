@@ -8,6 +8,23 @@
 --
 --   Reads a curve and turns it into bands for **ZL Equalizer 2** (ZL Audio).
 --
+--   Select the track that holds ZL Equalizer 2, run the script and choose the file. The windows are in French;
+--   answer `o` (yes) or `n` (no). Your settings are remembered.
+--
+--   | Field | Meaning |
+--   |---|---|
+--   | Bandes max | number of bands, 1 to 24 |
+--   | Inverser | `o` for a measurement (makes its correction), `n` for a curve that is already a correction |
+--   | Freq min, Freq max | range to correct, in Hz |
+--   | Boost max, Cut max, Q max | limits of the bands |
+--   | Lissage 1/N oct | smoothing: 6 = 1/6 octave, 0 = none |
+--   | Pente cible | slope of the target, in dB per octave |
+--   | Shelves aux extremites | allow shelves at both ends |
+--   | Sortie | outputs: A, C, M or several letters (see below) |
+--   | Preamp -> Output Gain | also sets the output gain, to avoid clipping |
+--
+--   For a ParametricEQ file, only the last two fields are asked.
+--
 --   Accepted files:
 --   - **AutoEQ**: ParametricEQ.txt (filters taken as they are), GraphicEQ.txt, AutoEQ CSV
 --     (equalization / error_smoothed / raw + target columns)

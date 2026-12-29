@@ -1,4 +1,4 @@
--- @description Todoroki Fullscreen - the FULL button of Rain, Pendulum, Orbit and Harmony covers the whole screen
+-- @description Todoroki Fullscreen - the FULL button of Harmony (Rain, Pendulum, Orbit) covers the whole screen
 -- @author Todoroki
 -- @version 1.0
 -- @changelog
@@ -7,7 +7,7 @@
 -- @about
 --   # Todoroki Fullscreen
 --
---   Without this script, FULL fills the FX window only. With it running, FULL also turns the floating
+--   For the RAIN, PENDULUM and ORBIT tabs of **Harmony**. Without this script, FULL fills the FX window only. With it running, FULL also turns the floating
 --   FX window into a borderless window over the whole monitor it is on (16:9 or any size), hiding the
 --   title bar and the preset bar of REAPER's FX window. EXIT (or Esc in Harmony) restores the window.
 --

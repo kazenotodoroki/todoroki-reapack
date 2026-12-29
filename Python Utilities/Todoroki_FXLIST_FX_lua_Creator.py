@@ -6,8 +6,17 @@
 # @provides
 #   [nomain] .
 # @about
-#   Creates toggle actions (for the toolbar) from the parameters of a plugin.
-#   External tool: run it with Python, outside REAPER.
+#   Writes one Lua action per plugin parameter. Each action switches the parameter between 0 and 1 (off / on) and
+#   lights up its toolbar button. External tool: run it with Python, outside REAPER.
+#
+#   1. In REAPER, run **FX Param_idx Lister** and copy the lines of the parameters you want.
+#   2. Run this tool. Choose `track` (then the track number) or `monitor` (monitoring FX), and type a part of the
+#      plugin's name.
+#   3. Paste the lines, then type `end` and press Enter.
+#   4. The scripts `FX_Switch_...lua` are written in the current folder. Load them in REAPER: *Actions > New action >
+#      Load ReaScript*, then add them to a toolbar.
+#
+#   Made for on / off parameters: a continuous knob would jump from its minimum to its maximum.
 
 def parse_params_from_input(input_text):
     """Parse the pasted input into a list of (index, name) tuples."""

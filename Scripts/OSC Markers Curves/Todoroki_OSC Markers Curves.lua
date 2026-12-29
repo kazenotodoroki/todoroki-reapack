@@ -14,7 +14,8 @@
 --
 --   - Run the script, then add each device with the Devices button: a name, its IP and its UDP port.
 --     The first device of the list is the default one.
---   - Keep the window open: closing it stops sending.
+--   - Keep the window open: closing it stops sending. **Sending ON / OFF** pauses it without closing.
+--   - Click a device in the menu to edit it, make it the default one, turn it off or remove it.
 --   - The device list is saved on the computer, not in the project.
 --
 --   ## Markers
@@ -41,6 +42,8 @@
 --   - Every curve sends its value when playback starts or jumps.
 --   - When stopped, curves send nothing unless "Curves when stopped" is on.
 --   - Mute the track to stop its curve.
+--   - The curve track uses a small effect, "OSC Curve", installed by the script. If REAPER does not see it the first
+--     time, restart REAPER once.
 --
 --   ## Types
 --

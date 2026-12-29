@@ -4,7 +4,16 @@
 -- @changelog
 --   First version
 -- @about
---   Deletes the regions and markers whose name starts with "/".
+--   Step 2 of the sampling workflow (see Regions Creator): keeps only the samples after the recording.
+--
+--   Select the recorded tracks, then run it:
+--
+--   1. it deletes every marker and region whose name starts with `/` (`/STOP`, `/SILENCE`);
+--   2. on the selected tracks, it cuts the items at the start and at the end of each remaining region;
+--   3. on the selected tracks, it **deletes the items that are outside every region**.
+--
+--   **Warning:** save the project first. The items are removed from the project (the audio files stay on the disk).
+--   Without a selected track, only the markers and regions are deleted.
 
 -- Split items function
 local function splitItemsAtPosition(position, track)

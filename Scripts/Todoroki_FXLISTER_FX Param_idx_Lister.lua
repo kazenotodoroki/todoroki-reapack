@@ -4,7 +4,12 @@
 -- @changelog
 --   First version
 -- @about
---   Lists the parameters of a plugin and their indexes.
+--   Prints in the console every parameter of a plugin with its number (index), for scripts or for FX Lua Creator.
+--
+--   It asks for the track number and a part of the plugin's name (case sensitive). The first plugin of the track that
+--   matches is listed: `Param index: 3, Param name: Mix`.
+--
+--   Track FX only: not the master track, nor the monitoring FX. If the console stays empty, the name was not found.
 
 -- Function to get user input for track number and part of plugin name
 function GetUserInput()

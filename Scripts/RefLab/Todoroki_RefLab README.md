@@ -40,8 +40,12 @@ A project that has nothing saved yet keeps the current references.
 |---|---|
 | Slots 1 to 4 | click: choose the file; "…" or right click: menu |
 | MIX / REF, **A** key | listen to the mix or the reference (15 ms crossfade) |
+| **1** to **4** keys | select the reference |
 | MATCH | OFF / INTEGRATED / SHORT-T: automatic level alignment of the reference |
 | Waveform | drag: loop; click: position; right click: loop off; **L** key |
+| LUFS meters (right) | momentary, short-term and integrated loudness of the mix and of the reference, gain applied to the reference, and their short-term difference. **RESET I**: restarts the integrated value of the mix |
+| Reference trim | level of the reference by hand, -24 to +24 dB: plugin parameter, or the "reference trim" actions |
+| Back to loop start on Play | plugin parameter or action, on by default: the reference starts again from its loop at each Play |
 | Speed button, **V** key | FAST 0.12 s · MEDIUM 0.4 s · SLOW 1.5 s · INF. AVG |
 | Right click on the speed button, **R** key | reset the spectrum (average / smoothing) |
 | SLOPE, OCT | display slope (dB/oct) and frequency smoothing |

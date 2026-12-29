@@ -6,8 +6,22 @@
 # @provides
 #   [nomain] .
 # @about
-#   Creates a DecentSampler library from the samples exported from REAPER.
-#   External tool: run it with Python, outside REAPER.
+#   Step 5 of the sampling workflow (see Regions Creator): creates a DecentSampler library from the samples rendered
+#   in REAPER. External tool: run it with Python, outside REAPER.
+#
+#   Choose the folder of the WAV files, then type the name of the library in the console.
+#
+#   - File names: `Mic_C4_064_RR1.wav` (microphone, note, velocity, round robin). Velocity and round robin are optional,
+#     but a round robin needs a velocity before it.
+#   - The files are **moved** to a `Samples` folder. Files without a note in their name are taken as reverb impulse
+#     responses and moved to `IR`. Work on a copy of your renders.
+#   - It writes `<name>.dspreset` and `DSLibraryInfo.xml`.
+#   - The interface has, for each microphone: volume, attack, decay, sustain, release and, when there are impulse
+#     responses, a reverb menu and its mix.
+#   - Round robins are played at random.
+#   - Velocities: the number in the name is the **top** of the layer. Name the loudest layer 127, otherwise the hits
+#     above it play nothing.
+#   - Background picture: put your own `background.jpg` in the `Images` folder.
 
 import os
 from tkinter import filedialog

@@ -18,7 +18,8 @@
 //   # Todoroki Network Sync
 //
 //   Links several REAPERs over the local network. Press play, jump or set a loop on any machine and
-//   the others follow. Positions travel in beats, not in seconds. No extension needed.
+//   the others follow. Positions travel in beats, not in seconds. The play rate and the edit cursor are
+//   synced too. No extension needed.
 //
 //   ## Setup
 //

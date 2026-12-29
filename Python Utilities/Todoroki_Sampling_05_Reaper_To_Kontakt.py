@@ -6,8 +6,19 @@
 # @provides
 #   [nomain] .
 # @about
-#   Renames and sorts the samples exported from REAPER for Kontakt.
-#   External tool: run it with Python, outside REAPER.
+#   Step 5 of the sampling workflow (see Regions Creator): renames and sorts the samples rendered in REAPER, ready to be
+#   dropped into Kontakt. It does not create a Kontakt instrument. External tool: run it with Python, outside REAPER.
+#
+#   Choose the folder of the WAV files. Names: `Mic_C4_064_RR1.wav` (microphone, note, velocity, round robin).
+#
+#   - The note becomes its MIDI number, with C3 = 60: `Mic_C4_064_RR1.wav` becomes `Mic_072_064_RR1.wav`.
+#   - One folder per microphone when there are several.
+#   - One folder per round robin inside it: `group_01`, `group_02`...
+#
+#   The files are **moved and renamed** in place: work on a copy of your renders.
+#
+#   **Octaves:** Regions Creator plays C4 as MIDI note 48, and this tool numbers C4 as 72. After importing into Kontakt,
+#   check the octave and move the samples by 2 octaves if needed.
 
 import os
 import shutil

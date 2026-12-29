@@ -79,12 +79,14 @@
 --   # Todoroki Analog Obsession Catalogue
 --
 --   Opens, in your web browser, a filterable catalogue of all the free Analog Obsession plugins
---   (62 plugins + 6 bundles, as listed on analogobsession.com), with the screenshot of each one.
+--   (62 plugins + 6 bundles, as listed on analogobsession.com on 18 December 2026), with the screenshot of each one.
+--   The page is in French.
 --
 --   - Filter by category (EQ, dynamics, colour / preamp / saturation, channel strip, bundles),
 --     sub-type (Vari-Mu, FET, opto, diode bridge, Baxandall, Pultec, tape...) and use
 --     (vocals, drums, bass, guitar, keys, bus, master)
---   - Search by plugin or by hardware name (1176, Neve, Pultec, Fairchild...)
+--   - Search by plugin or by hardware name (1176, Neve, Pultec, Fairchild...), filter by reliability, sort by name
+--     or by hardware
 --   - Each card: hardware equivalent, why that hardware is famous, where to use it, sources
 --     and the Patreon download link
 --   - Every hardware equivalent is tagged by reliability: stated by the developer, identified by

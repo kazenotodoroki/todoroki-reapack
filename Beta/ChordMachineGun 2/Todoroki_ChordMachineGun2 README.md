@@ -288,5 +288,25 @@ From lowest to highest, e.g. `1 5 3 13 9`.
 - **Explode MIDI item**: copies each channel's notes into an item on a new track.
 
 ## Actions
-Every action starts with `Todoroki_ChordMachineGun2 …` in the action list:
-scale chords and notes (as in ChordGun), `toggle voice leading`, `toggle custom position`, `toggle MIDI channel per voice` (None ↔ All), `toggle drone`, `reset voice leading reference`, `toggle voice leading source (live - item)`, `set voice leading reference from selected notes`, `explode MIDI item to voice tracks`, `borrowed scale chord 1…7`, `PLR 1…7`, `PLR back`, and the `history` window script.
+Every action starts with `Todoroki_ChordMachineGun2 …` in the action list. They work with the window closed.
+
+**When a MIDI item is open in the MIDI editor**, the scale chords, scale notes, borrowed chords and `PLR 1…7` are also **written** into it at the edit cursor (or replace the selected notes). Without an open item, they are only played.
+
+| Actions | What they do |
+|---|---|
+| `scale chord 1…7` | chord of each degree |
+| `scale note 1…7`, `lower scale note 1…7`, `higher scale note 1…7` | one note of the scale, in the current octave, one lower or one higher |
+| `increment / decrement` `scale tonic note`, `scale type`, `chord type`, `chord inversion`, `octave` | change the setting by one step. With notes selected in the MIDI editor, the octave actions move them by an octave, and the chord type and inversion actions rewrite them |
+| `double grid size`, `halve grid size` | change the grid of the MIDI editor |
+| `stop all notes from playing` | stop everything |
+| `borrowed scale chord 1…7` | chords of the Ctrl row |
+| `PLR 1…7`, `PLR back` | neo-Riemannian transformations |
+| `toggle voice leading`, `toggle voice leading source (live - item)`, `set voice leading reference from selected notes`, `reset voice leading reference` | voice leading |
+| `toggle custom position`, `toggle drone`, `toggle MIDI channel per voice` (None ↔ All) | switches of the panel |
+| `explode MIDI item to voice tracks` | one track per MIDI channel |
+| `toggle color 7th / 9th / 11th / 13th / sus2 / sus4 / no 3rd`, `clear colors` | colors |
+| `substitution 1…7` | chords of the Ctrl+Alt row (played only) |
+| `toggle next-chord hints` | marks on the grid |
+| `toggle reharmonize selected notes` | Selection menu: Replace ↔ Reharmonize |
+| `detect scale (apply best match)` | finds the scale and applies it |
+| `history` | opens or closes the history window |

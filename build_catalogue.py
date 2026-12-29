@@ -32,6 +32,8 @@ OVERRIDES = {
     "Todoroki_ChordMachineGun.lua": dict(title="ChordMachineGun", family="Composition"),
     "Todoroki Harmony.jsfx": dict(title="Harmony (JSFX)", family="Composition",
                                   readme="Scripts/Harmony/Todoroki_Harmony README.md"),
+    "Todoroki_Harmony Bridge.lua": dict(title="Harmony Bridge", family="Composition", readme="see:Todoroki Harmony.jsfx"),
+    "Todoroki_Fullscreen.lua": dict(title="Todoroki Fullscreen", family="Composition"),
     "Todoroki_Rain Import.lua": dict(title="Rain Import", family="Composition", readme="see:Todoroki Harmony.jsfx"),
     "RS Trig Sampler.jsfx": dict(title="RS Trig Sampler (JSFX)", family="Drums",
                                  readme="Scripts/RS Trig Sampler/Todoroki_RS Trig Sampler README.md"),
