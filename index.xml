@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="Todoroki" commit="bc67dc9abfe0246e891a0bb6b442d6f027931c4c">
+<index version="1" name="Todoroki" commit="f47431051b6ae6a7f5cb7f6579ba46de6b91931d">
   <category name="FX">
     <reapack name="RefLab.jsfx" type="effect" desc="RefLab - Multi-track referencing (spectrum, LUFS, loudness match, loops, band solo)">
       <metadata>
@@ -766,7 +766,7 @@
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Setup\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Run the script on one machine and leave the server IP empty: it is the server.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Run it on the others and type the server's local IP (for example 192.168.1.20).\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Allow REAPER in the server's firewall (TCP port 9234). Keep the window open to stay in sync.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Allow REAPER in the server's firewall (TCP port 9234). Closing the window stops the sync (HIDE does not).\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Use the same version of the script and the same tempo map on every machine.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Turn off smooth seek in REAPER's preferences, or jumps wait for the end of the bar.\sa180\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Songs and parts\par}
@@ -792,6 +792,24 @@
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Connecting while the others are already playing does not start a recording.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab A recording cannot be re-aligned once started. Its offset with the leader is measured and corrected on the next takes: do two or three short test takes first.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab While recording, a pause, jump or loop made elsewhere is ignored.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Listen alone (off by default)\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The LISTEN ALONE button appears when AUTO REC is on, and only works with it.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab With LISTEN ALONE on, pressing play here while everything is stopped only plays on this machine. Nothing is sent until you stop. Recording from here, and stopping a common playback, are still sent.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab If someone presses play on another machine meanwhile, this machine stops listening and follows.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Rec tracks\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The REC TRACKS button appears when AUTO REC is on. It opens the track list: click the tracks that AUTO REC has to arm. Saved in the project.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab They are armed while AUTO REC is on, and disarmed while you listen from this machine (play pressed here), then armed again at stop or when a recording is started from another machine.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab With no track chosen, the script never touches the record arm buttons.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Window\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab DOCK docks or undocks the window. HIDE closes it but the sync goes on. To get it back, run the action "Todoroki_Network Sync show-hide" (give it a shortcut or a toolbar button).\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab A hidden window comes back by itself if the connection is lost while the transport is stopped.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Closing the window still stops the sync.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Take notes\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab AUTO REC also starts Take Notes, and stops it when you turn AUTO REC off. A small form opens at each recording: comment the section being played, or the whole take. At stop: KEEP, REJECT (muted, can be kept again) or DELETE (items and audio files erased, no undo).\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab VIEW NOTES opens the grid: one tab per song, one column per section, one row per lane. Click a take to listen to it, keep, reject or delete it. Double click a section or a take to comment it.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab In the grid, POPUP: OFF names the takes without showing the form. TURN OFF stops Take Notes, also for the next times AUTO REC is turned on, until you press VIEW NOTES.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Answers and comments go to the same take on every machine that runs Take Notes. All of them, and the server, need version 0.15. Without AUTO REC, run Take Notes from the action list.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab While Take Notes runs, REAPER's own "save / delete new files" window is off. It is put back when Take Notes stops. This needs REAPER 7.74 or the SWS extension, else turn it off in the preferences.\sa180\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Project sync (off by default)\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab PROJECT SYNC copies the tempo map and the regions between the machines where it is on. It has to be on at the server too.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab When a client turns it on (or reconnects), its tempo map and regions are REPLACED by the server's. After that, a change made on any machine goes to all the others.\par}
@@ -847,6 +865,19 @@
 - Tighter starts: each machine learns how late it really starts after play is pressed
 - Works with 0.11 and later on the other machines, but updating all of them gives tighter starts]]></changelog>
         <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/bc67dc9abfe0246e891a0bb6b442d6f027931c4c/Scripts/Network%20Sync/Todoroki_Network%20Sync.eel</source>
+      </version>
+      <version name="0.15" author="Todoroki" time="2026-12-29T06:33:29Z">
+        <changelog><![CDATA[Everything new is off until you turn it on. Works with 0.11 and later on the other machines.
+- LISTEN ALONE, REC TRACKS and VIEW NOTES only appear when AUTO REC is on
+- LISTEN ALONE: play pressed on this machine is not sent to the others
+- REC TRACKS: choose the tracks that AUTO REC arms. They are disarmed while you listen on this machine
+- DOCK: docks the window, remembered. HIDE: keeps running without a window
+- New action "Network Sync show-hide": brings the window back, wherever it is
+- AUTO REC opens a small form at each recording, to comment, keep, reject or delete the take.
+  VIEW NOTES shows them all in a grid (songs, sections, lanes)]]></changelog>
+        <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/f47431051b6ae6a7f5cb7f6579ba46de6b91931d/Scripts/Network%20Sync/Todoroki_Network%20Sync.eel</source>
+        <source main="main" file="Todoroki_Network Sync show-hide.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/f47431051b6ae6a7f5cb7f6579ba46de6b91931d/Scripts/Network%20Sync/Todoroki_Network%20Sync%20show-hide.lua</source>
+        <source main="main" file="Todoroki_Network Sync Take Notes.lua">https://github.com/kazenotodoroki/todoroki-reapack/raw/f47431051b6ae6a7f5cb7f6579ba46de6b91931d/Scripts/Network%20Sync/Todoroki_Network%20Sync%20Take%20Notes.lua</source>
       </version>
     </reapack>
   </category>
