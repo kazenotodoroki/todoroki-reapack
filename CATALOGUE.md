@@ -15,6 +15,8 @@ _This file is generated automatically by `build_catalogue.py` on every push: do 
 | Mixing & referencing | [Todoroki Companion](#pkg-todoroki-companion-lua) | Lua script | 1.3 | 18 | README |
 | Composition | [ChordMachineGun](#pkg-todoroki-chordmachinegun-lua) | Lua script | 1.1 | 69 | README |
 | Composition | [Harmony (JSFX)](#pkg-todoroki-harmony-jsfx) | JSFX | 0.16 | 1 | README |
+| Composition | [Harmony Bridge](#pkg-todoroki-harmony-bridge-lua) | Lua script | 1.0 | 2 | README |
+| Composition | [Todoroki Fullscreen](#pkg-todoroki-fullscreen-lua) | Lua script | 1.0 | 1 | @about |
 | Composition | [Rain Import](#pkg-todoroki-rain-import-lua) | Lua script | 1.5 | 1 | README |
 | Composition | [ChordMachineGun 2 (beta)](#pkg-beta-chordmachinegun-2) | Lua script | beta (unpublished) | – | README |
 | Drums | [RS Trig Sampler (JSFX)](#pkg-rs-trig-sampler-jsfx) | JSFX | 1.4 | 1 | README |
@@ -34,8 +36,6 @@ _This file is generated automatically by `build_catalogue.py` on every push: do 
 | Tools | [Portable Backup](#pkg-todoroki-portable-backup-lua) | Lua script | 1.1 | 18 | README |
 | Tools | [FX Param_idx Lister](#pkg-todoroki-fxlister-fx-param-idx-lister-lua) | Lua script | 1.0 | 1 | @about |
 | Tools | [FX Lua Creator (Python)](#pkg-todoroki-fxlist-fx-lua-creator-py) | Python (external) | 1.2 | 1 | @about |
-| Other scripts | [Harmony Bridge](#pkg-todoroki-harmony-bridge-lua) | Lua script | 1.0 | 2 | README |
-| Other scripts | [Todoroki Fullscreen](#pkg-todoroki-fullscreen-lua) | Lua script | 1.0 | 1 | @about |
 
 *Files*: number of files installed by the ReaPack package (actions, icons, modules…).
 
@@ -91,8 +91,12 @@ A project that has nothing saved yet keeps the current references.
 |---|---|
 | Slots 1 to 4 | click: choose the file; "…" or right click: menu |
 | MIX / REF, **A** key | listen to the mix or the reference (15 ms crossfade) |
+| **1** to **4** keys | select the reference |
 | MATCH | OFF / INTEGRATED / SHORT-T: automatic level alignment of the reference |
 | Waveform | drag: loop; click: position; right click: loop off; **L** key |
+| LUFS meters (right) | momentary, short-term and integrated loudness of the mix and of the reference, gain applied to the reference, and their short-term difference. **RESET I**: restarts the integrated value of the mix |
+| Reference trim | level of the reference by hand, -24 to +24 dB: plugin parameter, or the "reference trim" actions |
+| Back to loop start on Play | plugin parameter or action, on by default: the reference starts again from its loop at each Play |
 | Speed button, **V** key | FAST 0.12 s · MEDIUM 0.4 s · SLOW 1.5 s · INF. AVG |
 | Right click on the speed button, **R** key | reset the spectrum (average / smoothing) |
 | SLOPE, OCT | display slope (dB/oct) and frequency smoothing |
@@ -502,8 +506,23 @@ From lowest to highest, e.g. `1 5 3 13 9`.
 - **Explode MIDI item**: copies each channel's notes into an item on a new track.
 
 #### Actions
-Every action starts with `Todoroki_ChordMachineGun …` in the action list:
-scale chords and notes (as in ChordGun), `toggle voice leading`, `toggle custom position`, `toggle MIDI channel per voice` (None ↔ All), `toggle drone`, `reset voice leading reference`, `toggle voice leading source (live - item)`, `set voice leading reference from selected notes`, `explode MIDI item to voice tracks`, `borrowed scale chord 1…7`, `PLR 1…7`, `PLR back`, and the `history` window script.
+Every action starts with `Todoroki_ChordMachineGun …` in the action list. They work with the window closed.
+
+**When a MIDI item is open in the MIDI editor**, the scale chords, scale notes, borrowed chords and `PLR 1…7` are also **written** into it at the edit cursor (or replace the selected notes). Without an open item, they are only played.
+
+| Actions | What they do |
+|---|---|
+| `scale chord 1…7` | chord of each degree |
+| `scale note 1…7`, `lower scale note 1…7`, `higher scale note 1…7` | one note of the scale, in the current octave, one lower or one higher |
+| `increment / decrement` `scale tonic note`, `scale type`, `chord type`, `chord inversion`, `octave` | change the setting by one step. With notes selected in the MIDI editor, the octave actions move them by an octave, and the chord type and inversion actions rewrite them |
+| `double grid size`, `halve grid size` | change the grid of the MIDI editor |
+| `stop all notes from playing` | stop everything |
+| `borrowed scale chord 1…7` | chords of the Ctrl row |
+| `PLR 1…7`, `PLR back` | neo-Riemannian transformations |
+| `toggle voice leading`, `toggle voice leading source (live - item)`, `set voice leading reference from selected notes`, `reset voice leading reference` | voice leading |
+| `toggle custom position`, `toggle drone`, `toggle MIDI channel per voice` (None ↔ All) | switches of the panel |
+| `explode MIDI item to voice tracks` | one track per MIDI channel |
+| `history` | opens or closes the history window |
 
 <a id="pkg-todoroki-harmony-jsfx"></a>
 
@@ -790,6 +809,41 @@ again in another project, save a REAPER preset of the plugin (**+** at the top o
 | Rain only plays when REAPER plays | Turn on *Run when stopped* (TIME page) |
 | One MIDI key no longer plays chords | It is the TRIGGER note of Rain, Pendulum or Orbit: set the trigger to *Off* |
 | A chord does not stop | HOLD (LATCH) is on: press STOP or **0** |
+
+<a id="pkg-todoroki-harmony-bridge-lua"></a>
+
+### Harmony Bridge
+
+**Main file**: `Scripts/Harmony/Todoroki_Harmony Bridge.lua`  
+**Version**: 1.0 (2026-12-15)
+
+Full documentation: see [Harmony (JSFX)](#pkg-todoroki-harmony-jsfx).
+
+A JSFX cannot write MIDI items. This action runs in the background (its toolbar button lights up)
+and writes what Harmony sends it:
+
+- **INSERT** (Harmony): at the edit cursor, into the MIDI item open in the MIDI editor; otherwise a new
+  MIDI item on the selected track. The edit cursor moves to the end, so the next INSERT follows.
+- **Drag and drop**: drag a chord, a progression, a sketch or a history entry out of Harmony's window and
+  release it over a track: the chords are written where you release (snapped to the grid when snapping
+  is on), into the MIDI item under the mouse or into a new item.
+
+Run it once per session (or add it to your startup actions). Run it again to stop it.
+
+<a id="pkg-todoroki-fullscreen-lua"></a>
+
+### Todoroki Fullscreen
+
+**Main file**: `Scripts/Visuals/Todoroki_Fullscreen.lua`  
+**Version**: 1.0 (2026-12-15)
+
+For the RAIN, PENDULUM and ORBIT tabs of **Harmony**. Without this script, FULL fills the FX window only. With it running, FULL also turns the floating
+FX window into a borderless window over the whole monitor it is on (16:9 or any size), hiding the
+title bar and the preset bar of REAPER's FX window. EXIT (or Esc in Harmony) restores the window.
+
+Needs the js_ReaScriptAPI extension (ReaPack). Works with the FX window floating (if the FX is
+only in an FX chain, the script floats it). Run it once per session (or add it to your startup
+actions). Run it again to stop it.
 
 <a id="pkg-todoroki-rain-import-lua"></a>
 
@@ -1109,8 +1163,28 @@ From lowest to highest, e.g. `1 5 3 13 9`.
 - **Explode MIDI item**: copies each channel's notes into an item on a new track.
 
 #### Actions
-Every action starts with `Todoroki_ChordMachineGun2 …` in the action list:
-scale chords and notes (as in ChordGun), `toggle voice leading`, `toggle custom position`, `toggle MIDI channel per voice` (None ↔ All), `toggle drone`, `reset voice leading reference`, `toggle voice leading source (live - item)`, `set voice leading reference from selected notes`, `explode MIDI item to voice tracks`, `borrowed scale chord 1…7`, `PLR 1…7`, `PLR back`, and the `history` window script.
+Every action starts with `Todoroki_ChordMachineGun2 …` in the action list. They work with the window closed.
+
+**When a MIDI item is open in the MIDI editor**, the scale chords, scale notes, borrowed chords and `PLR 1…7` are also **written** into it at the edit cursor (or replace the selected notes). Without an open item, they are only played.
+
+| Actions | What they do |
+|---|---|
+| `scale chord 1…7` | chord of each degree |
+| `scale note 1…7`, `lower scale note 1…7`, `higher scale note 1…7` | one note of the scale, in the current octave, one lower or one higher |
+| `increment / decrement` `scale tonic note`, `scale type`, `chord type`, `chord inversion`, `octave` | change the setting by one step. With notes selected in the MIDI editor, the octave actions move them by an octave, and the chord type and inversion actions rewrite them |
+| `double grid size`, `halve grid size` | change the grid of the MIDI editor |
+| `stop all notes from playing` | stop everything |
+| `borrowed scale chord 1…7` | chords of the Ctrl row |
+| `PLR 1…7`, `PLR back` | neo-Riemannian transformations |
+| `toggle voice leading`, `toggle voice leading source (live - item)`, `set voice leading reference from selected notes`, `reset voice leading reference` | voice leading |
+| `toggle custom position`, `toggle drone`, `toggle MIDI channel per voice` (None ↔ All) | switches of the panel |
+| `explode MIDI item to voice tracks` | one track per MIDI channel |
+| `toggle color 7th / 9th / 11th / 13th / sus2 / sus4 / no 3rd`, `clear colors` | colors |
+| `substitution 1…7` | chords of the Ctrl+Alt row (played only) |
+| `toggle next-chord hints` | marks on the grid |
+| `toggle reharmonize selected notes` | Selection menu: Replace ↔ Reharmonize |
+| `detect scale (apply best match)` | finds the scale and applies it |
+| `history` | opens or closes the history window |
 
 ---
 
@@ -1147,6 +1221,12 @@ After installing, run **Todoroki_RS Trig Rescan Library** once (Actions list: se
   - Files outside `Data` work, but their path turns yellow: they will not follow the USB stick.
 - **All 8 slots default to note 36 (C2)**: they play together. Change NOTE (or LEARN) per slot if needed.
 - The **velocity x round robin grid** shows the last hit. Click a cell to audition that exact sample and lock the waveform view.
+
+##### Top bar
+
+- **VOICES**: number of voices playing now.
+- **MIDI**: channel listened to (OMNI = all).
+- **MASTER**: volume of the whole instrument.
 
 ##### Per-slot controls
 
@@ -1289,7 +1369,36 @@ Pure Lua, no extension required (portable REAPER friendly).
 **Main file**: `Scripts/Todoroki_Sampling_01_Regions_Creator.lua`  
 **Version**: 1.0 (2026-10-20)
 
-Creates the regions and a MIDI track to record samples.
+Step 1 of the sampling workflow: prepares a project to record an instrument note by note.
+
+It asks for: round robins, velocity layers, first note, last note, note length, reverb length (tail kept after
+the note) and silence between two notes, in seconds. With several velocity layers, it then asks for the
+velocity of each one.
+
+It creates, from bar 5:
+
+- one region per sample, named `_C4`, `_C4_064` (velocity) or `_C4_064_RR1` (velocity and round robin);
+- a `/STOP` marker at the end of each note and a `/SILENCE` region after each tail;
+- a new track at the top, with a MIDI item that plays every note at the right velocity.
+
+**Good to know**
+
+- The project tempo is set to 120 BPM. Use a new project.
+- First and last note: a note without sharp, with its octave (`C4`, not `C#4`). The notes in between include
+  the sharps.
+- Here C4 is MIDI note 48. REAPER calls this note C3 with its default setting.
+- For the Python tools of step 5, use at least 2 velocity layers when you use round robins: they read the
+  velocity before the round robin in the name.
+
+**The whole workflow**
+
+1. **Regions Creator**: regions and MIDI notes. Send the track to the instrument and record it, one track per
+   microphone. Name each track after its microphone.
+2. **Session Cleaner**: removes what is outside the samples.
+3. **Loops Creator** (only for sustained sounds): makes the loops.
+4. **Select Regions to export**: chooses what to render. Render with the pattern `$track$region`, which gives
+   `Mic_C4_064_RR1.wav`.
+5. **Reaper To DecentSampler** or **Reaper To Kontakt** (Python): builds or sorts the library.
 
 <a id="pkg-todoroki-sampling-02-session-cleaner-lua"></a>
 
@@ -1298,7 +1407,16 @@ Creates the regions and a MIDI track to record samples.
 **Main file**: `Scripts/Todoroki_Sampling_02_Session_Cleaner.lua`  
 **Version**: 1.0 (2026-10-20)
 
-Deletes the regions and markers whose name starts with "/".
+Step 2 of the sampling workflow (see Regions Creator): keeps only the samples after the recording.
+
+Select the recorded tracks, then run it:
+
+1. it deletes every marker and region whose name starts with `/` (`/STOP`, `/SILENCE`);
+2. on the selected tracks, it cuts the items at the start and at the end of each remaining region;
+3. on the selected tracks, it **deletes the items that are outside every region**.
+
+**Warning:** save the project first. The items are removed from the project (the audio files stay on the disk).
+Without a selected track, only the markers and regions are deleted.
 
 <a id="pkg-todoroki-sampling-03-loops-creator-lua"></a>
 
@@ -1307,7 +1425,24 @@ Deletes the regions and markers whose name starts with "/".
 **Main file**: `Scripts/Todoroki_Sampling_03_Loops_Creator.lua`  
 **Version**: 1.0 (2026-10-20)
 
-Creates a seamless loop on each sample.
+Step 3 of the sampling workflow (see Regions Creator), for sustained sounds: makes a loop on each sample.
+
+1. Run Session Cleaner first: one item per sample, one region per sample.
+2. Select the track of the samples.
+3. Make a **time selection** inside the first sample: the part to loop, where the sound is stable. The same part
+   is used for all the samples.
+4. Run the script.
+
+Each sample is cut in the middle of the loop and its second half is moved, so that the end of the loop joins its
+start. The following samples are moved to make room, the regions are adjusted, and a region named `#LOOP` marks
+the loop of each sample.
+
+**Good to know**
+
+- Needs the **SWS** extension.
+- The other tracks must hold no items: the script goes through all the items of the project, 4 by 4.
+- Everything is undone with one undo.
+- `#LOOP` regions are ignored by Select Regions to export.
 
 <a id="pkg-todoroki-sampling-04-select-regions-to-export-lua"></a>
 
@@ -1316,7 +1451,18 @@ Creates a seamless loop on each sample.
 **Main file**: `Scripts/Todoroki_Sampling_04_Select_Regions_to_export.lua`  
 **Version**: 1.0 (2026-10-20)
 
-Exports every region except those whose name starts with "#".
+Step 4 of the sampling workflow (see Regions Creator): fills the **region render matrix**. It does not render.
+
+A window shows one field per track. Write `1` for the tracks to export and `0` for the others, without leaving
+an empty field. For each chosen track, every region is ticked, except those whose name starts with `#`
+(for example `#LOOP`).
+
+Then open *File > Render*, choose *Region render matrix* as the source and `$track$region` as the file name.
+
+**Good to know**
+
+- It only adds ticks. To start again, clear the matrix in REAPER first (*View > Region render matrix*).
+- REAPER's input window is limited to 16 fields, so to 16 tracks. Track names must not contain a comma.
 
 <a id="pkg-todoroki-sampling-05-reaper-to-ds-py"></a>
 
@@ -1325,8 +1471,22 @@ Exports every region except those whose name starts with "#".
 **Main file**: `Python Utilities/Todoroki_Sampling_05_Reaper_To_DS.py`  
 **Version**: 1.0 (2026-10-20)
 
-Creates a DecentSampler library from the samples exported from REAPER.
-External tool: run it with Python, outside REAPER.
+Step 5 of the sampling workflow (see Regions Creator): creates a DecentSampler library from the samples rendered
+in REAPER. External tool: run it with Python, outside REAPER.
+
+Choose the folder of the WAV files, then type the name of the library in the console.
+
+- File names: `Mic_C4_064_RR1.wav` (microphone, note, velocity, round robin). Velocity and round robin are optional,
+  but a round robin needs a velocity before it.
+- The files are **moved** to a `Samples` folder. Files without a note in their name are taken as reverb impulse
+  responses and moved to `IR`. Work on a copy of your renders.
+- It writes `<name>.dspreset` and `DSLibraryInfo.xml`.
+- The interface has, for each microphone: volume, attack, decay, sustain, release and, when there are impulse
+  responses, a reverb menu and its mix.
+- Round robins are played at random.
+- Velocities: the number in the name is the **top** of the layer. Name the loudest layer 127, otherwise the hits
+  above it play nothing.
+- Background picture: put your own `background.jpg` in the `Images` folder.
 
 <a id="pkg-todoroki-sampling-05-reaper-to-kontakt-py"></a>
 
@@ -1335,8 +1495,19 @@ External tool: run it with Python, outside REAPER.
 **Main file**: `Python Utilities/Todoroki_Sampling_05_Reaper_To_Kontakt.py`  
 **Version**: 1.0 (2026-10-20)
 
-Renames and sorts the samples exported from REAPER for Kontakt.
-External tool: run it with Python, outside REAPER.
+Step 5 of the sampling workflow (see Regions Creator): renames and sorts the samples rendered in REAPER, ready to be
+dropped into Kontakt. It does not create a Kontakt instrument. External tool: run it with Python, outside REAPER.
+
+Choose the folder of the WAV files. Names: `Mic_C4_064_RR1.wav` (microphone, note, velocity, round robin).
+
+- The note becomes its MIDI number, with C3 = 60: `Mic_C4_064_RR1.wav` becomes `Mic_072_064_RR1.wav`.
+- One folder per microphone when there are several.
+- One folder per round robin inside it: `group_01`, `group_02`...
+
+The files are **moved and renamed** in place: work on a copy of your renders.
+
+**Octaves:** Regions Creator plays C4 as MIDI note 48, and this tool numbers C4 as 72. After importing into Kontakt,
+check the octave and move the samples by 2 octaves if needed.
 
 ---
 
@@ -1359,6 +1530,8 @@ built as an ear-training tool to learn to hear compression.
 - Fixed internal threshold: drive with INPUT, compensate with OUTPUT (like the hardware)
 - LED gain-reduction meter and exact value readouts under every knob
 - MATCH: automatic loudness compensation for level-matched bypass comparison
+- MIX: blends the dry and the compressed signal (parallel compression). IN: compressor on, or bypass without click
+- External sidechain: send the key signal to channels 3/4 of the track
 
 Mouse: drag knobs (Shift = fine), wheel, double-click = reset. Click ratio / mode buttons.
 
@@ -1414,6 +1587,23 @@ Track FX and master FX only (not take FX, input FX or containers).
 
 Reads a curve and turns it into bands for **ZL Equalizer 2** (ZL Audio).
 
+Select the track that holds ZL Equalizer 2, run the script and choose the file. The windows are in French;
+answer `o` (yes) or `n` (no). Your settings are remembered.
+
+| Field | Meaning |
+|---|---|
+| Bandes max | number of bands, 1 to 24 |
+| Inverser | `o` for a measurement (makes its correction), `n` for a curve that is already a correction |
+| Freq min, Freq max | range to correct, in Hz |
+| Boost max, Cut max, Q max | limits of the bands |
+| Lissage 1/N oct | smoothing: 6 = 1/6 octave, 0 = none |
+| Pente cible | slope of the target, in dB per octave |
+| Shelves aux extremites | allow shelves at both ends |
+| Sortie | outputs: A, C, M or several letters (see below) |
+| Preamp -> Output Gain | also sets the output gain, to avoid clipping |
+
+For a ParametricEQ file, only the last two fields are asked.
+
 Accepted files:
 - **AutoEQ**: ParametricEQ.txt (filters taken as they are), GraphicEQ.txt, AutoEQ CSV
   (equalization / error_smoothed / raw + target columns)
@@ -1440,12 +1630,14 @@ Outputs (pick any, can be combined):
 **Version**: 1.0 (2026-12-24)
 
 Opens, in your web browser, a filterable catalogue of all the free Analog Obsession plugins
-(62 plugins + 6 bundles, as listed on analogobsession.com), with the screenshot of each one.
+(62 plugins + 6 bundles, as listed on analogobsession.com on 18 December 2026), with the screenshot of each one.
+The page is in French.
 
 - Filter by category (EQ, dynamics, colour / preamp / saturation, channel strip, bundles),
   sub-type (Vari-Mu, FET, opto, diode bridge, Baxandall, Pultec, tape...) and use
   (vocals, drums, bass, guitar, keys, bus, master)
-- Search by plugin or by hardware name (1176, Neve, Pultec, Fairchild...)
+- Search by plugin or by hardware name (1176, Neve, Pultec, Fairchild...), filter by reliability, sort by name
+  or by hardware
 - Each card: hardware equivalent, why that hardware is famous, where to use it, sources
   and the Patreon download link
 - Every hardware equivalent is tagged by reliability: stated by the developer, identified by
@@ -1461,7 +1653,8 @@ Works offline (only the web fonts need a connection). Screenshots (c) Analog Obs
 **Version**: 0.15 (2026-12-29)
 
 Links several REAPERs over the local network. Press play, jump or set a loop on any machine and
-the others follow. Positions travel in beats, not in seconds. No extension needed.
+the others follow. Positions travel in beats, not in seconds. The play rate and the edit cursor are
+synced too. No extension needed.
 
 #### Setup
 
@@ -1584,7 +1777,8 @@ devices before using it in a show.
 
 - Run the script, then add each device with the Devices button: a name, its IP and its UDP port.
   The first device of the list is the default one.
-- Keep the window open: closing it stops sending.
+- Keep the window open: closing it stops sending. **Sending ON / OFF** pauses it without closing.
+- Click a device in the menu to edit it, make it the default one, turn it off or remove it.
 - The device list is saved on the computer, not in the project.
 
 #### Markers
@@ -1611,6 +1805,8 @@ New curve creates a track with an automation envelope. The track name is the mes
 - Every curve sends its value when playback starts or jumps.
 - When stopped, curves send nothing unless "Curves when stopped" is on.
 - Mute the track to stop its curve.
+- The curve track uses a small effect, "OSC Curve", installed by the script. If REAPER does not see it the first
+  time, restart REAPER once.
 
 #### Types
 
@@ -1716,7 +1912,12 @@ Optional: with **js_ReaScriptAPI** installed, folders are picked with the Window
 
 > Use it with **FX Lua Creator**: the list printed in the console is pasted into the Python tool.
 
-Lists the parameters of a plugin and their indexes.
+Prints in the console every parameter of a plugin with its number (index), for scripts or for FX Lua Creator.
+
+It asks for the track number and a part of the plugin's name (case sensitive). The first plugin of the track that
+matches is listed: `Param index: 3, Param name: Mix`.
+
+Track FX only: not the master track, nor the monitoring FX. If the console stays empty, the name was not found.
 
 <a id="pkg-todoroki-fxlist-fx-lua-creator-py"></a>
 
@@ -1725,313 +1926,17 @@ Lists the parameters of a plugin and their indexes.
 **Main file**: `Python Utilities/Todoroki_FXLIST_FX_lua_Creator.py`  
 **Version**: 1.2 (2026-10-20)
 
-Creates toggle actions (for the toolbar) from the parameters of a plugin.
-External tool: run it with Python, outside REAPER.
-
----
-
-## Other scripts
-
-<a id="pkg-todoroki-harmony-bridge-lua"></a>
-
-### Harmony Bridge
-
-**Main file**: `Scripts/Harmony/Todoroki_Harmony Bridge.lua`  
-**Version**: 1.0 (2026-12-15)  
-**README**: `Scripts/Harmony/Todoroki_Harmony README.md`
-
-Play whole chords from one key or one click, with the voicing, voice leading and MIDI routing of ChordMachineGun 2,
-in a plugin that sits on the track. Harmony also contains three generators that follow your chords: **Rain**,
-**Pendulum** and **Orbit**.
-
-Harmony makes no sound: it only sends MIDI. Put an instrument after it.
-
-#### Contents
-
-1. Quick start
-2. The window
-3. PLAY page
-4. Panel: MIDI, VOICING, VOICES
-5. Keyboard shortcuts
-6. PROGRESSIONS, MODULATION, SKETCH, HISTORY
-7. Writing chords into REAPER
-8. RAIN
-9. PENDULUM and ORBIT
-10. Full screen
-11. What is saved
-12. Problems and solutions
-
-#### 1. Quick start
-
-1. Install **Todoroki Harmony** with ReaPack.
-2. Add **JS: Harmony** to a track, then an instrument **after** it.
-3. Choose the **Key** and the **Scale** at the top.
-4. Click a pad of the DEGREES row, or press **1** to **7** (Harmony's window must have the focus). You hear the chord.
-5. To play from a MIDI keyboard: arm the track, choose the keyboard as its input and turn monitoring on. Play a chord:
-   Harmony recognises it and plays it again with its own voicing.
-6. To write chords into the project, run the action **Todoroki_Harmony Bridge** once, then drag a chord onto a track.
-
-Good first settings: turn on **SMOOTH** (the chords move gently into each other) and **BASS ROOT** (a solid bass).
-
-#### 2. The window
-
-- **Top bar**: key, scale (21 scales), octave (**-** / **+**), **STOP** (stops the chord).
-- **Tabs**: PLAY, PROGRESSIONS, MODULATION, SKETCH, HISTORY, RAIN, PENDULUM, ORBIT.
-- **Size**: the texts and the buttons grow with the window. The default size is 1260 x 760.
-- **Colours**: purple chords are outside the scale. A purple outline means selected or on.
-- **Faders**: drag to change the value, **double click** to go back to the default.
-
-#### 3. PLAY page
-
-**Chord**: name, function and notes of the last chord.
-
-**Colours** (they apply to every chord you play; **x** clears them):
-
-| Button | Effect |
-|---|---|
-| 7, 9, 11, 13 | add notes of the scale on top of the chord |
-| sus2, sus4, no3 | replace or remove the third (one at a time) |
-
-**Switches**
-
-| Button | Effect |
-|---|---|
-| HOLD | on: the chord sounds until the next one. Off: it stops when you release the pad or the keys (same switch as LATCH in the panel) |
-| SMOOTH | voice leading: each voice moves as little as possible from the last chord |
-| BASS ROOT | adds the root of the chord in the bass, under the voicing |
-| DRONE | plays the drone notes under every chord (choose them in the VOICING tab) |
-| CHORDS OUT / CHORDS MUTED | muted: the chords are not sent, but they still drive Rain, Pendulum and Orbit |
-| STOP | stops the chord |
-
-**DEGREES**: one pad per degree of the scale. Click to play.
-
-- **Long press** or **right click** opens the variants of the degree: chord type, colours, inversion. The chosen type stays on the pad.
-- The small **1, 2, 3** mark the chords that usually follow the last one. `-> Fm` means that another type is suggested.
-  Turn them off with NEXT-CHORD HINTS in the panel.
-
-The three rows below follow the last chord:
-
-| Row | What it offers |
-|---|---|
-| BORROWED | chords of another scale. **From chord**: the scale built on the last chord. **Scale type**: the same type of scale on that chord. **Parallel**: another mode on the same tonic (choose it next to the buttons) |
-| PLR | the neo-Riemannian transformations of the chord, see below. **CHAIN**: each chord played becomes the new starting point. **BACK**: one step back |
-| SUBSTITUTIONS | chords that can replace the last one: R relative, P parallel, V7 secondary dominant, subV7 tritone substitute, viio leading-tone diminished, M3 chromatic mediant, bVII7 backdoor dominant |
-
-| PLR | Name | From C |
-|---|---|---|
-| P | parallel | Cm |
-| L | leading-tone exchange | Em |
-| R | relative | Am |
-| N | nebenverwandt | Fm |
-| S | slide | C#m |
-| H | hexatonic pole | Abm (G#m) |
-| PR | chromatic mediant | Eb |
-
-**HISTORY** (bottom): the last 8 chords. Click to play one again.
-
-#### 4. Panel (right of the PLAY page)
-
-Three tabs. The wheel scrolls a tab only when the window is too low, or when there are many voices.
-
-##### MIDI tab
-
-- **MIDI OUT**: chords sent or muted, default channel, velocity.
-- **WRITE INTO REAPER**: shows whether the Bridge is running, see chapter 7. CHORD LENGTH (in beats), INSERT LAST.
-- **NEXT-CHORD HINTS**: the 1, 2, 3 on the degree pads.
-- **MIDI KEYBOARD**
-  - **Play chords**: the chord you play is recognised (C E G, Eb G C, D F A C...), then played with Harmony's voicing,
-    channels, doublings and drone. Your own notes are not passed on, unless **THRU** is on.
-  - **Reference**: your notes pass through. The chord you hold is the starting point of the voice leading for the next chord.
-  - **LATCH**: the chord keeps sounding after you release the keys.
-- **CONTROLLERS**: two CC faders. **CC** chooses the number, **L** (learn) takes the next controller you move.
-  They are also parameters of the plugin, so you can automate them with envelopes.
-
-##### VOICING tab
-
-- **VOICE LEADING**: ON (same as SMOOTH), number of voices (auto, or 2 to 8), **R** forgets the reference chord. The box
-  shows the chord it starts from. Rules: no parallel fifths or octaves, no voice crossing, the 7th resolves down, the
-  leading tone resolves up.
-- **POSITION**: the order of the notes, from low to high. Write it, press Enter and turn on **CUSTOM**; **v** opens ready-made ones.
-  - `1 3 5 7 9 11 13`: tones of the chord or of the scale. `R` = root.
-  - `b9`, `#11`, `b13`, `7M`: with an accidental. `5+`: one octave higher.
-  - Examples: `1 5 3 7` (open), `5 1 3 7` (drop 2), `3 5 7 9` (rootless).
-  - **AUTO INVERSION**: also picks the closest rotation of the position.
-- **DRONE**: fixed notes under every chord. Type them (`C2 G2`, `F#1`, `Bb-1` or MIDI numbers, C4 = middle C) and press
-  Enter, or use **+**. **HOLD**: the drone is not played again at each chord. It can have its own channel.
-
-##### VOICES tab
-
-- **ADD VOICES**: notes added to every chord: bass one octave lower, root below, or the root, third, fifth, seventh or top
-  note one octave higher. **none** clears them.
-- **VOICES & MIDI CHANNELS**: sends each voice to its own channel, so to its own instrument.
-  - **BASS**: *Lowest note*, or *Root* (same as BASS ROOT).
-  - **SPLIT**: *None* = all on the default channel. *All* = voice 1 on the first channel, voice 2 on the next, and so on.
-    *Bass only* = the bass on the first channel, the other voices on the next one.
-  - **One line per voice**: click the channel to choose another one (the split becomes custom). **+** adds a doubling
-    (octave, chromatic or scale interval, *Custom...*). Click a doubling to remove it. **clear** removes them all.
-  - *Custom...*: semitones (`7`, `-12`) or scale steps (`d2`), then Enter.
-
-**Example, three instruments**: SPLIT = *Bass only*, FIRST CHANNEL = 1. Put a bass listening to channel 1 and a pad
-listening to channel 2 on the track, then an instrument on channel 3 for the notes of Pendulum.
-
-#### 5. Keyboard shortcuts
-
-Harmony's window must have the focus.
-
-| Key | Action |
-|---|---|
-| 1 ... 7 | play the degree |
-| 0 | stop |
-| Left / Right | select a degree, without playing |
-| Up / Down | change its chord type, without playing |
-| Enter | play the selected chord |
-| + / - | the **next** chord moves up / down: its upper voices rise or fall, the bass stays free. Press again to cancel. Works with or without SMOOTH |
-| * or = | octave up |
-| / or _ | octave down |
-| Tab | next tab |
-| Esc | close the variants, leave the full screen |
-
-#### 6. PROGRESSIONS, MODULATION, SKETCH, HISTORY
-
-In these pages, click a chord to hear it. Drag a chord, or the name of a whole row, onto a track to write it (the Bridge must run).
-
-- **PROGRESSIONS**: the most used and the most beautiful progressions of the current scale, in your key. **+ SKETCH** copies
-  the row into the selected sketch, **INSERT** writes it at the edit cursor.
-- **MODULATION**: ways to reach another key. Choose the new key, or a usual target (dominant, relative...). Each row starts on
-  your tonic chord and lands on the new one: pivot chord, ii-V-I, dominant, backdoor, neo-Riemannian, chromatic mediant.
-  **SWITCH TO THAT KEY** changes the key of Harmony.
-- **SKETCH**: 7 slots (A to G) of up to 16 chords. Click a letter to select the slot. **+ LAST** adds the last chord played,
-  **HISTORY** replaces the slot with the last 4 or 8 chords, **x** empties it. Right click a chord to move or remove it.
-  Drag the `::` at the end of the row to write the whole sketch.
-- **HISTORY**: the last 64 chords, newest first, played again exactly as they were (same notes and channels).
-
-#### 7. Writing chords into REAPER
-
-A JSFX cannot write MIDI items, so an action does it: **Todoroki_Harmony Bridge** (ReaPack). Run it once per session; it
-stays in the background. Run it again to stop it. To start it with REAPER, add it to your startup actions.
-
-- **Drag and drop**: drag a chord, a progression, a sketch or a history entry out of Harmony's window and release it over a
-  track. It goes into the MIDI item under the mouse, or into a new one (on the grid when snapping is on).
-- **INSERT**: writes at the edit cursor, into the item open in the MIDI editor, or else into a new item on the selected
-  track. The cursor moves to the end, so the next INSERT follows.
-- **CHORD LENGTH** (MIDI tab): length of each chord, in beats.
-
-What is written is what Harmony plays: voicing, channels, doublings, added voices and drone.
-
-#### 8. RAIN
-
-Drops fall, bounce on the lines you draw and play a note at every impact. Rain starts stopped: press **RUN**. It plays on
-**channel 2**: give that channel its own instrument.
-
-**In the picture**
-
-- Click an empty place: new line (when a line is selected, the first click only deselects it).
-- Drag a line to move it, drag its ends to turn and stretch it. Right click deletes it.
-- Wheel over a line: turn. Shift + wheel: stretch.
-- Drag the emitter at the top to move it. Its small hollow square sets the width.
-
-| Page | Settings |
-|---|---|
-| EMIT | generator, how the drops are born (see below), rate, density (chance of a drop on each step), intensity, humanize, drift, lanes (columns) |
-| NOTES | where the notes come from, order, octave, range, note length, note on the ground, velocities |
-| BOUNCE | bounce, velocity loss per bounce, split (one drop becomes several), split angle and depth, max bounces, walls |
-| TIME | fall time in beats, free or on the grid, snap of the lines, run when stopped |
-| MIDI | channel, trigger, *Keys make drops* (each key played makes a drop, between In low and In high) |
-| LINE | selected line: angle, length, ignore impacts (% of the impacts that play nothing), duplicate, delete |
-| SOURCES | up to 5 more emitters, each with its own place, rhythm, notes (or one fixed note) and channel |
-
-- **Emission**: *Uniform* = anywhere in the width. *Gauss* = mostly near the centre. *Center* = one point. *LFO* = the point swings
-  around the centre, in time with the project.
-- **Notes from**: *Scale* = the key of Harmony. *Harmony* = the last chord played. *Progression* and *Sequence* = what you
-  imported (see below).
-- **Order**: *Position* = low on the left, high on the right. *Random*, *Up*, *Down*, *Up-Down* = like an arpeggio.
-- A drop keeps its place in the pool: when the chord changes, its note follows.
-- **PRESETS**: 8 presets and 10 slots of your own. A preset holds the sound settings and the lines, not the key, the notes
-  source or the MIDI channel. Your slots are saved with the project.
-
-**Importing into Rain**: select the track and run the action **Todoroki_Rain Import**. It opens a `.rain` file from the Chorder
-Android app, or takes a sketch or the key of ChordMachineGun 2. Harmony is added to the track when it is missing.
-
-A `.rain` file is plain text, one setting per line (`density 60`), plus `line x y length angle 0 0 0 ignore%`,
-`chord root beats intervals name`, `seq notes...` and, for each extra source,
-`src x y width rate density mode octave range pick note chan mute point intensity`
-(mode 0 scale, 1 Harmony, 2 progression, 3 sequence, 4 one note).
-
-#### 9. PENDULUM and ORBIT
-
-Orbs move in rhythm and play their note when they cross a line. Press **RUN**. Pendulum plays on **channel 3**, Orbit on
-**channel 4**.
-
-- **Pendulum**: the orbs swing on strings of growing length.
-- **Orbit**: the orbs turn around a centre.
-
-**In the picture**
-
-- Click an orb or a line to edit it. Drag a line to turn it.
-- Double click an empty place: new line. Right click: mute an orb, delete a line.
-- When stopped, drag an orb to set where it starts.
-
-| Page | Settings |
-|---|---|
-| ORBS | number (1 to 16), **Speed** (one cycle of the first orb, in beats), **Spread** (each next orb is this much faster; 100 % = 1:2:3... polyrhythm), **Offset** (each next orb starts later), Web (thin lines between the orbs). Pendulum: swing angle, which direction plays. Orbit: direction, shape |
-| NOTES | notes from (as in Rain), low notes inside or outside, octave, note length, velocities |
-| TIME | run when stopped, grid |
-| MIDI | channel, trigger |
-| ORB / LINE | orb: swing, speed, phase, note (steps up or down), mute. Line: angle, From / To (the part that plays), ignore impacts |
-
-While REAPER plays, the orbs follow the project position: the same bar always gives the same notes.
-
-Presets of Pendulum: Pendulum wave, Chimes, Metronomes, Cascade, One way. Presets of Orbit: Clockwork, Polyrhythm, Planets,
-Spiral, Counter.
-
-##### Common to Rain, Pendulum and Orbit
-
-- **TRIGGER** (MIDI page): a MIDI note starts it. *Gate* = while the note is held. *Toggle* = start / stop. *Restart* = from the
-  beginning. **LEARN** takes the next note played. That note no longer plays chords.
-- **RESTART**: start again from the beginning.
-- **HQ / LITE**: LITE draws less light, for a slower computer.
-- **LOG**: shows the last impacts. **FULL**: full screen.
-
-#### 10. Full screen
-
-**FULL** fills the plugin window with the picture. **EXIT** or **Esc** to leave.
-
-To cover the whole screen, without REAPER's bars, first run the action **Todoroki_Fullscreen** (once per session; it needs
-the js_ReaScriptAPI extension, in ReaPack).
-
-#### 11. What is saved
-
-Everything is saved with the project: settings, sketches, history, lines, orbs, your Rain presets. To find your settings
-again in another project, save a REAPER preset of the plugin (**+** at the top of the FX window).
-
-#### 12. Problems and solutions
-
-| Problem | Check |
-|---|---|
-| No sound | Is there an instrument after Harmony, on the same channel? Is CHORDS MUTED off? |
-| The keys 1 to 7 do nothing | Click in Harmony's window first. REAPER may also ask for *Send all keyboard input to plug-in* in the FX menu |
-| The MIDI keyboard does nothing | The track must be armed, with the keyboard as input and monitoring on |
-| My own notes are not heard | *Play chords* replaces them: turn on THRU, or choose *Reference* |
-| Drag and drop or INSERT does nothing | Run **Todoroki_Harmony Bridge**: the panel must say that it is running |
-| Rain, Pendulum or Orbit is silent | Press RUN, and put an instrument on channel 2, 3 or 4. *Notes from: Harmony* needs a chord played first |
-| Rain only plays when REAPER plays | Turn on *Run when stopped* (TIME page) |
-| One MIDI key no longer plays chords | It is the TRIGGER note of Rain, Pendulum or Orbit: set the trigger to *Off* |
-| A chord does not stop | HOLD (LATCH) is on: press STOP or **0** |
-
-<a id="pkg-todoroki-fullscreen-lua"></a>
-
-### Todoroki Fullscreen
-
-**Main file**: `Scripts/Visuals/Todoroki_Fullscreen.lua`  
-**Version**: 1.0 (2026-12-15)
-
-Without this script, FULL fills the FX window only. With it running, FULL also turns the floating
-FX window into a borderless window over the whole monitor it is on (16:9 or any size), hiding the
-title bar and the preset bar of REAPER's FX window. EXIT (or Esc in Harmony) restores the window.
-
-Needs the js_ReaScriptAPI extension (ReaPack). Works with the FX window floating (if the FX is
-only in an FX chain, the script floats it). Run it once per session (or add it to your startup
-actions). Run it again to stop it.
+Writes one Lua action per plugin parameter. Each action switches the parameter between 0 and 1 (off / on) and
+lights up its toolbar button. External tool: run it with Python, outside REAPER.
+
+1. In REAPER, run **FX Param_idx Lister** and copy the lines of the parameters you want.
+2. Run this tool. Choose `track` (then the track number) or `monitor` (monitoring FX), and type a part of the
+   plugin's name.
+3. Paste the lines, then type `end` and press Enter.
+4. The scripts `FX_Switch_...lua` are written in the current folder. Load them in REAPER: *Actions > New action >
+   Load ReaScript*, then add them to a toolbar.
+
+Made for on / off parameters: a continuous knob would jump from its minimum to its maximum.
 
 ---
 
