@@ -21,12 +21,12 @@ _This file is generated automatically by `build_catalogue.py` on every push: do 
 | Composition | [ChordMachineGun 2 (beta)](#pkg-beta-chordmachinegun-2) | Lua script | beta (unpublished) | – | README |
 | Drums | [RS Trig Sampler (JSFX)](#pkg-rs-trig-sampler-jsfx) | JSFX | 1.4 | 1 | README |
 | Drums | [RS Trig Kit Builder](#pkg-todoroki-rs-trig-kit-builder-lua) | Lua script | 1.6 | 5 | README |
-| Sampling (building instruments) | [Sampling 01: Regions Creator](#pkg-todoroki-sampling-01-regions-creator-lua) | Lua script | 1.0 | 1 | @about |
+| Sampling (building instruments) | [Sampling 01: Regions Creator](#pkg-todoroki-sampling-01-regions-creator-lua) | Lua script | 1.1 | 1 | @about |
 | Sampling (building instruments) | [Sampling 02: Session Cleaner](#pkg-todoroki-sampling-02-session-cleaner-lua) | Lua script | 1.0 | 1 | @about |
 | Sampling (building instruments) | [Sampling 03: Loops Creator](#pkg-todoroki-sampling-03-loops-creator-lua) | Lua script | 1.0 | 1 | @about |
 | Sampling (building instruments) | [Sampling 04: Select Regions to export](#pkg-todoroki-sampling-04-select-regions-to-export-lua) | Lua script | 1.0 | 1 | @about |
-| Sampling (building instruments) | [Sampling 05: Reaper To DecentSampler (Python)](#pkg-todoroki-sampling-05-reaper-to-ds-py) | Python (external) | 1.0 | 1 | @about |
-| Sampling (building instruments) | [Sampling 05: Reaper To Kontakt (Python)](#pkg-todoroki-sampling-05-reaper-to-kontakt-py) | Python (external) | 1.0 | 1 | @about |
+| Sampling (building instruments) | [Sampling 05: Reaper To DecentSampler (Python)](#pkg-todoroki-sampling-05-reaper-to-ds-py) | Python (external) | 1.1 | 1 | @about |
+| Sampling (building instruments) | [Sampling 05: Reaper To Kontakt (Python)](#pkg-todoroki-sampling-05-reaper-to-kontakt-py) | Python (external) | 1.1 | 1 | @about |
 | Effects | [DS-8 Distortion Compressor (JSFX)](#pkg-todoroki-ds-8-distortion-compressor-jsfx) | JSFX | 1.4 | 1 | @about |
 | Tools | [Param Sweep](#pkg-todoroki-param-sweep-lua) | Lua script | 1.1 | 1 | @about |
 | Tools | [ZLEQ2 Curve Import](#pkg-todoroki-zleq2-curve-import-lua) | Lua script | 1.0 | 1 | @about |
@@ -35,7 +35,7 @@ _This file is generated automatically by `build_catalogue.py` on every push: do 
 | Tools | [OSC Markers + Curves](#pkg-todoroki-osc-markers-curves-lua) | Lua script | 0.1 | 1 | @about |
 | Tools | [Portable Backup](#pkg-todoroki-portable-backup-lua) | Lua script | 1.1 | 18 | README |
 | Tools | [FX Param_idx Lister](#pkg-todoroki-fxlister-fx-param-idx-lister-lua) | Lua script | 1.0 | 1 | @about |
-| Tools | [FX Lua Creator (Python)](#pkg-todoroki-fxlist-fx-lua-creator-py) | Python (external) | 1.2 | 1 | @about |
+| Tools | [FX Lua Creator (Python)](#pkg-todoroki-fxlist-fx-lua-creator-py) | Python (external) | 1.3 | 1 | @about |
 
 *Files*: number of files installed by the ReaPack package (actions, icons, modules…).
 
@@ -1367,7 +1367,7 @@ Pure Lua, no extension required (portable REAPER friendly).
 ### Sampling 01: Regions Creator
 
 **Main file**: `Scripts/Todoroki_Sampling_01_Regions_Creator.lua`  
-**Version**: 1.0 (2026-10-20)
+**Version**: 1.1 (2026-12-29)
 
 Step 1 of the sampling workflow: prepares a project to record an instrument note by note.
 
@@ -1377,18 +1377,18 @@ velocity of each one.
 
 It creates, from bar 5:
 
-- one region per sample, named `_C4`, `_C4_064` (velocity) or `_C4_064_RR1` (velocity and round robin);
+- one region per sample, named `_C4`, `_C4_064` (velocity), `_C4_RR1` (round robin) or
+  `_C4_064_RR1` (both);
 - a `/STOP` marker at the end of each note and a `/SILENCE` region after each tail;
 - a new track at the top, with a MIDI item that plays every note at the right velocity.
 
 **Good to know**
 
 - The project tempo is set to 120 BPM. Use a new project.
-- First and last note: a note without sharp, with its octave (`C4`, not `C#4`). The notes in between include
-  the sharps.
-- Here C4 is MIDI note 48. REAPER calls this note C3 with its default setting.
-- For the Python tools of step 5, use at least 2 velocity layers when you use round robins: they read the
-  velocity before the round robin in the name.
+- First and last note: a note with its octave, `C4`, `C#4` or `Bb2`. The names of the regions use sharps.
+- C3 is MIDI note 60, as in Kontakt. REAPER calls this note C4 with its default setting.
+- Before version 1.1, C4 was MIDI note 48: samples recorded with version 1.0 have names 2 octaves too high for
+  the Python tools.
 
 **The whole workflow**
 
@@ -1469,15 +1469,15 @@ Then open *File > Render*, choose *Region render matrix* as the source and `$tra
 ### Sampling 05: Reaper To DecentSampler (Python)
 
 **Main file**: `Python Utilities/Todoroki_Sampling_05_Reaper_To_DS.py`  
-**Version**: 1.0 (2026-10-20)
+**Version**: 1.1 (2026-12-29)
 
 Step 5 of the sampling workflow (see Regions Creator): creates a DecentSampler library from the samples rendered
 in REAPER. External tool: run it with Python, outside REAPER.
 
 Choose the folder of the WAV files, then type the name of the library in the console.
 
-- File names: `Mic_C4_064_RR1.wav` (microphone, note, velocity, round robin). Velocity and round robin are optional,
-  but a round robin needs a velocity before it.
+- File names: `Mic_C4_064_RR1.wav` (microphone, note, velocity, round robin). Velocity and round robin are optional.
+- C3 is MIDI note 60. Samples recorded with Regions Creator 1.0 are named 2 octaves too high (C4 was note 48).
 - The files are **moved** to a `Samples` folder. Files without a note in their name are taken as reverb impulse
   responses and moved to `IR`. Work on a copy of your renders.
 - It writes `<name>.dspreset` and `DSLibraryInfo.xml`.
@@ -1493,12 +1493,13 @@ Choose the folder of the WAV files, then type the name of the library in the con
 ### Sampling 05: Reaper To Kontakt (Python)
 
 **Main file**: `Python Utilities/Todoroki_Sampling_05_Reaper_To_Kontakt.py`  
-**Version**: 1.0 (2026-10-20)
+**Version**: 1.1 (2026-12-29)
 
 Step 5 of the sampling workflow (see Regions Creator): renames and sorts the samples rendered in REAPER, ready to be
 dropped into Kontakt. It does not create a Kontakt instrument. External tool: run it with Python, outside REAPER.
 
 Choose the folder of the WAV files. Names: `Mic_C4_064_RR1.wav` (microphone, note, velocity, round robin).
+Velocity and round robin are optional.
 
 - The note becomes its MIDI number, with C3 = 60: `Mic_C4_064_RR1.wav` becomes `Mic_072_064_RR1.wav`.
 - One folder per microphone when there are several.
@@ -1506,8 +1507,8 @@ Choose the folder of the WAV files. Names: `Mic_C4_064_RR1.wav` (microphone, not
 
 The files are **moved and renamed** in place: work on a copy of your renders.
 
-**Octaves:** Regions Creator plays C4 as MIDI note 48, and this tool numbers C4 as 72. After importing into Kontakt,
-check the octave and move the samples by 2 octaves if needed.
+**Samples recorded with Regions Creator 1.0:** C4 was MIDI note 48 there, and this tool numbers C4 as 72. After
+importing them into Kontakt, move them 2 octaves down.
 
 ---
 
@@ -1924,7 +1925,7 @@ Track FX only: not the master track, nor the monitoring FX. If the console stays
 ### FX Lua Creator (Python)
 
 **Main file**: `Python Utilities/Todoroki_FXLIST_FX_lua_Creator.py`  
-**Version**: 1.2 (2026-10-20)
+**Version**: 1.3 (2026-12-29)
 
 Writes one Lua action per plugin parameter. Each action switches the parameter between 0 and 1 (off / on) and
 lights up its toolbar button. External tool: run it with Python, outside REAPER.
