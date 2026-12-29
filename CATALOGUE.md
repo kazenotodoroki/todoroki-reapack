@@ -4,7 +4,7 @@ Every package of the **todoroki-reapack** repository, with its documentation com
 
 ReaPack repository: `https://github.com/kazenotodoroki/todoroki-reapack/raw/main/index.xml` (*Extensions → ReaPack → Import repositories*).
 
-_This file is generated automatically by `build_catalogue.py` on every push: do not edit it by hand, edit the READMEs and script headers instead._ Latest package update: 2026-12-28.
+_This file is generated automatically by `build_catalogue.py` on every push: do not edit it by hand, edit the READMEs and script headers instead._ Latest package update: 2026-12-29.
 
 ## Contents
 
@@ -30,7 +30,7 @@ _This file is generated automatically by `build_catalogue.py` on every push: do 
 | Tools | [Param Sweep](#pkg-todoroki-param-sweep-lua) | Lua script | 1.1 | 1 | @about |
 | Tools | [ZLEQ2 Curve Import](#pkg-todoroki-zleq2-curve-import-lua) | Lua script | 1.0 | 1 | @about |
 | Tools | [Analog Obsession Catalogue](#pkg-todoroki-analog-obsession-catalogue-lua) | Lua script | 1.0 | 71 | @about |
-| Tools | [Network Sync](#pkg-todoroki-network-sync-eel) | EEL script | 0.14 | 1 | @about |
+| Tools | [Network Sync](#pkg-todoroki-network-sync-eel) | EEL script | 0.15 | 3 | @about |
 | Tools | [OSC Markers + Curves](#pkg-todoroki-osc-markers-curves-lua) | Lua script | 0.1 | 1 | @about |
 | Tools | [Portable Backup](#pkg-todoroki-portable-backup-lua) | Lua script | 1.1 | 18 | README |
 | Tools | [FX Param_idx Lister](#pkg-todoroki-fxlister-fx-param-idx-lister-lua) | Lua script | 1.0 | 1 | @about |
@@ -1397,7 +1397,7 @@ Works offline (only the web fonts need a connection). Screenshots (c) Analog Obs
 ### Network Sync
 
 **Main file**: `Scripts/Network Sync/Todoroki_Network Sync.eel`  
-**Version**: 0.14 (2026-12-28)
+**Version**: 0.15 (2026-12-29)
 
 Links several REAPERs over the local network. Press play, jump or set a loop on any machine and
 the others follow. Positions travel in beats, not in seconds. No extension needed.
@@ -1406,7 +1406,7 @@ the others follow. Positions travel in beats, not in seconds. No extension neede
 
 - Run the script on one machine and leave the server IP empty: it is the server.
 - Run it on the others and type the server's local IP (for example 192.168.1.20).
-- Allow REAPER in the server's firewall (TCP port 9234). Keep the window open to stay in sync.
+- Allow REAPER in the server's firewall (TCP port 9234). Closing the window stops the sync (HIDE does not).
 - Use the same version of the script and the same tempo map on every machine.
 - Turn off smooth seek in REAPER's preferences, or jumps wait for the end of the bar.
 
@@ -1446,6 +1446,41 @@ with no region in its project shows the server's list.
 - A recording cannot be re-aligned once started. Its offset with the leader is measured and
   corrected on the next takes: do two or three short test takes first.
 - While recording, a pause, jump or loop made elsewhere is ignored.
+
+#### Listen alone (off by default)
+
+- The LISTEN ALONE button appears when AUTO REC is on, and only works with it.
+- With LISTEN ALONE on, pressing play here while everything is stopped only plays on this machine.
+  Nothing is sent until you stop. Recording from here, and stopping a common playback, are still sent.
+- If someone presses play on another machine meanwhile, this machine stops listening and follows.
+
+#### Rec tracks
+
+- The REC TRACKS button appears when AUTO REC is on. It opens the track list: click the tracks that AUTO REC has to arm. Saved in the project.
+- They are armed while AUTO REC is on, and disarmed while you listen from this machine (play pressed
+  here), then armed again at stop or when a recording is started from another machine.
+- With no track chosen, the script never touches the record arm buttons.
+
+#### Window
+
+- DOCK docks or undocks the window. HIDE closes it but the sync goes on. To get it back, run the
+  action "Todoroki_Network Sync show-hide" (give it a shortcut or a toolbar button).
+- A hidden window comes back by itself if the connection is lost while the transport is stopped.
+- Closing the window still stops the sync.
+
+#### Take notes
+
+- AUTO REC also starts Take Notes, and stops it when you turn AUTO REC off. A small form opens at each
+  recording: comment the section being played, or the whole take. At stop: KEEP, REJECT (muted, can be
+  kept again) or DELETE (items and audio files erased, no undo).
+- VIEW NOTES opens the grid: one tab per song, one column per section, one row per lane. Click a take to
+  listen to it, keep, reject or delete it. Double click a section or a take to comment it.
+- In the grid, POPUP: OFF names the takes without showing the form. TURN OFF stops Take Notes, also for the
+  next times AUTO REC is turned on, until you press VIEW NOTES.
+- Answers and comments go to the same take on every machine that runs Take Notes. All of them, and the
+  server, need version 0.15. Without AUTO REC, run Take Notes from the action list.
+- While Take Notes runs, REAPER's own "save / delete new files" window is off. It is put back when Take
+  Notes stops. This needs REAPER 7.74 or the SWS extension, else turn it off in the preferences.
 
 #### Project sync (off by default)
 
