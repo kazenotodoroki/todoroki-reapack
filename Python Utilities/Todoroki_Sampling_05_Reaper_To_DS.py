@@ -1,8 +1,9 @@
 # @description Reaper To DecentSampler
 # @author Todoroki
-# @version 1.0
+# @version 1.1
 # @changelog
-#   First version
+#   - Round robins without a velocity in the name (Mic_C4_RR1.wav) no longer stop the tool
+#   - Notes are written as MIDI numbers with C3 = 60, as in Regions Creator 1.1 and Kontakt
 # @provides
 #   [nomain] .
 # @about
@@ -11,8 +12,8 @@
 #
 #   Choose the folder of the WAV files, then type the name of the library in the console.
 #
-#   - File names: `Mic_C4_064_RR1.wav` (microphone, note, velocity, round robin). Velocity and round robin are optional,
-#     but a round robin needs a velocity before it.
+#   - File names: `Mic_C4_064_RR1.wav` (microphone, note, velocity, round robin). Velocity and round robin are optional.
+#   - C3 is MIDI note 60. Samples recorded with Regions Creator 1.0 are named 2 octaves too high (C4 was note 48).
 #   - The files are **moved** to a `Samples` folder. Files without a note in their name are taken as reverb impulse
 #     responses and moved to `IR`. Work on a copy of your renders.
 #   - It writes `<name>.dspreset` and `DSLibraryInfo.xml`.
@@ -24,6 +25,7 @@
 #   - Background picture: put your own `background.jpg` in the `Images` folder.
 
 import os
+import re
 from tkinter import filedialog
 from tkinter import Tk
 from xml.etree.ElementTree import Element, SubElement, ElementTree, tostring
@@ -31,12 +33,28 @@ from xml.dom import minidom
 import subprocess
 import platform
 
+NOTE_TO_NUMBER = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+
+def note_to_midi(note):
+    """C4, C#4, Bb2 or C-1 -> MIDI note number (C3 = 60), None when it is not a note."""
+    m = re.fullmatch(r"([A-Ga-g])([#b]?)(-?\d+)", note or "")
+    if not m:
+        return None
+    number = NOTE_TO_NUMBER[m[1].upper()] + (int(m[3]) + 2) * 12
+    number += {"#": 1, "b": -1, "": 0}[m[2]]
+    return number if 0 <= number <= 127 else None
+
 def parse_filename(filename):
-    parts = filename.rstrip('.wav').split('_')
+    """Mic_C4_064_RR1.wav -> microphone, MIDI note, velocity, round robin (the last two are optional)."""
+    parts = os.path.splitext(filename)[0].split('_')
     micro = parts[0]
-    note = parts[1] if len(parts) > 1 else None
-    velocity = parts[2] if len(parts) > 2 else "127"
-    round_robin = parts[3] if len(parts) > 3 else "RR1"
+    note = note_to_midi(parts[1]) if len(parts) > 1 else None
+    velocity, round_robin = "127", "RR1"
+    for part in parts[2:]:
+        if re.fullmatch(r"RR\d+", part):
+            round_robin = part
+        elif part.isdigit():
+            velocity = part
     return micro, note, velocity, round_robin
 
 def move_ir_files(source_folder, ir_folder):
@@ -131,7 +149,7 @@ def generate_dspreset_file(source_folder, destination_folder, library_name, ir_f
             for idx, (filename, velocity, round_robin) in enumerate(rr_files):
                 lo_vel, hi_vel = next((r for r in velocities_by_note[note] if r[1] == int(velocity)), (0, 127))
                 sample_file_path = os.path.join('Samples', filename)
-                sample = SubElement(group, "sample", path=sample_file_path, rootNote=note, loNote=note, hiNote=note, loVel=str(lo_vel), hiVel=str(hi_vel))
+                sample = SubElement(group, "sample", path=sample_file_path, rootNote=str(note), loNote=str(note), hiNote=str(note), loVel=str(lo_vel), hiVel=str(hi_vel))
                 if round_robin:
                     sample.set("seqPosition", round_robin.replace('RR', ''))
       

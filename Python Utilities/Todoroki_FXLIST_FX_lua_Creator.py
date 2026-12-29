@@ -1,8 +1,9 @@
 # @description FX Lua Creator
 # @author Todoroki
-# @version 1.2
+# @version 1.3
 # @changelog
-#   First version
+#   - Track plugins: when the plugin is not found, the action shows its message instead of a Lua error
+#     (create your old actions again to get the fix)
 # @provides
 #   [nomain] .
 # @about
@@ -49,7 +50,7 @@ function get_track_and_plugin_idx()
     return nil, -1
 end"""
             call_func = "local track, plugin_idx = get_track_and_plugin_idx()"
-            error_msg = f"Plugin part of name '\" .. plugin_name_part .. \"' not found in Monitoring FX"
+            error_msg = "\"Plugin '\" .. plugin_name_part .. \"' not found in Monitoring FX\""
         else:
             get_track_and_plugin_func = f"""
 function get_track_and_plugin_idx()
@@ -64,7 +65,7 @@ function get_track_and_plugin_idx()
     return nil, -1
 end"""
             call_func = "local track, plugin_idx = get_track_and_plugin_idx()"
-            error_msg = f"Plugin part of name '\" .. plugin_name_part .. \"' not found on track \" .. track_num"
+            error_msg = "\"Plugin '\" .. plugin_name_part .. \"' not found on track \" .. track_num"
 
         track_num_line = f"local track_num = {track_num}\n" if not use_monitor else ""
 
@@ -95,7 +96,7 @@ if plugin_idx ~= -1 then
     reaper.SetToggleCommandState(sectionID, cmdID, expectedState == "1" and 1 or 0)
     reaper.RefreshToolbar2(sectionID, cmdID)
 else
-    reaper.ShowMessageBox("{error_msg}", "Error", 0)
+    reaper.ShowMessageBox({error_msg}, "Error", 0)
 end
 """
         chain_label = "Monitor" if use_monitor else f"Track{track_num}"

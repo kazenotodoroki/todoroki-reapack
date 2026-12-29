@@ -1,8 +1,10 @@
 -- @description Regions Creator
 -- @author Todoroki
--- @version 1.0
+-- @version 1.1
 -- @changelog
---   First version
+--   - Octaves: C3 is now MIDI note 60, as in Kontakt and in the Python tools (C4 was note 48, it is now 72).
+--     The default range is C2 to C3: the same MIDI notes as before
+--   - First and last note can have a sharp or a flat (C#4, Bb2); clear message when a note is wrong
 -- @about
 --   Step 1 of the sampling workflow: prepares a project to record an instrument note by note.
 --
@@ -12,18 +14,18 @@
 --
 --   It creates, from bar 5:
 --
---   - one region per sample, named `_C4`, `_C4_064` (velocity) or `_C4_064_RR1` (velocity and round robin);
+--   - one region per sample, named `_C4`, `_C4_064` (velocity), `_C4_RR1` (round robin) or
+--     `_C4_064_RR1` (both);
 --   - a `/STOP` marker at the end of each note and a `/SILENCE` region after each tail;
 --   - a new track at the top, with a MIDI item that plays every note at the right velocity.
 --
 --   **Good to know**
 --
 --   - The project tempo is set to 120 BPM. Use a new project.
---   - First and last note: a note without sharp, with its octave (`C4`, not `C#4`). The notes in between include
---     the sharps.
---   - Here C4 is MIDI note 48. REAPER calls this note C3 with its default setting.
---   - For the Python tools of step 5, use at least 2 velocity layers when you use round robins: they read the
---     velocity before the round robin in the name.
+--   - First and last note: a note with its octave, `C4`, `C#4` or `Bb2`. The names of the regions use sharps.
+--   - C3 is MIDI note 60, as in Kontakt. REAPER calls this note C4 with its default setting.
+--   - Before version 1.1, C4 was MIDI note 48: samples recorded with version 1.0 have names 2 octaves too high for
+--     the Python tools.
 --
 --   **The whole workflow**
 --
@@ -38,8 +40,8 @@
 -- Initialize local variables with default values
 local roundRobinsNumber = 1
 local velocityLayersNumber = 1
-local firstNote = "C4"
-local lastNote = "C5"
+local firstNote = "C2"
+local lastNote = "C3"
 local noteLength = 1.0  -- in seconds
 local reverbLength = 1.5  -- in seconds
 local silenceLength = 0.5  -- in seconds
@@ -47,9 +49,20 @@ local silenceLength = 0.5  -- in seconds
 -- Function to convert note number to note name
 function noteNumberToName(noteNumber)
   local noteNames = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"}
-  local octave = math.floor(noteNumber / 12)
+  local octave = math.floor(noteNumber / 12) - 2   -- C3 = MIDI note 60
   local note = noteNumber % 12 + 1
   return noteNames[note] .. octave
+end
+
+-- "C4", "C#4", "Bb2", "C-1" -> MIDI note number (C3 = 60), nil when it is not a note
+function noteNameToNumber(name)
+  local noteValues = { C = 0, D = 2, E = 4, F = 5, G = 7, A = 9, B = 11 }
+  local letter, accidental, octave = tostring(name):match("^%s*([A-Ga-g])([#b]?)(%-?%d+)%s*$")
+  if not letter then return nil end
+  local number = noteValues[letter:upper()] + (tonumber(octave) + 2) * 12
+  if accidental == "#" then number = number + 1 elseif accidental == "b" then number = number - 1 end
+  if number < 0 or number > 127 then return nil end
+  return math.floor(number)
 end
 
 -- Get user inputs
@@ -82,6 +95,14 @@ if retval then
     return
   end
 
+  -- Convert note names to MIDI note numbers
+  local firstNoteNumber = noteNameToNumber(firstNote)
+  local lastNoteNumber = noteNameToNumber(lastNote)
+  if not firstNoteNumber or not lastNoteNumber or lastNoteNumber < firstNoteNumber then
+    reaper.ShowMessageBox("First Note and Last Note must be notes such as C2, C#4 or Bb3 (from C-2 to G8), the last one not lower than the first one.", "Regions Creator", 0)
+    return
+  end
+
   -- If more than one velocity layer, ask for MIDI velocities
   local velocities = {}
   if velocityLayersNumber > 1 then
@@ -104,13 +125,6 @@ if retval then
     end
   end
 
-  -- Convert note names to numeric values
-  local noteValues = {
-    C = 0, ["C#"] = 1, D = 2, ["D#"] = 3, E = 4, F = 5,
-    ["F#"] = 6, G = 7, ["G#"] = 8, A = 9, ["A#"] = 10, B = 11
-  }
-  local firstNoteNumber = noteValues[string.sub(firstNote, 1, 1)] + 12 * tonumber(string.sub(firstNote, 2))
-  local lastNoteNumber = noteValues[string.sub(lastNote, 1, 1)] + 12 * tonumber(string.sub(lastNote, 2))
   local notesNumber = lastNoteNumber - firstNoteNumber + 1
 
   -- Display variable values in the console

@@ -1,8 +1,9 @@
 # @description Reaper To Kontakt
 # @author Todoroki
-# @version 1.0
+# @version 1.1
 # @changelog
-#   First version
+#   - Round robins without a velocity in the name (Mic_C4_RR1.wav) are sorted into their group folders
+#   - Regions Creator 1.1 now uses the same octaves (C3 = 60): no more 2-octave shift
 # @provides
 #   [nomain] .
 # @about
@@ -10,6 +11,7 @@
 #   dropped into Kontakt. It does not create a Kontakt instrument. External tool: run it with Python, outside REAPER.
 #
 #   Choose the folder of the WAV files. Names: `Mic_C4_064_RR1.wav` (microphone, note, velocity, round robin).
+#   Velocity and round robin are optional.
 #
 #   - The note becomes its MIDI number, with C3 = 60: `Mic_C4_064_RR1.wav` becomes `Mic_072_064_RR1.wav`.
 #   - One folder per microphone when there are several.
@@ -17,49 +19,39 @@
 #
 #   The files are **moved and renamed** in place: work on a copy of your renders.
 #
-#   **Octaves:** Regions Creator plays C4 as MIDI note 48, and this tool numbers C4 as 72. After importing into Kontakt,
-#   check the octave and move the samples by 2 octaves if needed.
+#   **Samples recorded with Regions Creator 1.0:** C4 was MIDI note 48 there, and this tool numbers C4 as 72. After
+#   importing them into Kontakt, move them 2 octaves down.
 
 import os
+import re
 import shutil
 from collections import defaultdict
 from tkinter import filedialog
 from tkinter import Tk
 
-NOTE_TO_NUMBER = {
-    "C": 0,
-    "C#": 1,
-    "D": 2,
-    "D#": 3,
-    "E": 4,
-    "F": 5,
-    "F#": 6,
-    "G": 7,
-    "G#": 8,
-    "A": 9,
-    "A#": 10,
-    "B": 11
-}
+NOTE_TO_NUMBER = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 
 def note_to_midi(note):
-    note_name = note[:-1]
-    octave = int(note[-1])
-    midi_number = NOTE_TO_NUMBER[note_name] + (octave + 2) * 12
-    return f"{midi_number:03}"
+    """C4, C#4, Bb2 or C-1 -> MIDI note number (C3 = 60), None when it is not a note."""
+    m = re.fullmatch(r"([A-Ga-g])([#b]?)(-?\d+)", note or "")
+    if not m:
+        return None
+    number = NOTE_TO_NUMBER[m[1].upper()] + (int(m[3]) + 2) * 12
+    number += {"#": 1, "b": -1, "": 0}[m[2]]
+    return number if 0 <= number <= 127 else None
 
 def parse_filename(filename):
-    """Parse the filename into its components: instrument, note, velocity, and round robin."""
-    parts = filename.rstrip('.wav').split('_')
+    """Mic_C4_064_RR1.wav -> microphone, MIDI note (3 digits), velocity, round robin."""
+    parts = os.path.splitext(filename)[0].split('_')
     instrument = parts[0]
-    
-    note_parts = parts[1] if len(parts) > 1 else None
-    if note_parts:
-        note = note_to_midi(note_parts)
-    else:
-        note = None
-
-    velocity = parts[2] if len(parts) > 2 else None
-    round_robin = parts[3] if len(parts) > 3 else None
+    number = note_to_midi(parts[1]) if len(parts) > 1 else None
+    note = f"{number:03}" if number is not None else None
+    velocity = round_robin = None
+    for part in parts[2:]:
+        if re.fullmatch(r"RR\d+", part):
+            round_robin = part
+        elif part.isdigit():
+            velocity = part
     return instrument, note, velocity, round_robin
 
 def move_files(source_folder):
@@ -97,8 +89,10 @@ def move_files(source_folder):
 
             for filename, note in files:
                 if note:
-                    original_note = filename.rstrip('.wav').split('_')[1]
-                    new_filename = filename.replace(original_note, note)
+                    stem, extension = os.path.splitext(filename)
+                    parts = stem.split('_')
+                    parts[1] = note
+                    new_filename = '_'.join(parts) + extension
                 else:
                     new_filename = filename
                 shutil.move(os.path.join(source_folder, filename), os.path.join(rr_folder, new_filename))
