@@ -2,7 +2,7 @@
 -- @author Todoroki
 -- @version 1.1
 -- @changelog
---   - Octaves: C3 is now MIDI note 60, as in Kontakt and in the Python tools (C4 was note 48, it is now 72).
+--   - Octaves: C3 is now MIDI note 60, as in Kontakt (C4 was note 48, it is now 72).
 --     The default range is C2 to C3: the same MIDI notes as before
 --   - First and last note can have a sharp or a flat (C#4, Bb2); clear message when a note is wrong
 -- @about
@@ -24,8 +24,8 @@
 --   - The project tempo is set to 120 BPM. Use a new project.
 --   - First and last note: a note with its octave, `C4`, `C#4` or `Bb2`. The names of the regions use sharps.
 --   - C3 is MIDI note 60, as in Kontakt. REAPER calls this note C4 with its default setting.
---   - Before version 1.1, C4 was MIDI note 48: samples recorded with version 1.0 have names 2 octaves too high for
---     the Python tools.
+--   - Before version 1.1, C4 was MIDI note 48: the names made by version 1.0 are
+--     2 octaves higher than the names made now.
 --
 --   **The whole workflow**
 --
@@ -35,7 +35,6 @@
 --   3. **Loops Creator** (only for sustained sounds): makes the loops.
 --   4. **Select Regions to export**: chooses what to render. Render with the pattern `$track$region`, which gives
 --      `Mic_C4_064_RR1.wav`.
---   5. **Reaper To DecentSampler** or **Reaper To Kontakt** (Python): builds or sorts the library.
 
 -- Initialize local variables with default values
 local roundRobinsNumber = 1

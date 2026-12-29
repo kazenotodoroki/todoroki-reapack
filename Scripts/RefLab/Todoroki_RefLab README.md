@@ -2,6 +2,8 @@
 
 Compare your mix with reference tracks, right inside REAPER (JSFX, works with portable REAPER).
 
+![RefLab: slots, loop, spectrum, difference curve and loudness meters](../../screenshots/reflab.png)
+
 ## Installation (ReaPack, Todoroki repository)
 
 Install the three packages:
@@ -36,6 +38,15 @@ A project that has nothing saved yet keeps the current references.
 
 ## Usage
 
+First comparison, in five steps (picture at the top of this page):
+
+1. Click slot **1** and choose a reference file.
+2. Drag over the chorus in the waveform: it loops (orange zone).
+3. Turn on **INTEGRATED** next to MATCH: the reference is set to the loudness of your mix, so you compare the
+   sound and not the volume. AUTO GAIN, on the right, shows the correction.
+4. Press Play in REAPER, then **A** to switch between the mix and the reference.
+5. Read the curves: blue = your mix, orange = the reference.
+
 | Where | What |
 |---|---|
 | Slots 1 to 4 | click: choose the file; "…" or right click: menu |
@@ -58,10 +69,16 @@ In SLOW, the curves **glide smoothly in dB** towards their new value: an EQ chan
 progressively, without jumps. When playback starts, the curve settles quickly (1.5 s), then switches
 to the slow glide. When playback stops, the curve **stays frozen** ("frozen" is shown).
 
+![Spectrum in SLOW speed, values under the mouse](../../screenshots/reflab-slow.png)
+
+Move the mouse over the spectrum to read the frequency, both levels and their difference (top left).
+
 In **INF. AVG**, the spectrum is the average of everything played since the last reset
 (silences are ignored): ideal for the overall tonal balance of a whole song.
 
 ### Difference curve (REF − MIX)
+
+![Difference curve](../../screenshots/reflab-difference.png)
 
 - **CENTERED** (default): the average difference between the reference and the mix is removed, the curve
   shows the **tonal balance difference** (independent of the volume). The average offset is shown in the title.
@@ -73,6 +90,10 @@ In **INF. AVG**, the spectrum is the average of everything played since the last
 ### Band solo and output (ISOL8 style)
 
 The **BANDS** strip acts on what you hear, **mix and references** (LUFS meters and spectrum stay full band).
+
+![Band solo on LOW-MID and MID](../../screenshots/reflab-band-solo.png)
+
+Here LOW-MID and MID are soloed: the other bands are darkened on the spectrum.
 
 | Where | What |
 |---|---|
@@ -105,7 +126,11 @@ switch project tabs, even if the project was saved while listening to a referenc
 ## Toolbar icons (dark)
 
 Every "Todoroki_RefLab …" action has a dark toolbar icon (normal / mouse over / active, 100 %, 150 % and
-200 %). The Todoroki Companion copies them into `<REAPER>/Data/toolbar_icons` when it starts
+200 %).
+
+![Toolbar icons of the RefLab actions](../../screenshots/reflab-icons.png)
+
+The Todoroki Companion copies them into `<REAPER>/Data/toolbar_icons` when it starts
 (or run **Todoroki_Companion install toolbar icons**).
 
 To use one: right click on a toolbar > *Customize toolbar…* > add the action > *Icon…* > pick the icon

@@ -12,6 +12,7 @@ title, a family, or a README stored elsewhere, add it to OVERRIDES below.
 import re
 import sys
 import pathlib
+import posixpath
 import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ".")
@@ -23,38 +24,56 @@ FAMILIES = ["Mixing & referencing", "Composition", "Drums", "Sampling (building 
 
 # package name in index.xml -> title / family / readme
 #   readme: path of the README, or "see:<package name>" when another package holds the docs
+#   shots:  names of the pictures in screenshots/ (without .png), for packages whose README has none
+#   window: False when the package has no window of its own (nothing to show)
 OVERRIDES = {
     "RefLab.jsfx": dict(title="RefLab (JSFX)", family="Mixing & referencing",
                         readme="Scripts/RefLab/Todoroki_RefLab README.md"),
     "Todoroki_Companion_Module_RefLab.lua": dict(title="RefLab actions and Companion module",
-                                                 family="Mixing & referencing", readme="see:RefLab.jsfx"),
-    "Todoroki_Companion.lua": dict(title="Todoroki Companion", family="Mixing & referencing"),
-    "Todoroki_ChordMachineGun.lua": dict(title="ChordMachineGun", family="Composition"),
+                                                 family="Mixing & referencing", readme="see:RefLab.jsfx",
+        shots=["reflab-icons"]),
+    "Todoroki_Companion.lua": dict(title="Todoroki Companion", family="Mixing & referencing",
+        window=False),
     "Todoroki Harmony.jsfx": dict(title="Harmony (JSFX)", family="Composition",
                                   readme="Scripts/Harmony/Todoroki_Harmony README.md"),
-    "Todoroki_Harmony Bridge.lua": dict(title="Harmony Bridge", family="Composition", readme="see:Todoroki Harmony.jsfx"),
-    "Todoroki_Fullscreen.lua": dict(title="Todoroki Fullscreen", family="Composition"),
-    "Todoroki_Rain Import.lua": dict(title="Rain Import", family="Composition", readme="see:Todoroki Harmony.jsfx"),
+    "Todoroki_Harmony Bridge.lua": dict(title="Harmony Bridge", family="Composition", readme="see:Todoroki Harmony.jsfx",
+        window=False),
+    "Todoroki_Rain Import.lua": dict(title="Rain Import", family="Composition", readme="see:Todoroki Harmony.jsfx",
+        window=False),
     "RS Trig Sampler.jsfx": dict(title="RS Trig Sampler (JSFX)", family="Drums",
-                                 readme="Scripts/RS Trig Sampler/Todoroki_RS Trig Sampler README.md"),
+                                 readme="Scripts/RS Trig Sampler/Todoroki_RS Trig Sampler README.md",
+        shots=["rs-trig-sampler"]),
     "Todoroki_RS Trig Kit Builder.lua": dict(title="RS Trig Kit Builder", family="Drums",
-                                             readme="see:RS Trig Sampler.jsfx"),
-    "Todoroki_Sampling_01_Regions_Creator.lua": dict(title="Sampling 01: Regions Creator", family="Sampling (building instruments)"),
-    "Todoroki_Sampling_02_Session_Cleaner.lua": dict(title="Sampling 02: Session Cleaner", family="Sampling (building instruments)"),
-    "Todoroki_Sampling_03_Loops_Creator.lua": dict(title="Sampling 03: Loops Creator", family="Sampling (building instruments)"),
-    "Todoroki_Sampling_04_Select_Regions_to_export.lua": dict(title="Sampling 04: Select Regions to export", family="Sampling (building instruments)"),
-    "Todoroki_Sampling_05_Reaper_To_DS.py": dict(title="Sampling 05: Reaper To DecentSampler (Python)", family="Sampling (building instruments)"),
-    "Todoroki_Sampling_05_Reaper_To_Kontakt.py": dict(title="Sampling 05: Reaper To Kontakt (Python)", family="Sampling (building instruments)"),
-    "Todoroki_DS-8 Distortion Compressor.jsfx": dict(title="DS-8 Distortion Compressor (JSFX)", family="Effects"),
-    "Todoroki_Param Sweep.lua": dict(title="Param Sweep", family="Tools"),
-    "Todoroki_ZLEQ2 Curve Import.lua": dict(title="ZLEQ2 Curve Import", family="Tools"),
-    "Todoroki_Analog Obsession Catalogue.lua": dict(title="Analog Obsession Catalogue", family="Tools"),
-    "Todoroki_Network Sync.eel": dict(title="Network Sync", family="Tools"),
-    "Todoroki_OSC Markers Curves.lua": dict(title="OSC Markers + Curves", family="Tools"),
-    "Todoroki_Portable Backup.lua": dict(title="Portable Backup", family="Tools"),
+                                             readme="see:RS Trig Sampler.jsfx",
+        note="The picture shows the TCI Converter web page, installed with it. Kit Builder itself uses REAPER's menus and dialogs.",
+        shots=["rs-trig-tci-converter"]),
+    "Todoroki_Sampling_01_Regions_Creator.lua": dict(title="Sampling 01: Regions Creator", family="Sampling (building instruments)",
+        window=False),
+    "Todoroki_Sampling_02_Session_Cleaner.lua": dict(title="Sampling 02: Session Cleaner", family="Sampling (building instruments)",
+        window=False),
+    "Todoroki_Sampling_03_Loops_Creator.lua": dict(title="Sampling 03: Loops Creator", family="Sampling (building instruments)",
+        window=False),
+    "Todoroki_Sampling_04_Select_Regions_to_export.lua": dict(title="Sampling 04: Select Regions to export", family="Sampling (building instruments)",
+        window=False),
+    "Todoroki_DS-8 Distortion Compressor.jsfx": dict(title="DS-8 Distortion Compressor (JSFX)", family="Effects",
+        shots=["ds-8"]),
+    "Todoroki_Param Sweep.lua": dict(title="Param Sweep", family="Tools",
+        shots=["param-sweep"]),
+    "Todoroki_ZLEQ2 Curve Import.lua": dict(title="ZLEQ2 Curve Import (experimental)", family="Tools",
+        window=False),
+    "Todoroki_Analog Obsession Catalogue.lua": dict(title="Analog Obsession Catalogue", family="Tools",
+        shots=["analog-obsession-catalogue"]),
+    "Todoroki_Network Sync.eel": dict(title="Network Sync", family="Tools",
+        shots=["network-sync", "network-sync-take-notes"]),
+    "Todoroki_OSC Markers Curves.lua": dict(title="OSC Markers + Curves", family="Tools",
+        shots=["osc-markers-curves"]),
+    "Todoroki_Portable Backup.lua": dict(title="Portable Backup", family="Tools",
+        shots=["portable-backup", "portable-restore", "portable-clear", "portable-clean"]),
     "Todoroki_FXLISTER_FX Param_idx_Lister.lua": dict(title="FX Param_idx Lister", family="Tools",
-        note="Use it with **FX Lua Creator**: the list printed in the console is pasted into the Python tool."),
-    "Todoroki_FXLIST_FX_lua_Creator.py": dict(title="FX Lua Creator (Python)", family="Tools"),
+        note="Use it with **FX Lua Creator**: the list printed in the console is pasted into the Python tool.",
+        window=False),
+    "Todoroki_FXLIST_FX_lua_Creator.py": dict(title="FX Lua Creator (Python)", family="Tools",
+        window=False),
 }
 
 EXTRAS = [  # files outside ReaPack, listed only when they exist
@@ -109,6 +128,16 @@ def demote(md, n=2):
     return "\n".join(out).strip()
 
 
+def root_images(md, folder):
+    """Image paths of a README (relative to its folder) -> relative to the repository root."""
+    def fix(m):
+        if re.match(r"[a-z]+:", m.group(2)):
+            return m.group(0)
+        p = posixpath.normpath(posixpath.join(folder, m.group(2).replace("%20", " ")))
+        return f"![{m.group(1)}]({p.replace(' ', '%20')})"
+    return re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", fix, md)
+
+
 def anchor(s):
     return "pkg-" + re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
 
@@ -138,25 +167,12 @@ for cat in index.iter("category"):
             kind="Python (external)" if is_py else "JSFX" if p.get("type") == "effect" else
                  "EEL script" if name.endswith(".eel") else "Lua script",
             version=v.get("name"), date=(v.get("time") or "")[:10], files=len(v.findall("source")),
-            main=main, readme=o.get("readme", find_readme(cname)), note=o.get("note"), beta=False))
-
-# Beta folders (not published, @noindex): one entry per folder that has a README
-for d in sorted((ROOT / "Beta").glob("*/")) if (ROOT / "Beta").is_dir() else []:
-    readmes = sorted(d.glob("*README.md"))
-    if not readmes:
-        continue
-    rel = str(readmes[0].relative_to(ROOT)).replace("\\", "/")
-    h1 = re.match(r"#\s+(.+)", read(rel).strip())
-    title = h1.group(1).strip() if h1 else d.name
-    items.append(dict(key="beta:" + d.name, title=title, family="Composition" if "Chord" in d.name else "Other scripts",
-                      kind="Lua script", version="beta", date="", files=None,
-                      main=str(d.relative_to(ROOT)).replace("\\", "/") + "/", readme=rel,
-                      note=f"Not published through ReaPack yet (every file is `@noindex`): install it by hand from `{d.relative_to(ROOT).as_posix()}/`.",
-                      beta=True))
+            main=main, readme=o.get("readme", find_readme(cname)), note=o.get("note"),
+            shots=o.get("shots", []), window=o.get("window", True)))
 
 fam_rank = {f: i for i, f in enumerate(FAMILIES)}
 order = {k: i for i, k in enumerate(OVERRIDES)}
-items.sort(key=lambda it: (fam_rank.get(it["family"], 99), it["beta"], order.get(it["key"], 999), it["title"].lower()))
+items.sort(key=lambda it: (fam_rank.get(it["family"], 99), order.get(it["key"], 999), it["title"].lower()))
 by_key = {it["key"]: it for it in items}
 
 # ---------------------------------------------------------------- write
@@ -170,15 +186,14 @@ w(f"ReaPack repository: `{REPO_URL}` (*Extensions → ReaPack → Import reposit
 w("_This file is generated automatically by `build_catalogue.py` on every push: "
   "do not edit it by hand, edit the READMEs and script headers instead._"
   + (f" Latest package update: {latest}." if latest else "") + "\n")
+w("_Pictures: the real interfaces, drawn outside REAPER with demo content. Fonts and window borders can differ slightly._\n")
 
 w("## Contents\n")
 w("| Family | Package | Type | Version | Files | Docs |")
 w("|---|---|---|---|---|---|")
 for it in items:
-    files = "–" if it["files"] is None else str(it["files"])
     docs = "README" if it["readme"] else "@about"
-    ver = "beta (unpublished)" if it["beta"] else it["version"]
-    w(f"| {it['family']} | [{it['title']}](#{anchor(it['key'])}) | {it['kind']} | {ver} | {files} | {docs} |")
+    w(f"| {it['family']} | [{it['title']}](#{anchor(it['key'])}) | {it['kind']} | {it['version']} | {it['files']} | {docs} |")
 w("")
 w("*Files*: number of files installed by the ReaPack package (actions, icons, modules…).\n")
 
@@ -191,14 +206,19 @@ for it in items:
     w(f'<a id="{anchor(it["key"])}"></a>\n')
     w(f"### {it['title']}\n")
     meta = [f"**Main file**: `{it['main']}`"]
-    if not it["beta"]:
-        meta.append(f"**Version**: {it['version']}" + (f" ({it['date']})" if it["date"] else ""))
+    meta.append(f"**Version**: {it['version']}" + (f" ({it['date']})" if it["date"] else ""))
     rd = it["readme"]
     if rd and not rd.startswith("see:"):
         meta.append(f"**README**: `{rd}`")
     w("  \n".join(meta) + "\n")
     if it["note"]:
         w(f"> {it['note']}\n")
+    for name in it["shots"]:
+        if (ROOT / "screenshots" / f"{name}.png").is_file():
+            w(f"![{it['title']}](screenshots/{name}.png)\n")
+    if not it["window"]:
+        w("_No window of its own: it runs from the action list, with REAPER's own dialogs or console._\n"
+          if not it["key"].endswith(".py") else "_Runs in a terminal, outside REAPER: no window of its own._\n")
     if rd and rd.startswith("see:"):
         ref = by_key.get(rd[4:])
         if ref:
@@ -206,7 +226,7 @@ for it in items:
         rd = None
         body = header_tag(read(it["main"]), "about")
     elif rd and (ROOT / rd).is_file():
-        body = read(rd)
+        body = root_images(read(rd), posixpath.dirname(rd))
     else:
         body = header_tag(read(it["main"]), "about") if (ROOT / it["main"]).is_file() else ""
     body = demote(strip_h1(body), 2) if body else "_No description yet._"

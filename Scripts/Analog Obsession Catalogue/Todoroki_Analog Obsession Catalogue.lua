@@ -1,7 +1,8 @@
 -- @description Todoroki Analog Obsession Catalogue - every Analog Obsession plugin, its hardware and its uses
 -- @author Todoroki
--- @version 1.0
+-- @version 1.1
 -- @changelog
+--   The page is now in English
 --   First version (68 entries, site checked on 2026-12-18)
 -- @provides
 --   [main] .
@@ -80,7 +81,6 @@
 --
 --   Opens, in your web browser, a filterable catalogue of all the free Analog Obsession plugins
 --   (62 plugins + 6 bundles, as listed on analogobsession.com on 18 December 2026), with the screenshot of each one.
---   The page is in French.
 --
 --   - Filter by category (EQ, dynamics, colour / preamp / saturation, channel strip, bundles),
 --     sub-type (Vari-Mu, FET, opto, diode bridge, Baxandall, Pultec, tape...) and use

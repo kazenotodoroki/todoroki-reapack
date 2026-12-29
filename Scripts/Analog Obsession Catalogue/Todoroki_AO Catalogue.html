@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Catalogue Analog Obsession</title>
-<meta name="claude:search" content="Catalogue filtrable de tous les plugins audio gratuits Analog Obsession, avec la capture d'écran de chacun, le matériel analogique qu'il émule, pourquoi ce matériel est célèbre et ses usages (voix, batterie, basse, bus, master). On filtre par EQ, dynamique, couleur/saturation, channel strip ou bundle, par usage et par fiabilité de l'équivalence. Look de rack de studio sombre, cartes avec photos des façades.">
+<title>Analog Obsession catalogue</title>
+<meta name="description" content="Filterable catalogue of the free Analog Obsession plugins: screenshot, hardware behind each one, uses.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -37,8 +37,8 @@ button,input,select{font:inherit;color:inherit}
 <header class="hero">
   <div class="mosaic" id="mosaic" aria-hidden="true"></div>
   <div class="txt"><div class="wrap">
-    <h1>Analog Obsession, <b>tout le catalogue</b></h1>
-    <p>Chaque plugin du site officiel avec sa capture, le matériel analogique qu’il reprend, pourquoi ce matériel compte et où l’utiliser. Les équivalences sont sourcées et marquées selon leur fiabilité.</p>
+    <h1>Analog Obsession, <b>the whole catalogue</b></h1>
+    <p>Every plugin of the official site with its screenshot, the analog hardware behind it, why that hardware matters and where to use it. Equivalents are sourced and marked by reliability.</p>
     <div class="stats" id="stats"></div>
   </div></div>
 </header>
@@ -61,24 +61,24 @@ button,input,select{font:inherit;color:inherit}
 @media(min-width:900px){.ctl{flex:1 1 0}.bar{position:sticky;top:0}}
 @media(max-width:899px){.cats,.uses{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.cats button,.uses button{flex:none}.ctl select{flex:1 1 45%}}
 </style>
-<nav class="bar" aria-label="Filtres"><div class="wrap">
-  <div class="row cats" id="cats" role="group" aria-label="Catégorie"></div>
+<nav class="bar" aria-label="Filters"><div class="wrap">
+  <div class="row cats" id="cats" role="group" aria-label="Category"></div>
   <div class="row">
     <div class="ctl">
-      <input id="q" type="search" placeholder="Chercher un plugin, un matériel (1176, Neve, Pultec…)" aria-label="Recherche">
-      <select id="type" aria-label="Sous-type"></select>
-      <select id="conf" aria-label="Fiabilité de l’équivalence">
-        <option value="">Toutes les équivalences</option>
-        <option value="known">Matériel identifié (dev, presse ou communauté)</option>
-        <option value="dev">Indiqué par le développeur</option>
-        <option value="presse">Identifié par la presse</option>
-        <option value="commu">Identifié par la communauté</option>
-        <option value="none">Design original / non précisé</option>
+      <input id="q" type="search" placeholder="Search a plugin or hardware (1176, Neve, Pultec…)" aria-label="Search">
+      <select id="type" aria-label="Subtype"></select>
+      <select id="conf" aria-label="Reliability of the equivalent">
+        <option value="">All equivalents</option>
+        <option value="known">Hardware identified (dev, press or community)</option>
+        <option value="dev">Stated by the developer</option>
+        <option value="press">Identified by the press</option>
+        <option value="community">Identified by the community</option>
+        <option value="none">Original design / not specified</option>
       </select>
-      <select id="sort" aria-label="Tri"><option value="site">Ordre du site</option><option value="az">A → Z</option><option value="hw">Par matériel</option></select>
+      <select id="sort" aria-label="Sort"><option value="site">Site order</option><option value="az">A → Z</option><option value="hw">By hardware</option></select>
     </div>
   </div>
-  <div class="row uses" id="uses" role="group" aria-label="Usage"><span class="lbl">Usage :</span></div>
+  <div class="row uses" id="uses" role="group" aria-label="Use"><span class="lbl">Use on:</span></div>
 </div></nav>
 
 <style>
@@ -95,11 +95,11 @@ main{padding:22px 0 40px}
 .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto;padding-top:6px}
 .tags span{font-size:12.5px;background:var(--chip);border-radius:4px;padding:2px 7px}
 .badge{display:inline-block;font-size:12.5px;font-weight:600;border-radius:4px;padding:2px 7px;color:#fff;margin-right:6px}
-.k-dev{background:#1f7a4d}.k-presse{background:#2c5fa8}.k-commu{background:#a86a12}.k-original{background:#6b6559}.k-np{background:#6b6559}
+.k-dev{background:#1f7a4d}.k-press{background:#2c5fa8}.k-community{background:#a86a12}.k-original{background:#6b6559}.k-unspecified{background:#6b6559}
 .empty{padding:40px;text-align:center;color:var(--mute)}
 </style>
 <main class="wrap">
-  <p class="count"><span id="count"></span><span>Cliquez une carte pour le détail et les sources.</span></p>
+  <p class="count"><span id="count"></span><span>Click a card for details and sources.</span></p>
   <div class="grid" id="grid"></div>
 </main>
 
@@ -118,7 +118,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 .dlg .go{display:inline-block;margin-top:10px;background:var(--red);color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px;font-weight:600}
 @media(max-width:600px){.dlg dl{grid-template-columns:1fr}.dlg dt{margin-top:6px}}
 </style>
-<dialog id="dlg" aria-label="Détail du plugin"><div class="dlg" id="dlgc"></div></dialog>
+<dialog id="dlg" aria-label="Plugin details"><div class="dlg" id="dlgc"></div></dialog>
 
 <style>
 footer{border-top:1px solid var(--line);padding:26px 0 40px;font-size:14px;color:var(--mute)}
@@ -126,55 +126,55 @@ footer h2{font-size:24px;color:var(--ink);margin-bottom:8px}
 footer .leg{display:flex;flex-wrap:wrap;gap:10px 20px;margin:10px 0}
 </style>
 <footer><div class="wrap">
-  <h2>Comment lire les équivalences</h2>
+  <h2>How to read the equivalents</h2>
   <div class="leg">
-    <span><span class="badge k-dev">Dev</span>le développeur l’indique (nom explicite ou codé : « P*LT*C », « Type 69 style »…)</span>
-    <span><span class="badge k-presse">Presse</span>identifié par un média spécialisé</span>
-    <span><span class="badge k-commu">Communauté</span>identifié par des utilisateurs (Reddit, Gearspace), non confirmé officiellement</span>
-    <span><span class="badge k-original">Original</span>design maison selon le dev, ou matériel non précisé</span>
+    <span><span class="badge k-dev">Dev</span>stated by the developer (explicit or coded name: “P*LT*C”, “Type 69 style”…)</span>
+    <span><span class="badge k-press">Press</span>identified by a specialised publication</span>
+    <span><span class="badge k-community">Community</span>identified by users (Reddit, Gearspace), not officially confirmed</span>
+    <span><span class="badge k-original">Original</span>in-house design according to the developer, or hardware not specified</span>
   </div>
-  <p>Liste, accroches et captures relevées le 18 décembre 2026 sur les cinq pages catégories d’analogobsession.com (Equalization, Dynamic Processing, Color &amp; Preamp &amp; Saturation, Channel Strip, Bundle). Descriptions techniques tirées des fiches KVR Audio et des annonces du développeur ; équivalences matérielles tirées des sources citées dans chaque fiche. Les plugins plus anciens absents du site (Channev, Konsol, Specomp, guitares…) ne sont pas inclus. Captures © Analog Obsession. Tous les plugins sont gratuits (dons sur Patreon).</p>
+  <p>List, taglines and screenshots read on 18 December 2026 on the five category pages of analogobsession.com (Equalization, Dynamic Processing, Color &amp; Preamp &amp; Saturation, Channel Strip, Bundle). Technical descriptions come from the KVR Audio pages and the developer’s announcements; hardware equivalents come from the sources given in each entry. Older plugins missing from the site (Channev, Konsol, Specomp, guitars…) are not included. Screenshots © Analog Obsession. All the plugins are free (donations on Patreon).</p>
 </div></footer>
 
 <script src="Todoroki_AO Catalogue data.js"></script>
 <script>
 {
-const CATS=['EQ','Dynamique','Couleur','Channel strip','Bundle'];
-const CATL={'EQ':'Égalisation','Dynamique':'Dynamique','Couleur':'Couleur · préampli · saturation','Channel strip':'Channel strip','Bundle':'Bundles'};
-const USES=['Voix','Batterie','Basse','Guitare','Claviers & synthés','Bus','Master','Polyvalent'];
-const CONFL={dev:'Dev',presse:'Presse',commu:'Communauté',original:'Original',np:'Non précisé'};
+const CATS=['EQ','Dynamics','Color','Channel strip','Bundle'];
+const CATL={'EQ':'Equalization','Dynamics':'Dynamics','Color':'Color · preamp · saturation','Channel strip':'Channel strip','Bundle':'Bundles'};
+const USES=['Vocals','Drums','Bass','Guitar','Keys & synths','Bus','Master','All-round'];
+const CONFL={dev:'Dev',press:'Press',community:'Community',original:'Original',unspecified:'Not specified'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 const IMG=f=>'img/'+f;
 PLUGINS.forEach((p,i)=>p.i=i);
 
 let st={cat:'',uses:new Set(),q:'',type:'',conf:'',sort:'site'};
-try{const s=JSON.parse(localStorage.getItem('aoCat')||'{}');Object.assign(st,s,{uses:new Set(s.uses||[])});}catch(e){}
-const save=()=>{try{localStorage.setItem('aoCat',JSON.stringify({...st,uses:[...st.uses]}))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem('aoCatEN')||'{}');Object.assign(st,s,{uses:new Set(s.uses||[])});}catch(e){}
+const save=()=>{try{localStorage.setItem('aoCatEN',JSON.stringify({...st,uses:[...st.uses]}))}catch(e){}};
 
 // mosaic + stats
 const pick=PLUGINS.filter((p,i)=>i%3===0).slice(0,18);
 $('mosaic').innerHTML=pick.map(p=>`<img src="${IMG(p.img)}" alt="" loading="lazy">`).join('');
 const nPlug=PLUGINS.filter(p=>!p.c.includes('Bundle')||p.n==='Color Bundle').length;
 const nB=PLUGINS.filter(p=>p.c.includes('Bundle')).length;
-const nKnown=PLUGINS.filter(p=>['dev','presse','commu'].includes(p.conf)).length;
-$('stats').innerHTML=`<span><strong>${nPlug}</strong>plugins sur le site</span><span><strong>${nB}</strong>bundles</span><span><strong>${nKnown}</strong>fiches avec matériel identifié</span>`;
+const nKnown=PLUGINS.filter(p=>['dev','press','community'].includes(p.conf)).length;
+$('stats').innerHTML=`<span><strong>${nPlug}</strong>plugins on the site</span><span><strong>${nB}</strong>bundles</span><span><strong>${nKnown}</strong>entries with identified hardware</span>`;
 
 // controls
 const inCat=(p,c)=>!c||p.c.includes(c);
-$('cats').innerHTML=[['','Tout']].concat(CATS.map(c=>[c,CATL[c]])).map(([v,l])=>`<button data-v="${esc(v)}" aria-pressed="false">${esc(l)}<small>${PLUGINS.filter(p=>inCat(p,v)).length}</small></button>`).join('');
-$('uses').insertAdjacentHTML('beforeend',USES.map(u=>`<button data-v="${esc(u)}" aria-pressed="false">${esc(u)}</button>`).join('')+'<button id="reset" type="button">Réinitialiser</button>');
+$('cats').innerHTML=[['','All']].concat(CATS.map(c=>[c,CATL[c]])).map(([v,l])=>`<button data-v="${esc(v)}" aria-pressed="false">${esc(l)}<small>${PLUGINS.filter(p=>inCat(p,v)).length}</small></button>`).join('');
+$('uses').insertAdjacentHTML('beforeend',USES.map(u=>`<button data-v="${esc(u)}" aria-pressed="false">${esc(u)}</button>`).join('')+'<button id="reset" type="button">Reset</button>');
 function fillTypes(){
-  const ts=[...new Set(PLUGINS.filter(p=>inCat(p,st.cat)).map(p=>p.t))].sort((a,b)=>a.localeCompare(b,'fr'));
+  const ts=[...new Set(PLUGINS.filter(p=>inCat(p,st.cat)).map(p=>p.t))].sort((a,b)=>a.localeCompare(b,'en'));
   if(st.type&&!ts.includes(st.type))st.type='';
-  $('type').innerHTML='<option value="">Tous les sous-types</option>'+ts.map(t=>`<option${t===st.type?' selected':''}>${esc(t)}</option>`).join('');
+  $('type').innerHTML='<option value="">All subtypes</option>'+ts.map(t=>`<option${t===st.type?' selected':''}>${esc(t)}</option>`).join('');
 }
 function match(p){
   if(!inCat(p,st.cat))return false;
   if(st.type&&p.t!==st.type)return false;
   if(st.conf){
-    if(st.conf==='known'&&!['dev','presse','commu'].includes(p.conf))return false;
-    if(st.conf==='none'&&!['original','np'].includes(p.conf))return false;
+    if(st.conf==='known'&&!['dev','press','community'].includes(p.conf))return false;
+    if(st.conf==='none'&&!['original','unspecified'].includes(p.conf))return false;
     if(!['known','none'].includes(st.conf)&&p.conf!==st.conf)return false;
   }
   for(const u of st.uses)if(!p.u.includes(u))return false;
@@ -188,32 +188,32 @@ function render(){
   document.querySelectorAll('#uses button[data-v]').forEach(b=>b.setAttribute('aria-pressed',st.uses.has(b.dataset.v)));
   $('conf').value=st.conf;$('sort').value=st.sort;if($('q').value!==st.q)$('q').value=st.q;
   shown=PLUGINS.filter(match);
-  if(st.sort==='az')shown.sort((a,b)=>a.n.localeCompare(b.n,'fr'));
-  if(st.sort==='hw')shown.sort((a,b)=>a.hw.localeCompare(b.hw,'fr'));
-  $('count').textContent=`${shown.length} résultat${shown.length>1?'s':''}`;
+  if(st.sort==='az')shown.sort((a,b)=>a.n.localeCompare(b.n,'en'));
+  if(st.sort==='hw')shown.sort((a,b)=>a.hw.localeCompare(b.hw,'en'));
+  $('count').textContent=`${shown.length} result${shown.length>1?'s':''}`;
   $('grid').innerHTML=shown.length?shown.map(p=>`<button class="card" data-i="${p.i}">
-    <img src="${IMG(p.img)}" alt="Interface de ${esc(p.n)}" loading="lazy">
+    <img src="${IMG(p.img)}" alt="Interface of ${esc(p.n)}" loading="lazy">
     <div class="b"><h3>${esc(p.n)}</h3>
-    <div class="meta">${esc(p.c.map(c=>CATL[c]).join(' · '))} — ${esc(p.t)}</div>
+    <div class="meta">${esc(p.c.map(c=>CATL[c]).join(' · '))} · ${esc(p.t)}</div>
     <div class="hw">${esc(p.hw)}</div>
     <div><span class="badge k-${p.conf}">${CONFL[p.conf]}</span></div>
-    <div class="tags">${p.u.map(u=>`<span>${esc(u)}</span>`).join('')}</div></div></button>`).join(''):'<p class="empty">Aucun plugin ne correspond. Essayez de retirer un filtre.</p>';
+    <div class="tags">${p.u.map(u=>`<span>${esc(u)}</span>`).join('')}</div></div></button>`).join(''):'<p class="empty">No plugin matches. Try removing a filter.</p>';
   save();
 }
 function open(i){
   const p=PLUGINS[i];
-  $('dlgc').innerHTML=`<button class="x" id="x" aria-label="Fermer">×</button><img src="${IMG(p.img)}" alt="Interface de ${esc(p.n)}">
+  $('dlgc').innerHTML=`<button class="x" id="x" aria-label="Close">×</button><img src="${IMG(p.img)}" alt="Interface of ${esc(p.n)}">
   <div class="in"><h2>${esc(p.n)}</h2>${p.tag?`<q>${esc(p.tag)}</q>`:''}
   <p>${esc(p.d)}</p>
   <dl>
-   <dt>Catégorie</dt><dd>${esc(p.c.map(c=>CATL[c]).join(' · '))} — ${esc(p.t)}</dd>
-   ${p.members?`<dt>Contient</dt><dd>${esc(p.members.join(', '))}</dd>`:''}
-   <dt>Équivalent hardware</dt><dd><strong>${esc(p.hw)}</strong> <span class="badge k-${p.conf}">${CONFL[p.conf]}</span></dd>
-   <dt>Pourquoi c’est connu</dt><dd>${esc(p.why)}</dd>
-   <dt>À utiliser sur</dt><dd>${esc(p.u.join(', '))}</dd>
-   <dt>Sources</dt><dd>${p.src.length?`<ul>${p.src.map(s=>`<li><a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a></li>`).join('')}</ul>`:'Page catégorie du site officiel uniquement.'}</dd>
+   <dt>Category</dt><dd>${esc(p.c.map(c=>CATL[c]).join(' · '))} · ${esc(p.t)}</dd>
+   ${p.members?`<dt>Contains</dt><dd>${esc(p.members.join(', '))}</dd>`:''}
+   <dt>Hardware equivalent</dt><dd><strong>${esc(p.hw)}</strong> <span class="badge k-${p.conf}">${CONFL[p.conf]}</span></dd>
+   <dt>Why it is known</dt><dd>${esc(p.why)}</dd>
+   <dt>Use it on</dt><dd>${esc(p.u.join(', '))}</dd>
+   <dt>Sources</dt><dd>${p.src.length?`<ul>${p.src.map(s=>`<li><a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a></li>`).join('')}</ul>`:'Category page of the official site only.'}</dd>
   </dl>
-  <a class="go" href="${esc(p.p)}" target="_blank" rel="noopener">Télécharger sur Patreon (gratuit)</a></div>`;
+  <a class="go" href="${esc(p.p)}" target="_blank" rel="noopener">Download on Patreon (free)</a></div>`;
   $('x').onclick=()=>$('dlg').close();
   $('dlg').showModal();$('dlg').scrollTop=0;
 }
@@ -226,7 +226,7 @@ $('conf').onchange=e=>{st.conf=e.target.value;render()};
 $('sort').onchange=e=>{st.sort=e.target.value;render()};
 $('grid').onclick=e=>{const c=e.target.closest('.card');if(c)open(+c.dataset.i)};
 $('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
-addEventListener('claude:export',e=>e.detail.setRows('#grid',shown.map(p=>({Plugin:p.n,Catégorie:p.c.join(' / '),Type:p.t,'Équivalent hardware':p.hw,Fiabilité:CONFL[p.conf],'Pourquoi c’est connu':p.why,Usages:p.u.join(', '),Description:p.d,Patreon:p.p}))));
+addEventListener('claude:export',e=>e.detail.setRows('#grid',shown.map(p=>({Plugin:p.n,Category:p.c.join(' / '),Type:p.t,'Hardware equivalent':p.hw,Reliability:CONFL[p.conf],'Why it is known':p.why,Uses:p.u.join(', '),Description:p.d,Patreon:p.p}))));
 fillTypes();render();
 }
 </script>

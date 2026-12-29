@@ -1,26 +1,29 @@
--- @description Todoroki ZLEQ2 Curve Import - AutoEQ / Open Sound Meter curves to ZL Equalizer 2
+-- @description Todoroki ZLEQ2 Curve Import (experimental) - AutoEQ / Open Sound Meter curves to ZL Equalizer 2
 -- @author Todoroki
--- @version 1.0
+-- @version 1.1
 -- @changelog
---   First version
+--   - Everything in English; answer y (yes) or n (no)
+--   - Marked as experimental: check the result by ear and in ZL Equalizer 2
 -- @about
 --   # Todoroki ZLEQ2 Curve Import
 --
+--   **Experimental**: check the bands in ZL Equalizer 2 before you rely on them.
+--
 --   Reads a curve and turns it into bands for **ZL Equalizer 2** (ZL Audio).
 --
---   Select the track that holds ZL Equalizer 2, run the script and choose the file. The windows are in French;
---   answer `o` (yes) or `n` (no). Your settings are remembered.
+--   Select the track that holds ZL Equalizer 2, run the script and choose the file.
+--   Answer `y` (yes) or `n` (no). Your settings are remembered.
 --
 --   | Field | Meaning |
 --   |---|---|
---   | Bandes max | number of bands, 1 to 24 |
---   | Inverser | `o` for a measurement (makes its correction), `n` for a curve that is already a correction |
---   | Freq min, Freq max | range to correct, in Hz |
---   | Boost max, Cut max, Q max | limits of the bands |
---   | Lissage 1/N oct | smoothing: 6 = 1/6 octave, 0 = none |
---   | Pente cible | slope of the target, in dB per octave |
---   | Shelves aux extremites | allow shelves at both ends |
---   | Sortie | outputs: A, C, M or several letters (see below) |
+--   | Max bands | number of bands, 1 to 24 |
+--   | Invert | `y` for a measurement (makes its correction), `n` for a curve that is already a correction |
+--   | Min freq, Max freq | range to correct, in Hz |
+--   | Max boost, Max cut, Max Q | limits of the bands |
+--   | Smoothing 1/N oct | smoothing: 6 = 1/6 octave, 0 = none |
+--   | Target slope | slope of the target, in dB per octave |
+--   | Shelves at both ends | allow shelves at both ends |
+--   | Output | outputs: A, C, M or several letters (see below) |
 --   | Preamp -> Output Gain | also sets the output gain, to avoid clipping |
 --
 --   For a ParametricEQ file, only the last two fields are asked.
@@ -44,7 +47,7 @@
 --     ZL Audio/ZL Equalizer 2/Match Presets (EQ Match > Target: Preset).
 
 local r = reaper
-local TITLE = "Todoroki ZLEQ2 Curve Import"
+local TITLE = "Todoroki ZLEQ2 Curve Import (experimental)"
 local EXT = "Todoroki_ZLEQ2_CurveImport"
 local ZL_MAX_BANDS = 24
 
@@ -187,7 +190,7 @@ local function parse_table(lines, path)
       end
     end
   end
-  if #rows < 3 then return nil, "Pas assez de lignes numeriques dans le fichier." end
+  if #rows < 3 then return nil, "Not enough numeric lines in the file." end
 
   local col = {}
   if header then for i, h in ipairs(header) do col[h] = col[h] or i end end
@@ -226,9 +229,9 @@ local function parse_table(lines, path)
     end
     local ext = (path or ""):match("%.(%w+)$")
     local src
-    if cohcol or osm_text then src = "Open Sound Meter (mesure)"
-    elseif ext and ext:lower() == "frd" then src = "FRD (mesure)"
-    else src = "Courbe frequence / dB" end
+    if cohcol or osm_text then src = "Open Sound Meter (measurement)"
+    elseif ext and ext:lower() == "frd" then src = "FRD (measurement)"
+    else src = "Frequency / dB curve" end
     res.source, res.measurement = src, true
     for _, row in ipairs(rows) do
       local fr, val = row[fcol], row[vcol]
@@ -247,13 +250,13 @@ local function parse_table(lines, path)
       end
     end
   end
-  if #res.f < 3 then return nil, "Colonne de valeurs introuvable." end
+  if #res.f < 3 then return nil, "Value column not found." end
   return res
 end
 
 function M.parse(path)
   local lines = read_lines(path)
-  if not lines then return nil, "Impossible de lire le fichier." end
+  if not lines then return nil, "The file cannot be read." end
   for _, l in ipairs(lines) do
     if l:match("^%s*[Ff]ilter%s*%d*%s*:") then return parse_parametric(lines) end
   end
@@ -815,16 +818,16 @@ local function find_target_fx()
     end
   end
   local tr = r.GetSelectedTrack(0, 0)
-  if not tr then return nil, nil, "Selectionne une piste (ou ouvre la fenetre de ZL Equalizer 2)." end
+  if not tr then return nil, nil, "Select a track (or open the window of ZL Equalizer 2)." end
   for i = 0, r.TrackFX_GetCount(tr) - 1 do
     local _, nm = r.TrackFX_GetFXName(tr, i, "")
     if is_zl(nm) then return tr, i end
   end
-  if r.ShowMessageBox("Pas de ZL Equalizer 2 sur la piste selectionnee.\nL'ajouter ?", TITLE, 4) ~= 6 then
+  if r.ShowMessageBox("No ZL Equalizer 2 on the selected track.\nAdd it?", TITLE, 4) ~= 6 then
     return nil, nil, nil
   end
   local fx = r.TrackFX_AddByName(tr, "ZL Equalizer 2", false, -1)
-  if fx < 0 then return nil, nil, "ZL Equalizer 2 introuvable : verifie qu'il est installe et scanne dans REAPER." end
+  if fx < 0 then return nil, nil, "ZL Equalizer 2 not found: check that it is installed and scanned in REAPER." end
   return tr, fx
 end
 
@@ -839,8 +842,8 @@ function M.apply_to_fx(filters, preamp, use_preamp)
   end
   local nb = 0
   while map["Freq" .. nb] do nb = nb + 1 end
-  if nb == 0 then return false, "Parametres de ZL Equalizer 2 introuvables (Freq0...)." end
-  if #filters > nb then return false, "Trop de bandes (" .. #filters .. ") : ZL n'en a que " .. nb .. "." end
+  if nb == 0 then return false, "Parameters of ZL Equalizer 2 not found (Freq0...)." end
+  if #filters > nb then return false, "Too many bands (" .. #filters .. "): ZL has only " .. nb .. "." end
 
   r.Undo_BeginBlock()
   r.PreventUIRefresh(1)
@@ -870,7 +873,7 @@ function M.apply_to_fx(filters, preamp, use_preamp)
   r.TrackFX_Show(tr, fx, 3)
   local miss = {}
   for k in pairs(missing) do miss[#miss + 1] = k end
-  if #miss > 0 then return true, "Attention, parametres non trouves : " .. table.concat(miss, ", ") end
+  if #miss > 0 then return true, "Warning, parameters not found: " .. table.concat(miss, ", ") end
   return true
 end
 
@@ -888,12 +891,12 @@ local function yes(s) s = (s or ""):lower() return s:sub(1, 1) == "o" or s:sub(1
 local function pick_file()
   local last = get_ext("dir", "")
   if r.JS_Dialog_BrowseForOpenFiles then
-    local rv, p = r.JS_Dialog_BrowseForOpenFiles(TITLE .. " - courbe AutoEQ / Open Sound Meter", last, "",
-      "Courbes (*.csv;*.txt;*.frd)\0*.csv;*.txt;*.frd\0Tous les fichiers (*.*)\0*.*\0\0", false)
+    local rv, p = r.JS_Dialog_BrowseForOpenFiles(TITLE .. " - AutoEQ / Open Sound Meter curve", last, "",
+      "Curves (*.csv;*.txt;*.frd)\0*.csv;*.txt;*.frd\0All files (*.*)\0*.*\0\0", false)
     if (rv == 1 or rv == true) and p and p ~= "" then return p end
     return nil
   end
-  local ok, p = r.GetUserFileNameForRead(last, TITLE .. " - courbe AutoEQ / Open Sound Meter", "*.csv;*.txt;*.frd")
+  local ok, p = r.GetUserFileNameForRead(last, TITLE .. " - AutoEQ / Open Sound Meter curve", "*.csv;*.txt;*.frd")
   if ok then return p end
 end
 
@@ -912,17 +915,17 @@ local function main()
   r.SetExtState(EXT, "dir", dir, true)
 
   local data, err = M.parse(path)
-  if not data then r.ShowMessageBox(err or "Format non reconnu.", TITLE, 0) return end
+  if not data then r.ShowMessageBox(err or "Unknown format.", TITLE, 0) return end
 
   local filters, preamp, rms
   local o = {}
   local outputs, use_preamp
 
   if data.kind == "param" then
-    if #data.filters == 0 then r.ShowMessageBox("Aucun filtre actif dans le fichier.", TITLE, 0) return end
-    local ok, csv = r.GetUserInputs(TITLE .. " - " .. #data.filters .. " filtres", 2,
-      "Sortie (A=appliquer C=presse-papiers),Preamp -> Output Gain (o/n),extrawidth=120,separator=|",
-      get_ext("out_p", "AC") .. "|o")
+    if #data.filters == 0 then r.ShowMessageBox("No active filter in the file.", TITLE, 0) return end
+    local ok, csv = r.GetUserInputs(TITLE .. " - " .. #data.filters .. " filters", 2,
+      "Output (A=apply C=clipboard),Preamp -> Output Gain (y/n),extrawidth=120,separator=|",
+      get_ext("out_p", "AC") .. "|y")
     if not ok then return end
     local v = split(csv, "|")
     outputs = (v[1] or "A"):upper()
@@ -938,18 +941,18 @@ local function main()
     local fmax_def = data.measurement and get_ext("fmax_m", "16000") or get_ext("fmax", "20000")
     local defaults = {
       get_ext("bands", "10"),
-      data.measurement and "o" or "n",
+      data.measurement and "y" or "n",
       fmin_def, fmax_def,
       get_ext("boost", "6"), get_ext("cut", "12"), get_ext("qmax", "6"),
       get_ext("smooth", data.measurement and "6" or "0"),
       get_ext("slope", "0"),
-      get_ext("shelves", "o"),
+      yes(get_ext("shelves", "y")) and "y" or "n",
       get_ext("out", "AC"),
-      get_ext("pre", "o"),
+      yes(get_ext("pre", "y")) and "y" or "n",
     }
-    local caps = "Bandes max (1-24),Inverser (mesure -> correction) o/n,Freq min (Hz),Freq max (Hz),"
-      .. "Boost max (dB),Cut max (dB),Q max,Lissage 1/N oct (0=aucun),Pente cible (dB/oct),"
-      .. "Shelves aux extremites o/n,Sortie A=appliquer C=presse-pap. M=Match,Preamp -> Output Gain o/n,"
+    local caps = "Max bands (1-24),Invert (measurement -> correction) y/n,Min freq (Hz),Max freq (Hz),"
+      .. "Max boost (dB),Max cut (dB),Max Q,Smoothing 1/N oct (0=none),Target slope (dB/oct),"
+      .. "Shelves at both ends y/n,Output A=apply C=clipboard M=Match,Preamp -> Output Gain y/n,"
       .. "extrawidth=120,separator=|"
     local ok, csv = r.GetUserInputs(TITLE .. " - " .. data.source, 12, caps, table.concat(defaults, "|"))
     if not ok then return end
@@ -976,36 +979,36 @@ local function main()
     r.SetExtState(EXT, "qmax", tostring(o.qmax), true)
     r.SetExtState(EXT, "smooth", tostring(o.smooth), true)
     r.SetExtState(EXT, "slope", tostring(o.slope), true)
-    r.SetExtState(EXT, "shelves", o.shelves and "o" or "n", true)
+    r.SetExtState(EXT, "shelves", o.shelves and "y" or "n", true)
     r.SetExtState(EXT, "out", outputs, true)
-    r.SetExtState(EXT, "pre", use_preamp and "o" or "n", true)
+    r.SetExtState(EXT, "pre", use_preamp and "y" or "n", true)
 
     if outputs:find("[AC]") then
       local F, T, W = M.prepare(data, o)
-      if not F then r.ShowMessageBox("Courbe vide apres traitement.", TITLE, 0) return end
+      if not F then r.ShowMessageBox("The curve is empty after processing.", TITLE, 0) return end
       filters, rms = M.fit(F, T, W, o)
       preamp = M.preamp_for(filters)
     end
   end
 
-  local report = { "Source : " .. data.source, "" }
+  local report = { "Source: " .. data.source, "" }
   if filters then
     report[#report + 1] = describe(filters)
     report[#report + 1] = ""
-    if rms then report[#report + 1] = string.format("Erreur residuelle : %.2f dB RMS", rms) end
-    report[#report + 1] = string.format("Preamp conseille : %.1f dB", preamp)
+    if rms then report[#report + 1] = string.format("Remaining error: %.2f dB RMS", rms) end
+    report[#report + 1] = string.format("Suggested preamp: %.1f dB", preamp)
     report[#report + 1] = ""
   end
 
   if filters and outputs:find("A") then
     local ok, e = M.apply_to_fx(filters, preamp, use_preamp)
     if ok then
-      report[#report + 1] = "A : bandes appliquees a ZL Equalizer 2" .. (use_preamp and " (Output Gain = preamp)." or ".")
+      report[#report + 1] = "A: bands applied to ZL Equalizer 2" .. (use_preamp and " (Output Gain = preamp)." or ".")
       if e then report[#report + 1] = e end
     elseif e then
-      report[#report + 1] = "A : " .. e
+      report[#report + 1] = "A: " .. e
     else
-      report[#report + 1] = "A : annule."
+      report[#report + 1] = "A: cancelled."
     end
   end
   if filters and outputs:find("C") then
@@ -1014,20 +1017,20 @@ local function main()
     local f = io.open(xp, "wb")
     if f then f:write(xml); f:close() end
     set_clipboard(xml)
-    report[#report + 1] = "C : copie dans le presse-papiers -> dans ZL : clic droit > Paste."
-    report[#report + 1] = "     (aussi enregistre : " .. xp .. ")"
+    report[#report + 1] = "C: copied to the clipboard -> in ZL: right click > Paste."
+    report[#report + 1] = "     (also saved: " .. xp .. ")"
     if use_preamp and preamp ~= 0 then
-      report[#report + 1] = string.format("     Regle Output Gain a %.1f dB a la main.", preamp)
+      report[#report + 1] = string.format("     Set Output Gain to %.1f dB by hand.", preamp)
     end
   end
   if data.kind == "curve" and outputs:find("M") then
     local F, V = M.match_curve(data, o)
     local p = F and M.write_match(F, V, base)
     if p then
-      report[#report + 1] = "M : cible EQ Match ecrite -> ZL : EQ Match > Target : Preset"
+      report[#report + 1] = "M: EQ Match target written -> ZL: EQ Match > Target: Preset"
       report[#report + 1] = "     " .. p
     else
-      report[#report + 1] = "M : impossible d'ecrire la cible EQ Match."
+      report[#report + 1] = "M: the EQ Match target could not be written."
     end
   end
   r.ShowMessageBox(table.concat(report, "\n"), TITLE, 0)

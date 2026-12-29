@@ -1,7 +1,8 @@
 -- @description Todoroki Param Sweep - automate FX parameter steps into regions to render and analyse
 -- @author Todoroki
--- @version 1.1
+-- @version 1.2
 -- @changelog
+--   Everything in English; answer y (yes) or n (no).
 --   New "→ Parametric NAM" mode: plans the captures for a parametric Neural Amp Modeler
 --   (optimized Latin hypercube + corners + held-out validation) instead of a grid,
 --   names the regions with a parsable scheme and writes a manifest for `namp import-reaper`.
@@ -13,7 +14,7 @@
 --
 --   1. Set a **time selection** (the passage replayed for each step: test signal, loop, MIDI item…).
 --   2. Run the script, then **move the parameters** to analyse in the plugin windows
---      (or click *Scan* to detect every parameter changed since launch).
+--      (or click *Scan changes* to detect every parameter changed since launch).
 --   3. **Continue**: for each parameter enter `steps min% max%` (e.g. `10 0 100`),
 --      whether the parameters **interact**, and the **tail** (silence after each step).
 --
@@ -325,7 +326,7 @@ end
 ---------------------------------------------------------------- time selection
 local ts, te = r.GetSet_LoopTimeRange(false, false, 0, 0, false)
 if te - ts < 0.001 then
-  msg("Définis d'abord une time selection : le passage rejoué à chaque pas.")
+  msg("Make a time selection first: the passage replayed at each step.")
   return
 end
 local selLen = te - ts
@@ -382,7 +383,7 @@ end
 local function register(tr, fx, p)
   local k = key(tr, fx, p)
   if byKey[k] then return end
-  if #params >= MAX_PARAMS then status = "Maximum " .. MAX_PARAMS .. " paramètres." return end
+  if #params >= MAX_PARAMS then status = "Maximum " .. MAX_PARAMS .. " parameters." return end
   local _, fxName = r.TrackFX_GetFXName(tr, fx, "")
   local _, pName = r.TrackFX_GetParamName(tr, fx, p, "")
   local okS, _, _, _, isToggle = r.TrackFX_GetParameterStepSizes(tr, fx, p)
@@ -442,7 +443,7 @@ local function scan()
       end
     end
   end)
-  status = n .. " paramètre(s) ajouté(s) par comparaison."
+  status = n .. " parameter(s) added by comparison."
 end
 
 -- FX may have been moved during capture: find it again by GUID
@@ -582,7 +583,7 @@ local function generate(combos, names, tail, render, renderDir, color)
   r.PreventUIRefresh(-1)
   r.TrackList_AdjustWindows(false)
   r.UpdateArrange()
-  r.Undo_EndBlock(SCRIPT .. " (" .. N .. " régions)", -1)
+  r.Undo_EndBlock(SCRIPT .. " (" .. N .. " regions)", -1)
   return slot
 end
 
@@ -594,7 +595,7 @@ local function writeCsv(path, combos, names, shown, slot)
   for _, e in ipairs(params) do
     local label = e.trName .. " / " .. e.fxName .. " / " .. e.pName
     head[#head + 1] = q(label .. " (norm)")
-    head[#head + 1] = q(label .. " (valeur)")
+    head[#head + 1] = q(label .. " (value)")
   end
   f:write(table.concat(head, ";"), "\n")
   for k, c in ipairs(combos) do
@@ -615,7 +616,7 @@ local function prepare()
   for i = #params, 1, -1 do
     if not resolve(params[i]) then table.remove(params, i) end
   end
-  if #params == 0 then msg("Aucun paramètre capturé.") return false end
+  if #params == 0 then msg("No parameter captured.") return false end
   fmtCache = {}
   return true
 end
@@ -636,15 +637,15 @@ local function proceed()
   for i, e in ipairs(params) do
     local name = e.pName:gsub("[,=]", " ")
     if #name > 24 then name = name:sub(1, 24) end
-    caps[#caps + 1] = ("P%d %s (pas min%% max%%)"):format(i, name)
+    caps[#caps + 1] = ("P%d %s (steps min%% max%%)"):format(i, name)
     defs[#defs + 1] = e.toggle and "2 0 100" or (lastSteps .. " 0 100")
   end
-  caps[#caps + 1] = "Interaction entre params (o/n)"
-  defs[#defs + 1] = getExt("interact", "n")
-  caps[#caps + 1] = "Queue après chaque pas (s)"
+  caps[#caps + 1] = "Parameters interact (y/n)"
+  defs[#defs + 1] = (getExt("interact", "n"):gsub("^o", "y"))
+  caps[#caps + 1] = "Tail after each step (s)"
   defs[#defs + 1] = getExt("tail", "1")
-  caps[#caps + 1] = "Préparer le rendu $region (o/n)"
-  defs[#defs + 1] = getExt("render", "o")
+  caps[#caps + 1] = "Prepare the $region render (y/n)"
+  defs[#defs + 1] = (getExt("render", "y"):gsub("^o", "y"))
 
   local ok, ret = r.GetUserInputs(SCRIPT, #caps, table.concat(caps, ",") .. ",extrawidth=120", table.concat(defs, ","))
   if not ok then return end
@@ -668,9 +669,9 @@ local function proceed()
   local interact = vals[n + 1]:lower():match("^[oy]") ~= nil
   local tail = math.max(0, tonumber(vals[n + 2]) or 0)
   local render = vals[n + 3]:lower():match("^[oy]") ~= nil
-  r.SetExtState(EXT, "interact", interact and "o" or "n", true)
+  r.SetExtState(EXT, "interact", interact and "y" or "n", true)
   r.SetExtState(EXT, "tail", tostring(tail), true)
-  r.SetExtState(EXT, "render", render and "o" or "n", true)
+  r.SetExtState(EXT, "render", render and "y" or "n", true)
 
   -- combinations
   local combos = {}
@@ -693,7 +694,7 @@ local function proceed()
     end
   end
   local N = #combos
-  if N > 300 and r.ShowMessageBox(N .. " régions vont être créées. Continuer ?", SCRIPT, 4) ~= 6 then return end
+  if N > 300 and r.ShowMessageBox(N .. " regions will be created. Continue?", SCRIPT, 4) ~= 6 then return end
 
   -- names
   local one = singleFx()
@@ -718,11 +719,11 @@ local function proceed()
   local path = writeCsv(projectDir() .. "/todoroki_ParamSweep_" .. os.date("%Y%m%d-%H%M%S") .. ".csv",
     combos, names, shown, slot)
 
-  local info = N .. " régions créées."
-  if path then info = info .. "\n\nCSV : " .. path end
+  local info = N .. " regions created."
+  if path then info = info .. "\n\nCSV: " .. path end
   if render and numRegions > 0 then
-    info = info .. "\n\nAttention : le rendu est réglé sur « toutes les régions » et le projet en contenait déjà "
-      .. numRegions .. " ; elles seront rendues aussi."
+    info = info .. "\n\nWarning: the render is set to \"all project regions\" and the project already had "
+      .. numRegions .. "; they will be rendered too."
   end
   msg(info)
 end
@@ -759,7 +760,7 @@ end
 local function proceedNamp()
   if not prepare() then return end
   if #params > MAX_NAMP_PARAMS then
-    msg("Le mode Parametric NAM accepte " .. MAX_NAMP_PARAMS .. " paramètres au plus (" .. #params .. " capturés).")
+    msg("The Parametric NAM mode takes " .. MAX_NAMP_PARAMS .. " parameters at most (" .. #params .. " captured).")
     return
   end
 
@@ -771,16 +772,16 @@ local function proceedNamp()
     caps[#caps + 1] = ("P%d %s (min%% max%% | pos N)"):format(i, name)
     defs[#defs + 1] = e.toggle and "pos 2" or "0 100"
   end
-  caps[#caps + 1] = "Nom du modèle"
+  caps[#caps + 1] = "Model name"
   defs[#defs + 1] = getExt("namp_model", (singleFx() and token(params[1].fxName)) or (proj ~= "" and token(proj)) or "Model")
-  caps[#caps + 1] = "Captures d'entraînement (0 = auto)"
+  caps[#caps + 1] = "Training captures (0 = auto)"
   defs[#defs + 1] = "0"
-  caps[#caps + 1] = "Captures de validation (0 = auto)"
+  caps[#caps + 1] = "Validation captures (0 = auto)"
   defs[#defs + 1] = "0"
-  caps[#caps + 1] = "Queue après chaque capture (s)"
+  caps[#caps + 1] = "Tail after each capture (s)"
   defs[#defs + 1] = getExt("namp_tail", "0.5")
-  caps[#caps + 1] = "Préparer le rendu $region (o/n)"
-  defs[#defs + 1] = getExt("render", "o")
+  caps[#caps + 1] = "Prepare the $region render (y/n)"
+  defs[#defs + 1] = (getExt("render", "y"):gsub("^o", "y"))
 
   local ok, ret = r.GetUserInputs(SCRIPT .. " → Parametric NAM", #caps,
     table.concat(caps, ",") .. ",extrawidth=140", table.concat(defs, ","))
@@ -831,20 +832,20 @@ local function proceedNamp()
   local render = vals[n + 5]:lower():match("^[oy]") ~= nil
   r.SetExtState(EXT, "namp_model", model, true)
   r.SetExtState(EXT, "namp_tail", tostring(tail), true)
-  r.SetExtState(EXT, "render", render and "o" or "n", true)
+  r.SetExtState(EXT, "render", render and "y" or "n", true)
 
   local input = findInput()
   if not input and r.ShowMessageBox(
-      "Aucun item audio ne couvre toute la time selection.\n\n"
-        .. "Le modèle a besoin du fichier d'entrée (le signal de reamp, idéalement celui de `namp input`). "
-        .. "Continuer quand même ? Il faudra alors passer --input à namp import-reaper.", SCRIPT, 4) ~= 6 then
+      "No audio item covers the whole time selection.\n\n"
+        .. "The model needs the input file (the reamp signal, ideally the one from `namp input`). "
+        .. "Continue anyway? You will then have to give --input to namp import-reaper.", SCRIPT, 4) ~= 6 then
     return
   end
 
   math.randomseed(os.time())
   local plan = Design.plan(knobs, nTrain, nVal)
   local N = #plan
-  if N > 400 and r.ShowMessageBox(N .. " captures vont être créées. Continuer ?", SCRIPT, 4) ~= 6 then return end
+  if N > 400 and r.ShowMessageBox(N .. " captures will be created. Continue?", SCRIPT, 4) ~= 6 then return end
 
   -- regions, normalized automation values, displayed values
   local combos, names, shown, settings = {}, {}, {}, {}
@@ -931,27 +932,27 @@ local function proceedNamp()
   for _, kn in ipairs(knobs) do
     gridSize = gridSize * (kn.kind == "continuous" and (math.floor((kn.hi - kn.lo) * 2 + 0.5) + 1) or #kn.levels)
   end
-  local info = ("%d captures : %d d'entraînement, %d de validation (tenues à l'écart).\n"
-    .. "Une grille au demi-cran aurait demandé %d captures.\n"
-    .. "Durée à rendre : %.1f min."):format(N, nTr, nVa, gridSize, N * slot / 60)
-  if mpath then info = info .. "\n\nManifeste : " .. mpath end
-  if csv then info = info .. "\nCSV : " .. csv end
+  local info = ("%d captures: %d for training, %d for validation (held out).\n"
+    .. "A grid with half-step knobs would have needed %d captures.\n"
+    .. "Duration to render: %.1f min."):format(N, nTr, nVa, gridSize, N * slot / 60)
+  if mpath then info = info .. "\n\nManifest: " .. mpath end
+  if csv then info = info .. "\nCSV: " .. csv end
   if not input then
-    info = info .. "\n\nPas d'item audio d'entrée détecté : passe --input à namp."
+    info = info .. "\n\nNo input audio item detected: give --input to namp."
   elseif math.abs(input.playrate - 1) > 1e-9 then
-    info = info .. "\n\nAttention : l'item d'entrée a un playrate de " .. input.playrate .. " ; remets-le à 1."
+    info = info .. "\n\nWarning: the input item has a play rate of " .. input.playrate .. "; set it back to 1."
   end
   if srate > 0 and math.abs(srate - 48000) > 0.5 then
-    info = info .. "\n\nAttention : le projet est à " .. math.floor(srate) .. " Hz ; NAM travaille à 48 kHz."
+    info = info .. "\n\nWarning: the project is at " .. math.floor(srate) .. " Hz; NAM works at 48 kHz."
   end
   if render then
-    info = info .. "\n\nRendu prêt ($region → " .. renderDir .. ").\n"
-      .. "Rendre en WAV 24 bits ou 32 bits float, sans normalisation ni dither."
+    info = info .. "\n\nRender ready ($region → " .. renderDir .. ").\n"
+      .. "Render as 24-bit or 32-bit float WAV, without normalization or dither."
     if numRegions > 0 then
-      info = info .. "\nLe projet contenait déjà " .. numRegions .. " région(s) : elles seront rendues aussi (namp les ignorera)."
+      info = info .. "\nThe project already had " .. numRegions .. " region(s): they will be rendered too (namp ignores them)."
     end
   end
-  info = info .. "\n\nEnsuite : namp import-reaper \"" .. (mpath or "<manifeste>") .. "\" --project <dossier>"
+  info = info .. "\n\nThen: namp import-reaper \"" .. (mpath or "<manifest>") .. "\" --project <folder>"
   msg(info)
 end
 
@@ -1005,12 +1006,12 @@ local function loop()
   gfx.rect(0, 0, W, H, 1)
   gfx.set(0.92, 0.92, 0.92)
   gfx.x, gfx.y = 12, 12
-  gfx.drawstr(("Bouge les paramètres à analyser.  Time selection : %.2f s"):format(selLen))
+  gfx.drawstr(("Move the parameters to analyse.  Time selection: %.2f s"):format(selLen))
 
   if #params == 0 then
     gfx.set(0.6, 0.6, 0.6)
     gfx.x, gfx.y = 12, 46
-    gfx.drawstr("Aucun paramètre pour l'instant : touche un bouton dans un plugin.")
+    gfx.drawstr("No parameter yet: move a knob in a plugin.")
   end
   for i, e in ipairs(params) do
     local y = 42 + (i - 1) * 22
@@ -1029,10 +1030,10 @@ local function loop()
   gfx.drawstr(fit(status, W - 24))
 
   local by = H - 40
-  if btn(12, by, 150, 28, "Scanner les changements") then scan() end
+  if btn(12, by, 150, 28, "Scan changes") then scan() end
   local namp = btn(170, by, 150, 28, "→ Parametric NAM")
-  local cancel = btn(W - 262, by, 100, 28, "Annuler")
-  local go = btn(W - 152, by, 140, 28, "Continuer (Entrée)")
+  local cancel = btn(W - 262, by, 100, 28, "Cancel")
+  local go = btn(W - 152, by, 140, 28, "Continue (Enter)")
 
   if cancel then
     restoreAll()

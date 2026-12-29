@@ -1,10 +1,14 @@
 # Harmony
 
-Play whole chords from one key or one click, with the voicing, voice leading and MIDI routing of ChordMachineGun 2,
-in a plugin that sits on the track. Harmony also contains three generators that follow your chords: **Rain**,
+Play whole chords from one key or one click, with voicing, voice leading and one MIDI channel per voice, in a
+plugin that sits on the track. Harmony also contains three generators that follow your chords: **Rain**,
 **Pendulum** and **Orbit**.
 
 Harmony makes no sound: it only sends MIDI. Put an instrument after it.
+
+![Harmony, PLAY page](../../screenshots/harmony-play.png)
+
+Inspired by ChordMachineGun, itself based on ChordGun by pandabot / Ben Johnson (MIT license, see `LICENSE.md`).
 
 ## Contents
 
@@ -17,7 +21,7 @@ Harmony makes no sound: it only sends MIDI. Put an instrument after it.
 7. Writing chords into REAPER
 8. RAIN
 9. PENDULUM and ORBIT
-10. Full screen
+10. Large picture (FULL)
 11. What is saved
 12. Problems and solutions
 
@@ -91,7 +95,11 @@ The three rows below follow the last chord:
 
 ## 4. Panel (right of the PLAY page)
 
-Three tabs. The wheel scrolls a tab only when the window is too low, or when there are many voices.
+Three tabs, side by side in this picture.
+
+![The MIDI, VOICING and VOICES tabs](../../screenshots/harmony-panel.png)
+
+The wheel scrolls a tab only when the window is too low, or when there are many voices.
 
 ### MIDI tab
 
@@ -149,20 +157,28 @@ Harmony's window must have the focus.
 | * or = | octave up |
 | / or _ | octave down |
 | Tab | next tab |
-| Esc | close the variants, leave the full screen |
+| Esc | close the variants, leave the large picture |
 
 ## 6. PROGRESSIONS, MODULATION, SKETCH, HISTORY
 
 In these pages, click a chord to hear it. Drag a chord, or the name of a whole row, onto a track to write it (the Bridge must run).
+
+![PROGRESSIONS page](../../screenshots/harmony-progressions.png)
 
 - **PROGRESSIONS**: the most used and the most beautiful progressions of the current scale, in your key. **+ SKETCH** copies
   the row into the selected sketch, **INSERT** writes it at the edit cursor.
 - **MODULATION**: ways to reach another key. Choose the new key, or a usual target (dominant, relative...). Each row starts on
   your tonic chord and lands on the new one: pivot chord, ii-V-I, dominant, backdoor, neo-Riemannian, chromatic mediant.
   **SWITCH TO THAT KEY** changes the key of Harmony.
+
+![MODULATION page](../../screenshots/harmony-modulation.png)
+
 - **SKETCH**: 7 slots (A to G) of up to 16 chords. Click a letter to select the slot. **+ LAST** adds the last chord played,
   **HISTORY** replaces the slot with the last 4 or 8 chords, **x** empties it. Right click a chord to move or remove it.
   Drag the `::` at the end of the row to write the whole sketch.
+
+![SKETCH page](../../screenshots/harmony-sketch.png)
+
 - **HISTORY**: the last 64 chords, newest first, played again exactly as they were (same notes and channels).
 
 ## 7. Writing chords into REAPER
@@ -182,6 +198,8 @@ What is written is what Harmony plays: voicing, channels, doublings, added voice
 
 Drops fall, bounce on the lines you draw and play a note at every impact. Rain starts stopped: press **RUN**. It plays on
 **channel 2**: give that channel its own instrument.
+
+![RAIN page](../../screenshots/harmony-rain.png)
 
 **In the picture**
 
@@ -210,7 +228,7 @@ Drops fall, bounce on the lines you draw and play a note at every impact. Rain s
   source or the MIDI channel. Your slots are saved with the project.
 
 **Importing into Rain**: select the track and run the action **Todoroki_Rain Import**. It opens a `.rain` file from the Chorder
-Android app, or takes a sketch or the key of ChordMachineGun 2. Harmony is added to the track when it is missing.
+Android app. Harmony is added to the track when it is missing.
 
 A `.rain` file is plain text, one setting per line (`density 60`), plus `line x y length angle 0 0 0 ignore%`,
 `chord root beats intervals name`, `seq notes...` and, for each extra source,
@@ -222,8 +240,13 @@ A `.rain` file is plain text, one setting per line (`density 60`), plus `line x 
 Orbs move in rhythm and play their note when they cross a line. Press **RUN**. Pendulum plays on **channel 3**, Orbit on
 **channel 4**.
 
-- **Pendulum**: the orbs swing on strings of growing length.
-- **Orbit**: the orbs turn around a centre.
+**Pendulum**: the orbs swing on strings of growing length.
+
+![PENDULUM page](../../screenshots/harmony-pendulum.png)
+
+**Orbit**: the orbs turn around a centre.
+
+![ORBIT page](../../screenshots/harmony-orbit.png)
 
 **In the picture**
 
@@ -250,14 +273,12 @@ Spiral, Counter.
   beginning. **LEARN** takes the next note played. That note no longer plays chords.
 - **RESTART**: start again from the beginning.
 - **HQ / LITE**: LITE draws less light, for a slower computer.
-- **LOG**: shows the last impacts. **FULL**: full screen.
+- **LOG**: shows the last impacts. **FULL**: large picture.
 
-## 10. Full screen
+## 10. Large picture (FULL)
 
-**FULL** fills the plugin window with the picture. **EXIT** or **Esc** to leave.
-
-To cover the whole screen, without REAPER's bars, first run the action **Todoroki_Fullscreen** (once per session; it needs
-the js_ReaScriptAPI extension, in ReaPack).
+**FULL** fills the plugin window with the picture. **EXIT** or **Esc** to leave. For a bigger picture, enlarge the FX
+window first.
 
 ## 11. What is saved
 
