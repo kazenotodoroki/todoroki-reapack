@@ -1,7 +1,8 @@
--- @description Rain Import - open a .rain (Chorder) or a ChordMachineGun progression in Rain
+-- @description Rain Import - open a .rain (Chorder) or a ChordMachineGun progression in the Rain tab of Harmony
 -- @author Todoroki
--- @version 1.4
+-- @version 1.5
 -- @changelog
+--   - Rain now lives in Harmony only: adds Harmony (not the old Rain plugin) when the track has neither
 --   - Lines: "ignore impacts" percentage (8th number of a "line")
 --   - Extra sources ("src" lines of a .rain): place, rhythm, density, notes, channel
 --   - Rain's notes come from one choice (Scale, Play, Progression, Sequence): imports set Progression,
@@ -11,11 +12,10 @@
 --     key of ChordMachineGun 2 or 1, adds Rain to the selected track when it is missing
 -- @provides
 --   [main] .
---   Todoroki_Rain README.md
 -- @about
 --   # Rain Import
 --
---   Companion action of the **Rain** JSFX (FX/Todoroki Rain.jsfx).
+--   Companion action of the **Harmony** JSFX (RAIN tab).
 --   Opens a menu at the mouse:
 --
 --   - **Open a .rain file**: a Rain exported from the Chorder Android app (lines, settings,
@@ -24,8 +24,8 @@
 --     with the key of ChordMachineGun 2.
 --   - **ChordMachineGun 2 / 1: key only**.
 --
---   Works on the first Rain or Harmony of the selected track; adds Rain when the track has neither.
---   In Harmony, the import goes to the Rain tab (the key is Harmony's key).
+--   Works on the first Harmony of the selected track (or an old Rain plugin still on it); adds Harmony
+--   when the track has neither. The import goes to the RAIN tab (the key is Harmony's key).
 
 local SECTION = "Todoroki_Rain"
 
@@ -63,23 +63,23 @@ end
 
 local function findOrAddRain()
   local track = reaper.GetSelectedTrack(0, 0)
-  if not track then msg("Select the track that holds Rain (or the track that should get it)."); return end
+  if not track then msg("Select the track that holds Harmony (or the track that should get it)."); return end
   for fx = 0, reaper.TrackFX_GetCount(track) - 1 do
     if isRain(track, fx) then return track, fx end
   end
   local names = {
-    "JS:Rain - drops, angled lines, a MIDI note on every impact",
-    "Rain - drops, angled lines, a MIDI note on every impact",
-    "JS:Todoroki Rain.jsfx",
-    "JS:Todoroki/Todoroki Rain.jsfx",
-    "JS:Todoroki/FX/Todoroki Rain.jsfx",
+    "JS:Harmony - chords by degree, voicing, MIDI channels per voice, Rain",
+    "Harmony - chords by degree, voicing, MIDI channels per voice, Rain",
+    "JS:Todoroki Harmony.jsfx",
+    "JS:Todoroki/Todoroki Harmony.jsfx",
+    "JS:Todoroki/FX/Todoroki Harmony.jsfx",
   }
   for _, n in ipairs(names) do
     local fx = reaper.TrackFX_AddByName(track, n, false, -1)
     if fx >= 0 and isRain(track, fx) then return track, fx end
     if fx >= 0 then reaper.TrackFX_Delete(track, fx) end
   end
-  msg("Rain (or Harmony) is not on the selected track and could not be added.\nInstall the \"Rain\" JSFX with ReaPack, add it to the track, then run this action again.")
+  msg("Harmony is not on the selected track and could not be added.\nInstall the \"Harmony\" JSFX with ReaPack, add it to the track, then run this action again.")
 end
 
 ------------------------------------------------------------------------------

@@ -1,7 +1,14 @@
 // @description Harmony - ChordMachineGun as a plugin: chords by degree, voicing, voice leading, MIDI channels per voice, Rain
 // @author Todoroki
-// @version 0.15
+// @version 0.16
 // @changelog
+//   - Readable interface: all the texts are about 45 % bigger, greys with more contrast, bigger buttons
+//   - The interface grows with the window (large or 4K screens)
+//   - Texts wrap to the width of their panel; labels no longer cut or on top of each other
+//   - PLAY: the right panel in three tabs (MIDI, VOICING, VOICES) instead of one long scroll
+//   - PLAY: the history strip is no longer cut at the bottom of the window
+//   - Fifth degree shown as V (it was "VC")
+//   - Rain, Pendulum and Orbit are now only inside Harmony; new README
 //   - FULL also covers the whole screen (REAPER's window bars hidden) when the script
 //     "Todoroki_Fullscreen" runs (js_ReaScriptAPI needed)
 //   - Keypad + / -: the NEXT chord is voiced moving up / down (the upper voices rise or fall, the top
@@ -684,7 +691,7 @@ function snapv(v st) ( floor(v / st + 0.5) * st; );
 
 function box(x y w h label on c) local(tw th) (
   on ? ( hex(c, 0.22); gfx_rect(x, y, w, h); hex(c, 1); gfx_rect(x, y, w, h, 0); ) : ( hex(C_PANEL2, 1); gfx_rect(x, y, w, h); );
-  F(3); gfx_measurestr(label, tw, th);
+  F(3); gfx_measurestr(label, tw, th); tw > w - 6 * sc ? ( F(7); gfx_measurestr(label, tw, th); );
   hex(on ? C_TEXT : C_DIM, 1); gfx_x = x + (w - tw) / 2; gfx_y = y + (h - th) / 2; gfx_drawstr(label);
   click && inside(x, y, w, h);
 );
@@ -714,7 +721,7 @@ function fader_draw(x y w h label vtxt frac id) local(tw th r) (
   hex(C_PANEL2, 1); gfx_rect(x, y, w, h);
   hex(C_ACC, 0.16); gfx_rect(x, y, w * max(0, min(1, frac)), h);
   hex(C_ACC, 1); gfx_rect(x + w * max(0, min(1, frac)) - 2 * sc, y, 2 * sc, h);
-  F(3); hex(C_DIM, 1); gfx_measurestr(label, tw, th); gfx_x = x + 8 * sc; gfx_y = y + (h - th) / 2; gfx_drawstr(label);
+  F(1); gfx_measurestr(vtxt, r, th); F(3); hex(C_DIM, 1); gfx_measurestr(label, tw, th); tw + r > w - 22 * sc ? ( F(7); gfx_measurestr(label, tw, th); ); gfx_x = x + 8 * sc; gfx_y = y + (h - th) / 2; gfx_drawstr(label);
   F(1); hex(C_TEXT, 1); gfx_measurestr(vtxt, tw, th); gfx_x = x + w - tw - 8 * sc; gfx_y = y + (h - th) / 2; gfx_drawstr(vtxt);
   r = -1;
   click && inside(x, y, w, h) ? ( uact = id; fd_x = mx; fd_v = frac; dbl ? r = -2; );
@@ -732,8 +739,9 @@ function ptoggle(x y w h i) ( box(x, y, w, h, 100 + i, P(i) >= 0.5, C_ACC) ? set
 
 function pmenu(x y w h i items) local(r tw th) (
   hex(C_PANEL2, 1); gfx_rect(x, y, w, h);
-  F(3); hex(C_DIM, 1); gfx_measurestr(100 + i, tw, th); gfx_x = x + 8 * sc; gfx_y = y + (h - th) / 2; gfx_drawstr(100 + i);
-  ptext(i, #v); F(1); hex(C_TEXT, 1); gfx_measurestr(#v, tw, th); gfx_x = x + w - tw - 8 * sc; gfx_y = y + (h - th) / 2; gfx_drawstr(#v);
+  ptext(i, #v); F(1); gfx_measurestr(#v, r, th);
+  F(3); hex(C_DIM, 1); gfx_measurestr(100 + i, tw, th); gfx_x = x + 8 * sc; gfx_y = y + (h - th) / 2; tw + r < w - 22 * sc ? gfx_drawstr(100 + i);
+  F(1); hex(C_TEXT, 1); gfx_measurestr(#v, tw, th); gfx_x = x + w - tw - 8 * sc; gfx_y = y + (h - th) / 2; gfx_drawstr(#v);
   click && inside(x, y, w, h) ? (
     gfx_x = x; gfx_y = y + h;
     r = gfx_showmenu(items);
@@ -741,16 +749,39 @@ function pmenu(x y w h i items) local(r tw th) (
   );
 );
 
-function para(s) local(n i st px0) (
-  n = strlen(s); st = 0; i = 0; px0 = gfx_x;
-  while (i <= n) (
-    (i == n || str_getchar(s, i) == 10) ? (
-      strcpy_substr(#ln, s, st, i - st); gfx_x = px0; gfx_drawstr(#ln); gfx_y += gfx_texth + 2 * sc; st = i + 1;
+// word-wrapped text from (x, y) in width w; returns the y under it. A line break after . : ) starts a new line,
+// any other one is a simple space (the text fills the width it has)
+function wrap_text(s x y w) local(n i st lastsp tw th c p) (
+  strcpy(#wt, s); n = strlen(#wt); i = 0;
+  loop(n,
+    str_getchar(#wt, i) == 10 ? (
+      p = i ? str_getchar(#wt, i - 1) : 10;
+      (p != '.' && p != ':' && p != ')' && p != 10 && str_getchar(#wt, i + 1) != 10) ? str_setchar(#wt, i, 32);
     );
     i += 1;
   );
-  gfx_x = px0;
+  st = 0; i = 0; lastsp = -1; gfx_measurestr("Ag", tw, th);
+  while (i <= n) (
+    c = i < n ? str_getchar(#wt, i) : 10;
+    (c == 32 || c == 10) ? (
+      strcpy_substr(#wl, #wt, st, i - st); gfx_measurestr(#wl, tw, p);
+      (tw > w && lastsp > st) ? (
+        strcpy_substr(#wl, #wt, st, lastsp - st); gfx_x = x; gfx_y = y; gfx_drawstr(#wl); y += th + 2 * sc;
+        st = lastsp + 1;
+      );
+      lastsp = i;
+      c == 10 ? (
+        strcpy_substr(#wl, #wt, st, i - st); gfx_x = x; gfx_y = y; gfx_drawstr(#wl); y += th + 2 * sc;
+        st = i + 1; lastsp = -1;
+      );
+    );
+    i += 1;
+  );
+  gfx_x = x; gfx_y = y;
+  y;
 );
+// help text of the panels: para_w = the width of the panel
+function para(s) ( F(1); wrap_text(s, gfx_x, gfx_y, para_w); );
 
 
 // ---------------------------------------------------------------- presets
@@ -958,10 +989,10 @@ memset(IMGW, -1, 4); memset(IMGH, -1, 4); memset(IMGT, -1, 4);
 CONW = 90300;                                   // age of each console line (s), 32
 CONS = 900;                                     // string slots of the console lines (900..931)
 function console_draw(x y w n title) local(k a lh tw th) (
-  gfx_setfont(6, "Consolas", floor(12 * sc)); F(6); gfx_measurestr("M", tw, lh); lh += 3 * sc;
-  hex(C_STAR, 0.45); gfx_x = x; gfx_y = y; gfx_drawstr(title);
+  gfx_setfont(6, "Consolas", floor(max(13, min(16, w / sc / 15)) * sc)); F(6); gfx_measurestr("M", tw, lh); lh += 3 * sc;
+  hex(C_STAR, 0.7); gfx_x = x; gfx_y = y; gfx_drawstr(title);
   (floor(time_precise() * 2) % 2) ? ( hex(C_STAR, 0.8); gfx_drawstr(" _"); );
-  hex(C_STAR, 0.18); gfx_rect(x, y + lh + 1, min(w, 260 * sc), 1);
+  hex(C_STAR, 0.18); gfx_rect(x, y + lh + 1, min(w, 300 * sc), 1);
   y += lh + 6 * sc; k = 0;
   loop(n,
     a = max(0.18, 1 - CONW[k] / 6) * (k == 0 ? 1 : max(0.3, 0.88 - k * 0.025));
@@ -973,11 +1004,11 @@ function console_draw(x y w n title) local(k a lh tw th) (
 // small square buttons in the corner of a picture; returns the index clicked (0 none)
 function corner_btn(x y lab on) local(w tw th) (
   F(3); gfx_measurestr(lab, tw, th); w = tw + 14 * sc;
-  hex(C_VOID, 0.55); gfx_rect(x - w, y, w, 20 * sc);
-  hex(on ? C_STAR : C_DIM, on ? 0.9 : 0.8); gfx_rect(x - w, y, w, 20 * sc, 0);
-  gfx_x = x - w + 7 * sc; gfx_y = y + (20 * sc - th) / 2; gfx_drawstr(lab);
+  hex(C_VOID, 0.55); gfx_rect(x - w, y, w, 26 * sc);
+  hex(on ? C_STAR : C_DIM, on ? 0.9 : 0.8); gfx_rect(x - w, y, w, 26 * sc, 0);
+  gfx_x = x - w + 7 * sc; gfx_y = y + (26 * sc - th) / 2; gfx_drawstr(lab);
   corner_w = w + 4 * sc;
-  click && mx >= x - w && mx < x && my >= y && my < y + 20 * sc;
+  click && mx >= x - w && mx < x && my >= y && my < y + 26 * sc;
 );
 // MIDI trigger: mode 0 off, 1 gate (runs while held), 2 toggle, 3 restart; note -1 = any; chan 0 = omni
 // returns 1 when the message is a trigger (it is then not used as a note), sets trig_on / trig_off / trig_restart
@@ -1120,15 +1151,19 @@ function rain_serialize() (
 // ui_begin(): start of @gfx (fonts, colours, mouse); ui_end(): end of @gfx
 function ui_begin() (
   // ================================================================= interface
-  sc = max(1, gfx_ext_retina);
-  gfx_setfont(1, "Arial", floor(11 * sc));
-  gfx_setfont(2, "Arial", floor(13 * sc), 'b');
-  gfx_setfont(3, "Arial", floor(10 * sc), 'b');
-  gfx_setfont(4, "Arial", floor(22 * sc), 'b');
+  // the whole interface follows the size of the window: 1 at 1260 x 760, bigger above, down to 0.8 in a small window
+  sc = min(gfx_w / 1260, gfx_h / 760) / max(1, gfx_ext_retina);
+  sc = sc >= 1 ? min(3, sc) : max(0.8, min(1, min(gfx_w / 1000, gfx_h / 640) / max(1, gfx_ext_retina)));
+  sc = floor(sc * 20 + 0.001) / 20 * max(1, gfx_ext_retina);
+  gfx_setfont(1, "Arial", floor(16 * sc));
+  gfx_setfont(2, "Arial", floor(18 * sc), 'b');
+  gfx_setfont(3, "Arial", floor(15 * sc), 'b');
+  gfx_setfont(4, "Arial", floor(28 * sc), 'b');
+  gfx_setfont(7, "Arial", floor(13 * sc), 'b');      // only when a label does not fit
 
 
   C_VOID = $x060709; C_PANEL = $x0E1013; C_PANEL2 = $x15181D; C_LINE = $x22262D;
-  C_TEXT = $xE9EAEE; C_DIM = $x6C727D; C_FAINT = $x353A43; C_ACC = $xAA88FF; C_RED = $xFF6B6B;
+  C_TEXT = $xE9EAEE; C_DIM = $xA7AEBB; C_FAINT = $x858D9B; C_ACC = $xAA88FF; C_RED = $xFF6B6B;
 
   mx = mouse_x; my = mouse_y;
   mdown = mouse_cap & 1; rdown = mouse_cap & 2;
@@ -1164,8 +1199,8 @@ function rain_gfx(gx gy gw gh) (
     PX = gx + gw; PY = gy; PWW = 0;
     cos_bg(100, gx, gy, gw, gh, C_RAINT);
   ) : (
-    PW = floor(min(380 * sc, gw * 0.45));
-    WS = floor(max(120 * sc, min(gh - 2 * M - 34 * sc, gw - PW - 3 * M)));
+    PW = floor(min(440 * sc, gw * 0.45));
+    WS = floor(max(120 * sc, min(gh - 2 * M - 42 * sc, gw - PW - 3 * M)));
     WX = gx + M; WY = gy + M;
     PX = WX + WS + M; PY = gy + M;
     PWW = gx + gw - PX - M;
@@ -1293,8 +1328,8 @@ function rain_gfx(gx gy gw gh) (
   running ? ( bar = (max(0, cur_beat) % 4) / 4; hex(C_RAINT, 0.6); gfx_rect(WX, WY + WS * (1 - bar), 2 * sc, WS * bar); );
 
   // progression strip under the world
-  STRIP_Y = WY + WS + 6 * sc; STRIP_H = 22 * sc;
-  F(3); gfx_x = WX; gfx_y = STRIP_Y + 5 * sc; hex(C_DIM, 1);
+  STRIP_Y = WY + WS + 6 * sc; STRIP_H = 28 * sc;
+  F(3); gfx_x = WX; gfx_y = STRIP_Y + 7 * sc; hex(C_DIM, 1);
   sprintf(#t, "%s %s", 40 + Pi(P_TONIC), 60 + Pi(P_SCALE)); gfx_drawstr(#t);
   cx = gfx_x + 10 * sc;
   ch_n == 0 ? ( hex(C_FAINT, 1); gfx_x = cx; gfx_drawstr("no progression · run the action \"Todoroki_Rain Import\""); ) : (
@@ -1325,22 +1360,22 @@ function rain_gfx(gx gy gw gh) (
       k += 1;
     );
     rain_full ? (
-      console_draw(rgx + 24 * sc, rgy + 60 * sc, WX - rgx - 40 * sc, min(RLOGN, floor((rgh - 110 * sc) / (15 * sc))), "IMPACT LOG");
+      console_draw(rgx + 24 * sc, rgy + 60 * sc, WX - rgx - 40 * sc, min(RLOGN, floor((rgh - 110 * sc) / (19 * sc))), "IMPACT LOG");
       // HUD, right wing
       hx = WX + WS + 24 * sc; hy = rgy + 60 * sc;
-      F(4); hex(C_STAR, 0.9); gfx_x = hx; gfx_y = hy; gfx_drawstr("RAIN"); hy += 30 * sc;
-      F(2); hex(C_RAINT, 0.9); gfx_x = hx; gfx_y = hy; gfx_drawstr(#name); hy += 26 * sc;
-      F(6); hex(C_STAR, 0.7);
-      sprintf(#t, "BPM   %d", bpm); gfx_x = hx; gfx_y = hy; gfx_drawstr(#t); hy += 18 * sc;
-      sprintf(#t, "BAR   %d.%d", floor(max(0, cur_beat) / 4) + 1, floor(max(0, cur_beat)) % 4 + 1); gfx_x = hx; gfx_y = hy; gfx_drawstr(#t); hy += 18 * sc;
-      sprintf(#t, "DROPS %d", dn); gfx_x = hx; gfx_y = hy; gfx_drawstr(#t); hy += 18 * sc;
-      sprintf(#t, "LINES %d   SOURCES %d", obs_n, src_n + 1); gfx_x = hx; gfx_y = hy; gfx_drawstr(#t); hy += 18 * sc;
-      sprintf(#t, "HITS  %d", rlog_count); gfx_x = hx; gfx_y = hy; gfx_drawstr(#t); hy += 18 * sc;
+      F(4); hex(C_STAR, 0.9); gfx_x = hx; gfx_y = hy; gfx_drawstr("RAIN"); hy += 36 * sc;
+      F(2); hex(C_RAINT, 0.9); gfx_x = hx; gfx_y = hy; gfx_drawstr(#name); hy += 32 * sc;
+      gfx_setfont(6, "Consolas", floor(16 * sc)); F(6); hex(C_STAR, 0.85);
+      sprintf(#t, "BPM   %d", bpm); gfx_x = hx; gfx_y = hy; gfx_drawstr(#t); hy += 22 * sc;
+      sprintf(#t, "BAR   %d.%d", floor(max(0, cur_beat) / 4) + 1, floor(max(0, cur_beat)) % 4 + 1); gfx_x = hx; gfx_y = hy; gfx_drawstr(#t); hy += 22 * sc;
+      sprintf(#t, "DROPS %d", dn); gfx_x = hx; gfx_y = hy; gfx_drawstr(#t); hy += 22 * sc;
+      sprintf(#t, "LINES %d   SOURCES %d", obs_n, src_n + 1); gfx_x = hx; gfx_y = hy; gfx_drawstr(#t); hy += 22 * sc;
+      sprintf(#t, "HITS  %d", rlog_count); gfx_x = hx; gfx_y = hy; gfx_drawstr(#t); hy += 22 * sc;
       gfx_x = hx; gfx_y = hy; gfx_drawstr(running ? "STATE RUNNING" : rain_enabled ? "STATE WAITING" : "STATE STOPPED");
-    ) : console_draw(WX + 10 * sc, WY + 34 * sc, WS * 0.6, max(4, min(12, floor((WS - 110 * sc) / (15 * sc)))), "IMPACT LOG");
+    ) : console_draw(WX + 10 * sc, sy + 38 * sc, WS - 20 * sc, max(4, min(12, floor((WS - 110 * sc) / (19 * sc)))), "IMPACT LOG");
   );
   // corner: restart, log, full screen
-  cbx = (rain_full ? rgx + rgw : WX + WS) - 8 * sc; cby = rain_full ? rgy + 8 * sc : WY + WS - 30 * sc;
+  cbx = (rain_full ? rgx + rgw : WX + WS) - 8 * sc; cby = rain_full ? rgy + 8 * sc : WY + WS - 36 * sc;
   corner_btn(cbx, cby, rain_full ? "EXIT" : "FULL", rain_full) ? ( rain_full = !rain_full; click = 0; ); cbx -= corner_w;
   !rain_full ? ( corner_btn(cbx, cby, "LOG", rain_logon) ? ( rain_logon = !rain_logon; click = 0; ); cbx -= corner_w; );
   corner_btn(cbx, cby, vis_lite ? "LITE" : "HQ", !vis_lite) ? ( vis_lite = !vis_lite; click = 0; ); cbx -= corner_w;
@@ -1450,26 +1485,26 @@ function rain_gfx(gx gy gw gh) (
   rn_edit ? (
     rename_keys();
     hex(C_ACC, 1); gfx_drawstr(#rnbuf); (floor(time_precise() * 2) % 2) ? gfx_drawstr("_");
-    F(1); hex(C_DIM, 1); gfx_x = PX + 12 * sc; gfx_y = PY + 34 * sc; gfx_drawstr("type the name, Enter");
+    F(1); hex(C_DIM, 1); gfx_x = PX + 12 * sc; gfx_y = PY + 42 * sc; gfx_drawstr("type the name, Enter");
   ) : ( hex(C_DIM, 1); gfx_drawstr(#name); );
-  box(PX + PWW - 96 * sc - 96 * sc, PY + 10 * sc, 90 * sc, 28 * sc, "PRESETS", 0, C_ACC) ? presets_menu(PX + PWW - 192 * sc, PY + 38 * sc);
-  box(PX + PWW - 96 * sc, PY + 10 * sc, 86 * sc, 28 * sc, rain_enabled ? "STOP" : "RUN", rain_enabled, rain_enabled ? C_RED : C_ACC) ? rain_enabled = !rain_enabled;
-  (rain_enabled && !running && !rn_edit) ? ( F(1); hex(C_DIM, 1); gfx_x = PX + 12 * sc; gfx_y = PY + 34 * sc; gfx_drawstr("waits for REAPER's play (or Run when stopped)"); );
+  box(PX + PWW - 96 * sc - 96 * sc, PY + 10 * sc, 90 * sc, 32 * sc, "PRESETS", 0, C_ACC) ? presets_menu(PX + PWW - 192 * sc, PY + 42 * sc);
+  box(PX + PWW - 96 * sc, PY + 10 * sc, 86 * sc, 32 * sc, rain_enabled ? "STOP" : "RUN", rain_enabled, rain_enabled ? C_RED : C_ACC) ? rain_enabled = !rain_enabled;
+  (rain_enabled && !running && !rn_edit) ? ( F(1); hex(C_DIM, 1); gfx_x = PX + 12 * sc; gfx_y = PY + 42 * sc; gfx_drawstr("waits for REAPER's play (or Run when stopped)"); );
 
-  y = PY + 54 * sc; x = PX + 8 * sc; w = PWW - 16 * sc; h = 26 * sc; g = 3 * sc;
+  y = PY + 70 * sc; x = PX + 8 * sc; w = PWW - 16 * sc; h = 32 * sc; para_w = w; g = 3 * sc;
 
   // pages
   strcpy(#pg0, "EMIT"); strcpy(#pg1, "NOTES"); strcpy(#pg2, "BOUNCE"); strcpy(#pg3, "TIME"); strcpy(#pg4, "MIDI"); strcpy(#pg5, "LINE"); strcpy(#pg6, "SOURCES");
   k = 0; tw6 = w / 7;
   loop(7,
     k == 0 ? strcpy(#t, #pg0) : k == 1 ? strcpy(#t, #pg1) : k == 2 ? strcpy(#t, #pg2) : k == 3 ? strcpy(#t, #pg3) : k == 4 ? strcpy(#t, #pg4) : k == 5 ? strcpy(#t, #pg5) : strcpy(#t, #pg6);
-    F(3); gfx_measurestr(#t, tw, th); tw > tw6 - 4 * sc ? ( F(1); gfx_measurestr(#t, tw, th); ); hex(page == k ? C_TEXT : C_DIM, 1);
+    F(3); gfx_measurestr(#t, tw, th); tw > tw6 - 4 * sc ? ( F(7); gfx_measurestr(#t, tw, th); ); hex(page == k ? C_TEXT : C_DIM, 1);
     gfx_x = x + k * tw6 + (tw6 - tw) / 2; gfx_y = y; gfx_drawstr(#t);
     page == k ? ( hex(C_ACC, 1); gfx_rect(x + k * tw6, y + th + 5 * sc, tw6, 2 * sc); );
     click && inside(x + k * tw6, y - 4 * sc, tw6, th + 12 * sc) ? page = k;
     k += 1;
   );
-  y += 28 * sc;
+  y += 34 * sc;
   w2 = (w - g) / 2;
 
   page == 0 ? (
@@ -1502,7 +1537,7 @@ function rain_gfx(gx gy gw gh) (
     para("Drag the emitter at the top to move it (the small\nsquare sets the width). Click the empty space to add\na line; drag it, drag its ends to turn and stretch it.\nWheel: turn, Shift+wheel: stretch, right-click: delete.");
   ) :
   page == 1 ? (
-    F(3); hex(C_DIM, 1); gfx_x = x; gfx_y = y; gfx_drawstr("NOTES FROM"); y += 16 * sc;
+    F(3); hex(C_DIM, 1); gfx_x = x; gfx_y = y; gfx_drawstr("NOTES FROM"); y += 21 * sc;
     k = 0; m4 = (w - 3 * g) / 4;
     loop(4, box(x + k * (m4 + g), y, m4, h, (k == 1 && rain_hosted) ? "Harmony" : 30 + k, Pi(P_MODE) == k, C_ACC) ? setp(P_MODE, k); k += 1; );
     y += h + g;
@@ -1606,15 +1641,15 @@ function rain_gfx(gx gy gw gh) (
     pfader(x, y, w2, h, P_INLOW); pfader(x + w2 + g, y, w2, h, P_INHIGH); y += h + g;
     pfader(x, y, w2, h, P_CHAN); ptoggle(x + w2 + g, y, w2, h, P_SPAWNNOTE); y += h + 2 * g;
     F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y;
-    F(3); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 4 * sc; gfx_drawstr("TRIGGER"); y += 18 * sc;
+    F(3); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 4 * sc; gfx_drawstr("TRIGGER"); y += 25 * sc;
     cw4 = (w - 3 * g) / 4; k = 0;
     loop(4, trig_label(#t, k); box(x + k * (cw4 + g), y, cw4, h, #t, rain_tmode == k, C_ACC) ? rain_tmode = k; k += 1; );
     y += h + g;
     rain_tnote < 0 ? strcpy(#v, "any") : ( note_str(rain_tnote, #t); sprintf(#v, "%s (%d)", #t, rain_tnote); );
     q = fader_draw(x, y, w2, h, "NOTE", #v, (rain_tnote + 1) / 128, 730); q == -2 ? rain_tnote = -1 : q >= 0 ? rain_tnote = floor(q * 128 + 0.5) - 1;
     rain_tch ? sprintf(#v, "%d", rain_tch) : strcpy(#v, "omni");
-    q = fader_draw(x + w2 + g, y, w2 - 64 * sc, h, "CH", #v, rain_tch / 16, 731); q == -2 ? rain_tch = 0 : q >= 0 ? rain_tch = floor(q * 16 + 0.5);
-    box(x + w - 60 * sc, y, 60 * sc, h, rain_learn ? "..." : "LEARN", rain_learn, C_ACC) ? rain_learn = !rain_learn;
+    q = fader_draw(x + w2 + g, y, w2 - 76 * sc, h, "CH", #v, rain_tch / 16, 731); q == -2 ? rain_tch = 0 : q >= 0 ? rain_tch = floor(q * 16 + 0.5);
+    box(x + w - 73 * sc, y, 73 * sc, h, rain_learn ? "..." : "LEARN", rain_learn, C_ACC) ? rain_learn = !rain_learn;
     y += h + 2 * g;
     F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y;
     para("Trigger: a MIDI note starts Rain (Gate: while it is held;\nToggle: start / stop; Restart: from the beginning).\nThat note is not used for anything else.");
@@ -2100,9 +2135,10 @@ function pdl_world(x y w h) local(n k a r ox oy now fa l s c rr ang ax ay bx by 
   (mdown && uact == PDL_ID + 98 && pdl_gsel_o >= 0 && !pdl_running) ? (
     pdl_set_start(pdl_gsel_o, pdl_ang_of(mx, my)); PDL_DA[pdl_gsel_o] = pdl_start(pdl_gsel_o);
   );
-  F(1); hex(C_STAR, 0.35); gfx_x = x + 8 * sc; gfx_y = y + h - 18 * sc;
-  gfx_drawstr(pdl_running ? "click an orb or a line  .  drag a line  .  double click: new line  .  right click: mute orb / delete line" :
-                            "stopped: drag an orb to set where it starts  .  drag a line  .  double click: new line  .  right click: mute / delete");
+  // above the corner buttons, on as many lines as it needs
+  F(1); hex(C_STAR, 0.7); gfx_measurestr("Ag", tw, th);
+  wrap_text(pdl_running ? "click an orb or a line  .  drag a line  .  double click: new line  .  right click: mute orb / delete line" :
+                            "stopped: drag an orb to set where it starts  .  drag a line  .  double click: new line  .  right click: mute / delete", x + 10 * sc, y + h - 44 * sc - 2 * (th + 2 * sc), w - 20 * sc);
 );
 
 function pdl_fader(x y w h i) local(r v) (
@@ -2146,7 +2182,7 @@ function pdl_gfx(gx gy gw gh) local(m pw ws wx wy x y w h g w2 k r t hx hy cbx c
     cos_bg(pdl_kind ? 102 : 101, gx, gy, gw, gh, pdl_kind ? C_ORBT : C_PDLT);
     pdl_nobg = 1;
   ) : (
-    pw = floor(min(380 * sc, gw * 0.45));
+    pw = floor(min(440 * sc, gw * 0.45));
     ws = floor(max(120 * sc, min(gh - 2 * m, gw - pw - 3 * m)));
     wx = gx + m; wy = gy + m;
     pdl_nobg = 0;
@@ -2164,32 +2200,32 @@ function pdl_gfx(gx gy gw gh) local(m pw ws wx wy x y w h g w2 k r t hx hy cbx c
       ) : ( strcpy(CONS + k, k == 0 ? "> waiting for impacts" : ""); CONW[k] = 0; );
       k += 1;
     );
-    pdl_full ? console_draw(gx + 24 * sc, gy + 60 * sc, wx - gx - 40 * sc, min(PDL_LOGN, floor((gh - 110 * sc) / (15 * sc))), "IMPACT LOG") :
-               console_draw(wx + 10 * sc, wy + 10 * sc, ws * 0.6, max(4, min(10, floor((ws * 0.45) / (15 * sc)))), "IMPACT LOG");
+    pdl_full ? console_draw(gx + 24 * sc, gy + 60 * sc, wx - gx - 40 * sc, min(PDL_LOGN, floor((gh - 110 * sc) / (19 * sc))), "IMPACT LOG") :
+               console_draw(wx + 10 * sc, wy + 10 * sc, ws - 20 * sc, max(4, min(10, floor((ws * 0.45) / (19 * sc)))), "IMPACT LOG");
   );
   pdl_full ? (
     hx = wx + ws + 24 * sc; hy = gy + 60 * sc;
-    F(4); hex(C_STAR, 0.9); gfx_x = hx; gfx_y = hy; gfx_drawstr(pdl_kind ? "ORBIT" : "PENDULUM"); hy += 30 * sc;
-    F(2); hex(pdl_kind ? C_ORBT : C_PDLT, 0.9); gfx_x = hx; gfx_y = hy; gfx_drawstr(#pdl_name); hy += 26 * sc;
-    F(6); hex(C_STAR, 0.7);
-    sprintf(#pdl_gv, "BPM   %d", tempo); gfx_x = hx; gfx_y = hy; gfx_drawstr(#pdl_gv); hy += 18 * sc;
-    sprintf(#pdl_gv, "BAR   %d.%d", floor(max(0, pdl_beat) / 4) + 1, floor(max(0, pdl_beat)) % 4 + 1); gfx_x = hx; gfx_y = hy; gfx_drawstr(#pdl_gv); hy += 18 * sc;
-    sprintf(#pdl_gv, "ORBS  %d   LINES %d", pdl_i(O_COUNT), pdl_ln_n); gfx_x = hx; gfx_y = hy; gfx_drawstr(#pdl_gv); hy += 18 * sc;
-    sprintf(#pdl_gv, "CYCLE %g beats", pdl_cycle(pdl_i(O_SPEED))); gfx_x = hx; gfx_y = hy; gfx_drawstr(#pdl_gv); hy += 18 * sc;
-    sprintf(#pdl_gv, "HITS  %d", pdl_logcount); gfx_x = hx; gfx_y = hy; gfx_drawstr(#pdl_gv); hy += 18 * sc;
+    F(4); hex(C_STAR, 0.9); gfx_x = hx; gfx_y = hy; gfx_drawstr(pdl_kind ? "ORBIT" : "PENDULUM"); hy += 36 * sc;
+    F(2); hex(pdl_kind ? C_ORBT : C_PDLT, 0.9); gfx_x = hx; gfx_y = hy; gfx_drawstr(#pdl_name); hy += 32 * sc;
+    gfx_setfont(6, "Consolas", floor(16 * sc)); F(6); hex(C_STAR, 0.85);
+    sprintf(#pdl_gv, "BPM   %d", tempo); gfx_x = hx; gfx_y = hy; gfx_drawstr(#pdl_gv); hy += 22 * sc;
+    sprintf(#pdl_gv, "BAR   %d.%d", floor(max(0, pdl_beat) / 4) + 1, floor(max(0, pdl_beat)) % 4 + 1); gfx_x = hx; gfx_y = hy; gfx_drawstr(#pdl_gv); hy += 22 * sc;
+    sprintf(#pdl_gv, "ORBS  %d   LINES %d", pdl_i(O_COUNT), pdl_ln_n); gfx_x = hx; gfx_y = hy; gfx_drawstr(#pdl_gv); hy += 22 * sc;
+    sprintf(#pdl_gv, "CYCLE %g beats", pdl_cycle(pdl_i(O_SPEED))); gfx_x = hx; gfx_y = hy; gfx_drawstr(#pdl_gv); hy += 22 * sc;
+    sprintf(#pdl_gv, "HITS  %d", pdl_logcount); gfx_x = hx; gfx_y = hy; gfx_drawstr(#pdl_gv); hy += 22 * sc;
     gfx_x = hx; gfx_y = hy; gfx_drawstr(pdl_running ? "STATE RUNNING" : pdl_enabled ? "STATE WAITING" : "STATE STOPPED");
   );
-  cbx = (pdl_full ? gx + gw : wx + ws) - 8 * sc; cby = pdl_full ? gy + 8 * sc : wy + ws - 30 * sc;
+  cbx = (pdl_full ? gx + gw : wx + ws) - 8 * sc; cby = pdl_full ? gy + 8 * sc : wy + ws - 36 * sc;
   corner_btn(cbx, cby, pdl_full ? "EXIT" : "FULL", pdl_full) ? ( pdl_full = !pdl_full; click = 0; ); cbx -= corner_w;
   !pdl_full ? ( corner_btn(cbx, cby, "LOG", pdl_logon) ? ( pdl_logon = !pdl_logon; click = 0; ); cbx -= corner_w; );
   corner_btn(cbx, cby, vis_lite ? "LITE" : "HQ", !vis_lite) ? ( vis_lite = !vis_lite; click = 0; ); cbx -= corner_w;
   corner_btn(cbx, cby, "RESTART", 0) ? ( pdl_restart_req = 1; pdl_enabled = 1; click = 0; );
   !pdl_full ? (
   // ---------------------------------------------------------------- panel
-  x = wx + ws + m; y = gy + m; w = gx + gw - m - x; h = 28 * sc; g = 3 * sc; w2 = (w - g) / 2;
+  x = wx + ws + m; y = gy + m; w = gx + gw - m - x; h = 32 * sc; g = 3 * sc; w2 = (w - g) / 2; para_w = w;
   F(4); hex(C_TEXT, 1); gfx_x = x; gfx_y = y + 4 * sc; gfx_drawstr(pdl_kind ? "ORBIT" : "PENDULUM");
   F(2); hex(C_DIM, 1); gfx_x += 10 * sc; gfx_y += 7 * sc; gfx_drawstr(#pdl_name);
-  y += 40 * sc;
+  y += 46 * sc;
   box(x, y, w2, h, pdl_enabled ? "STOP" : "RUN", pdl_enabled, pdl_enabled ? C_RED : C_ACC) ? pdl_enabled = !pdl_enabled;
   box(x + w2 + g, y, w2, h, "PRESETS", 0, C_ACC) ? (
     gfx_x = x + w2 + g; gfx_y = y + h;
@@ -2199,18 +2235,18 @@ function pdl_gfx(gx gy gw gh) local(m pw ws wx wy x y w h g w2 k r t hx hy cbx c
     r >= 1 && r <= 5 ? pdl_preset(r - 1) : r == 6 ? ( k = pdl_enabled; pdl_defaults(); pdl_enabled = k; pdl_reset_angles(pdl_beat); );
   );
   y += h + g;
-  (pdl_enabled && !pdl_running) ? ( F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y; gfx_drawstr("waits for REAPER's play (or Run when stopped)"); );
-  y += 18 * sc;
+  (pdl_enabled && !pdl_running) ? ( F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 2 * sc; gfx_drawstr("waits for REAPER's play (or Run when stopped)"); );
+  y += 24 * sc;
   k = 0;
   loop(5,
     t = k == 0 ? "ORBS" : k == 1 ? "NOTES" : k == 2 ? "TIME" : k == 3 ? "MIDI" : (pdl_gsel_l >= 0 ? "LINE" : "ORB");
     F(3); gfx_measurestr(t, r, m);
     hex(pdl_gpage == k ? C_TEXT : C_DIM, 1); gfx_x = x + k * (w / 5) + (w / 5 - r) / 2; gfx_y = y + 4 * sc; gfx_drawstr(t);
-    pdl_gpage == k ? ( hex(C_ACC, 1); gfx_rect(x + k * (w / 5), y + 20 * sc, w / 5, 2 * sc); );
-    click && inside(x + k * (w / 5), y, w / 5, 24 * sc) ? pdl_gpage = k;
+    pdl_gpage == k ? ( hex(C_ACC, 1); gfx_rect(x + k * (w / 5), y + 25 * sc, w / 5, 2 * sc); );
+    click && inside(x + k * (w / 5), y, w / 5, 30 * sc) ? pdl_gpage = k;
     k += 1;
   );
-  y += 30 * sc;
+  y += 36 * sc;
   F(1);
   pdl_gpage == 0 ? (
     pdl_fader(x, y, w, h, O_COUNT); y += h + g;
@@ -2260,15 +2296,15 @@ function pdl_gfx(gx gy gw gh) local(m pw ws wx wy x y w h g w2 k r t hx hy cbx c
   ) :
   pdl_gpage == 3 ? (
     pdl_fader(x, y, w, h, O_CHAN); y += h + g;
-    F(3); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 4 * sc; gfx_drawstr("TRIGGER"); y += 18 * sc;
+    F(3); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 4 * sc; gfx_drawstr("TRIGGER"); y += 25 * sc;
     t = (w - 3 * g) / 4; k = 0;
     loop(4, trig_label(#pdl_gv, k); box(x + k * (t + g), y, t, h, #pdl_gv, pdl_tmode == k, C_ACC) ? pdl_tmode = k; k += 1; );
     y += h + g;
     pdl_tnote < 0 ? strcpy(#pdl_gv, "any") : ( note_str(pdl_tnote, #pdl_gn); sprintf(#pdl_gv, "%s (%d)", #pdl_gn, pdl_tnote); );
     r = fader_draw(x, y, w2, h, "NOTE", #pdl_gv, (pdl_tnote + 1) / 128, PDL_ID + 80); r == -2 ? pdl_tnote = -1 : r >= 0 ? pdl_tnote = floor(r * 128 + 0.5) - 1;
     pdl_tch ? sprintf(#pdl_gv, "%d", pdl_tch) : strcpy(#pdl_gv, "omni");
-    r = fader_draw(x + w2 + g, y, w2 - 64 * sc, h, "CH", #pdl_gv, pdl_tch / 16, PDL_ID + 81); r == -2 ? pdl_tch = 0 : r >= 0 ? pdl_tch = floor(r * 16 + 0.5);
-    box(x + w - 60 * sc, y, 60 * sc, h, pdl_learn ? "..." : "LEARN", pdl_learn, C_ACC) ? pdl_learn = !pdl_learn;
+    r = fader_draw(x + w2 + g, y, w2 - 76 * sc, h, "CH", #pdl_gv, pdl_tch / 16, PDL_ID + 81); r == -2 ? pdl_tch = 0 : r >= 0 ? pdl_tch = floor(r * 16 + 0.5);
+    box(x + w - 73 * sc, y, 73 * sc, h, pdl_learn ? "..." : "LEARN", pdl_learn, C_ACC) ? pdl_learn = !pdl_learn;
     y += h + g;
     !pdl_hosted ? ( pdl_toggle(x, y, w, h, O_THRU); y += h + g; );
     y += g; hex(C_DIM, 1); gfx_x = x; gfx_y = y;
@@ -2302,7 +2338,7 @@ function pdl_gfx(gx gy gw gh) local(m pw ws wx wy x y w h g w2 k r t hx hy cbx c
       F(2); hex(C_TEXT, 1); gfx_x = x; gfx_y = y;
       note_str(max(0, pdl_pitch(pdl_index(k), pdl_beat)), #pdl_gn);
       sprintf(#pdl_gv, "Orb %d   %s", k + 1, #pdl_gn); gfx_drawstr(#pdl_gv);
-      y += 24 * sc;
+      y += 28 * sc;
       !pdl_kind ? ( pdl_od_fader(x, y, w, h, k, 0, "Swing", 0, 2, PDL_ID + 70); y += h + g; );
       pdl_od_fader(x, y, w, h, k, 1, "Speed", 0.25, 4, PDL_ID + 71); y += h + g;
       pdl_od_fader(x, y, w2, h, k, 2, "Phase", 0, 1, PDL_ID + 72);
@@ -2769,9 +2805,10 @@ function orb_world(x y w h) local(n k a r ox oy now fa l s c rr ang ax ay bx by 
   (mdown && uact == ORB_ID + 98 && orb_gsel_o >= 0 && !orb_running) ? (
     orb_set_start(orb_gsel_o, orb_ang_of(mx, my)); ORB_DA[orb_gsel_o] = orb_start(orb_gsel_o);
   );
-  F(1); hex(C_STAR, 0.35); gfx_x = x + 8 * sc; gfx_y = y + h - 18 * sc;
-  gfx_drawstr(orb_running ? "click an orb or a line  .  drag a line  .  double click: new line  .  right click: mute orb / delete line" :
-                            "stopped: drag an orb to set where it starts  .  drag a line  .  double click: new line  .  right click: mute / delete");
+  // above the corner buttons, on as many lines as it needs
+  F(1); hex(C_STAR, 0.7); gfx_measurestr("Ag", tw, th);
+  wrap_text(orb_running ? "click an orb or a line  .  drag a line  .  double click: new line  .  right click: mute orb / delete line" :
+                            "stopped: drag an orb to set where it starts  .  drag a line  .  double click: new line  .  right click: mute / delete", x + 10 * sc, y + h - 44 * sc - 2 * (th + 2 * sc), w - 20 * sc);
 );
 
 function orb_fader(x y w h i) local(r v) (
@@ -2815,7 +2852,7 @@ function orb_gfx(gx gy gw gh) local(m pw ws wx wy x y w h g w2 k r t hx hy cbx c
     cos_bg(orb_kind ? 102 : 101, gx, gy, gw, gh, orb_kind ? C_ORBT : C_PDLT);
     orb_nobg = 1;
   ) : (
-    pw = floor(min(380 * sc, gw * 0.45));
+    pw = floor(min(440 * sc, gw * 0.45));
     ws = floor(max(120 * sc, min(gh - 2 * m, gw - pw - 3 * m)));
     wx = gx + m; wy = gy + m;
     orb_nobg = 0;
@@ -2833,32 +2870,32 @@ function orb_gfx(gx gy gw gh) local(m pw ws wx wy x y w h g w2 k r t hx hy cbx c
       ) : ( strcpy(CONS + k, k == 0 ? "> waiting for impacts" : ""); CONW[k] = 0; );
       k += 1;
     );
-    orb_full ? console_draw(gx + 24 * sc, gy + 60 * sc, wx - gx - 40 * sc, min(ORB_LOGN, floor((gh - 110 * sc) / (15 * sc))), "IMPACT LOG") :
-               console_draw(wx + 10 * sc, wy + 10 * sc, ws * 0.6, max(4, min(10, floor((ws * 0.45) / (15 * sc)))), "IMPACT LOG");
+    orb_full ? console_draw(gx + 24 * sc, gy + 60 * sc, wx - gx - 40 * sc, min(ORB_LOGN, floor((gh - 110 * sc) / (19 * sc))), "IMPACT LOG") :
+               console_draw(wx + 10 * sc, wy + 10 * sc, ws - 20 * sc, max(4, min(10, floor((ws * 0.45) / (19 * sc)))), "IMPACT LOG");
   );
   orb_full ? (
     hx = wx + ws + 24 * sc; hy = gy + 60 * sc;
-    F(4); hex(C_STAR, 0.9); gfx_x = hx; gfx_y = hy; gfx_drawstr(orb_kind ? "ORBIT" : "PENDULUM"); hy += 30 * sc;
-    F(2); hex(orb_kind ? C_ORBT : C_PDLT, 0.9); gfx_x = hx; gfx_y = hy; gfx_drawstr(#orb_name); hy += 26 * sc;
-    F(6); hex(C_STAR, 0.7);
-    sprintf(#orb_gv, "BPM   %d", tempo); gfx_x = hx; gfx_y = hy; gfx_drawstr(#orb_gv); hy += 18 * sc;
-    sprintf(#orb_gv, "BAR   %d.%d", floor(max(0, orb_beat) / 4) + 1, floor(max(0, orb_beat)) % 4 + 1); gfx_x = hx; gfx_y = hy; gfx_drawstr(#orb_gv); hy += 18 * sc;
-    sprintf(#orb_gv, "ORBS  %d   LINES %d", orb_i(O_COUNT), orb_ln_n); gfx_x = hx; gfx_y = hy; gfx_drawstr(#orb_gv); hy += 18 * sc;
-    sprintf(#orb_gv, "CYCLE %g beats", orb_cycle(orb_i(O_SPEED))); gfx_x = hx; gfx_y = hy; gfx_drawstr(#orb_gv); hy += 18 * sc;
-    sprintf(#orb_gv, "HITS  %d", orb_logcount); gfx_x = hx; gfx_y = hy; gfx_drawstr(#orb_gv); hy += 18 * sc;
+    F(4); hex(C_STAR, 0.9); gfx_x = hx; gfx_y = hy; gfx_drawstr(orb_kind ? "ORBIT" : "PENDULUM"); hy += 36 * sc;
+    F(2); hex(orb_kind ? C_ORBT : C_PDLT, 0.9); gfx_x = hx; gfx_y = hy; gfx_drawstr(#orb_name); hy += 32 * sc;
+    gfx_setfont(6, "Consolas", floor(16 * sc)); F(6); hex(C_STAR, 0.85);
+    sprintf(#orb_gv, "BPM   %d", tempo); gfx_x = hx; gfx_y = hy; gfx_drawstr(#orb_gv); hy += 22 * sc;
+    sprintf(#orb_gv, "BAR   %d.%d", floor(max(0, orb_beat) / 4) + 1, floor(max(0, orb_beat)) % 4 + 1); gfx_x = hx; gfx_y = hy; gfx_drawstr(#orb_gv); hy += 22 * sc;
+    sprintf(#orb_gv, "ORBS  %d   LINES %d", orb_i(O_COUNT), orb_ln_n); gfx_x = hx; gfx_y = hy; gfx_drawstr(#orb_gv); hy += 22 * sc;
+    sprintf(#orb_gv, "CYCLE %g beats", orb_cycle(orb_i(O_SPEED))); gfx_x = hx; gfx_y = hy; gfx_drawstr(#orb_gv); hy += 22 * sc;
+    sprintf(#orb_gv, "HITS  %d", orb_logcount); gfx_x = hx; gfx_y = hy; gfx_drawstr(#orb_gv); hy += 22 * sc;
     gfx_x = hx; gfx_y = hy; gfx_drawstr(orb_running ? "STATE RUNNING" : orb_enabled ? "STATE WAITING" : "STATE STOPPED");
   );
-  cbx = (orb_full ? gx + gw : wx + ws) - 8 * sc; cby = orb_full ? gy + 8 * sc : wy + ws - 30 * sc;
+  cbx = (orb_full ? gx + gw : wx + ws) - 8 * sc; cby = orb_full ? gy + 8 * sc : wy + ws - 36 * sc;
   corner_btn(cbx, cby, orb_full ? "EXIT" : "FULL", orb_full) ? ( orb_full = !orb_full; click = 0; ); cbx -= corner_w;
   !orb_full ? ( corner_btn(cbx, cby, "LOG", orb_logon) ? ( orb_logon = !orb_logon; click = 0; ); cbx -= corner_w; );
   corner_btn(cbx, cby, vis_lite ? "LITE" : "HQ", !vis_lite) ? ( vis_lite = !vis_lite; click = 0; ); cbx -= corner_w;
   corner_btn(cbx, cby, "RESTART", 0) ? ( orb_restart_req = 1; orb_enabled = 1; click = 0; );
   !orb_full ? (
   // ---------------------------------------------------------------- panel
-  x = wx + ws + m; y = gy + m; w = gx + gw - m - x; h = 28 * sc; g = 3 * sc; w2 = (w - g) / 2;
+  x = wx + ws + m; y = gy + m; w = gx + gw - m - x; h = 32 * sc; g = 3 * sc; w2 = (w - g) / 2; para_w = w;
   F(4); hex(C_TEXT, 1); gfx_x = x; gfx_y = y + 4 * sc; gfx_drawstr(orb_kind ? "ORBIT" : "PENDULUM");
   F(2); hex(C_DIM, 1); gfx_x += 10 * sc; gfx_y += 7 * sc; gfx_drawstr(#orb_name);
-  y += 40 * sc;
+  y += 46 * sc;
   box(x, y, w2, h, orb_enabled ? "STOP" : "RUN", orb_enabled, orb_enabled ? C_RED : C_ACC) ? orb_enabled = !orb_enabled;
   box(x + w2 + g, y, w2, h, "PRESETS", 0, C_ACC) ? (
     gfx_x = x + w2 + g; gfx_y = y + h;
@@ -2868,18 +2905,18 @@ function orb_gfx(gx gy gw gh) local(m pw ws wx wy x y w h g w2 k r t hx hy cbx c
     r >= 1 && r <= 5 ? orb_preset(r - 1) : r == 6 ? ( k = orb_enabled; orb_defaults(); orb_enabled = k; orb_reset_angles(orb_beat); );
   );
   y += h + g;
-  (orb_enabled && !orb_running) ? ( F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y; gfx_drawstr("waits for REAPER's play (or Run when stopped)"); );
-  y += 18 * sc;
+  (orb_enabled && !orb_running) ? ( F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 2 * sc; gfx_drawstr("waits for REAPER's play (or Run when stopped)"); );
+  y += 24 * sc;
   k = 0;
   loop(5,
     t = k == 0 ? "ORBS" : k == 1 ? "NOTES" : k == 2 ? "TIME" : k == 3 ? "MIDI" : (orb_gsel_l >= 0 ? "LINE" : "ORB");
     F(3); gfx_measurestr(t, r, m);
     hex(orb_gpage == k ? C_TEXT : C_DIM, 1); gfx_x = x + k * (w / 5) + (w / 5 - r) / 2; gfx_y = y + 4 * sc; gfx_drawstr(t);
-    orb_gpage == k ? ( hex(C_ACC, 1); gfx_rect(x + k * (w / 5), y + 20 * sc, w / 5, 2 * sc); );
-    click && inside(x + k * (w / 5), y, w / 5, 24 * sc) ? orb_gpage = k;
+    orb_gpage == k ? ( hex(C_ACC, 1); gfx_rect(x + k * (w / 5), y + 25 * sc, w / 5, 2 * sc); );
+    click && inside(x + k * (w / 5), y, w / 5, 30 * sc) ? orb_gpage = k;
     k += 1;
   );
-  y += 30 * sc;
+  y += 36 * sc;
   F(1);
   orb_gpage == 0 ? (
     orb_fader(x, y, w, h, O_COUNT); y += h + g;
@@ -2929,15 +2966,15 @@ function orb_gfx(gx gy gw gh) local(m pw ws wx wy x y w h g w2 k r t hx hy cbx c
   ) :
   orb_gpage == 3 ? (
     orb_fader(x, y, w, h, O_CHAN); y += h + g;
-    F(3); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 4 * sc; gfx_drawstr("TRIGGER"); y += 18 * sc;
+    F(3); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 4 * sc; gfx_drawstr("TRIGGER"); y += 25 * sc;
     t = (w - 3 * g) / 4; k = 0;
     loop(4, trig_label(#orb_gv, k); box(x + k * (t + g), y, t, h, #orb_gv, orb_tmode == k, C_ACC) ? orb_tmode = k; k += 1; );
     y += h + g;
     orb_tnote < 0 ? strcpy(#orb_gv, "any") : ( note_str(orb_tnote, #orb_gn); sprintf(#orb_gv, "%s (%d)", #orb_gn, orb_tnote); );
     r = fader_draw(x, y, w2, h, "NOTE", #orb_gv, (orb_tnote + 1) / 128, ORB_ID + 80); r == -2 ? orb_tnote = -1 : r >= 0 ? orb_tnote = floor(r * 128 + 0.5) - 1;
     orb_tch ? sprintf(#orb_gv, "%d", orb_tch) : strcpy(#orb_gv, "omni");
-    r = fader_draw(x + w2 + g, y, w2 - 64 * sc, h, "CH", #orb_gv, orb_tch / 16, ORB_ID + 81); r == -2 ? orb_tch = 0 : r >= 0 ? orb_tch = floor(r * 16 + 0.5);
-    box(x + w - 60 * sc, y, 60 * sc, h, orb_learn ? "..." : "LEARN", orb_learn, C_ACC) ? orb_learn = !orb_learn;
+    r = fader_draw(x + w2 + g, y, w2 - 76 * sc, h, "CH", #orb_gv, orb_tch / 16, ORB_ID + 81); r == -2 ? orb_tch = 0 : r >= 0 ? orb_tch = floor(r * 16 + 0.5);
+    box(x + w - 73 * sc, y, 73 * sc, h, orb_learn ? "..." : "LEARN", orb_learn, C_ACC) ? orb_learn = !orb_learn;
     y += h + g;
     !orb_hosted ? ( orb_toggle(x, y, w, h, O_THRU); y += h + g; );
     y += g; hex(C_DIM, 1); gfx_x = x; gfx_y = y;
@@ -2971,7 +3008,7 @@ function orb_gfx(gx gy gw gh) local(m pw ws wx wy x y w h g w2 k r t hx hy cbx c
       F(2); hex(C_TEXT, 1); gfx_x = x; gfx_y = y;
       note_str(max(0, orb_pitch(orb_index(k), orb_beat)), #orb_gn);
       sprintf(#orb_gv, "Orb %d   %s", k + 1, #orb_gn); gfx_drawstr(#orb_gv);
-      y += 24 * sc;
+      y += 28 * sc;
       !orb_kind ? ( orb_od_fader(x, y, w, h, k, 0, "Swing", 0, 2, ORB_ID + 70); y += h + g; );
       orb_od_fader(x, y, w, h, k, 1, "Speed", 0.25, 4, ORB_ID + 71); y += h + g;
       orb_od_fader(x, y, w2, h, k, 2, "Phase", 0, 1, ORB_ID + 72);
@@ -3217,7 +3254,7 @@ function update_scale() local(t st k d c sym) (
   d = 0;
   loop(n_deg,
     c = SC_LIST[d * 13];
-    strcpy(#rom, d == 0 ? "I" : d == 1 ? "II" : d == 2 ? "III" : d == 3 ? "IV" : d == 4 ? "VC" : d == 5 ? "VI" : "VII");
+    strcpy(#rom, d == 0 ? "I" : d == 1 ? "II" : d == 2 ? "III" : d == 3 ? "IV" : d == 4 ? "V" : d == 5 ? "VI" : "VII");
     // ChordMachineGun: upper case when the code contains "major" or is "7"
     sym = (c == 0 || c == 9);
     !sym ? ( k = 0; loop(strlen(#rom), str_setchar(#rom, k, str_getchar(#rom, k) + 32); k += 1; ); );
@@ -4683,7 +4720,7 @@ function headers_ctx(n) local(d c k) (
   d = 0;
   loop(n,
     c = CTX_LIST[d * 13];
-    strcpy(#rom, d == 0 ? "I" : d == 1 ? "II" : d == 2 ? "III" : d == 3 ? "IV" : d == 4 ? "VC" : d == 5 ? "VI" : "VII");
+    strcpy(#rom, d == 0 ? "I" : d == 1 ? "II" : d == 2 ? "III" : d == 3 ? "IV" : d == 4 ? "V" : d == 5 ? "VI" : "VII");
     !(c == 0 || c == 9) ? ( k = 0; loop(strlen(#rom), str_setchar(#rom, k, str_getchar(#rom, k) + 32); k += 1; ); );
     c == 6 ? strcat(#rom, "+");
     c == 5 ? strcat(#rom, "o");
@@ -5696,9 +5733,10 @@ function choose_cc(cur) local(r) (
 );
 
 function section(x y w title) (
-  hex(C_LINE, 1); gfx_rect(x, y, w, sc);
-  F(3); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 8 * sc; gfx_drawstr(title);
-  y + 26 * sc;
+  y += 4 * sc;
+  hex(C_LINE, 1); gfx_rect(x, y, w, max(1, sc));
+  F(3); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 9 * sc; gfx_drawstr(title);
+  y + 31 * sc;
 );
 
 strcpy(980, "GRID"); strcpy(981, "BORROW"); strcpy(982, "PLR"); strcpy(983, "SUBST");
@@ -5721,7 +5759,8 @@ gmod_t = -1; gmod_st = -1; gmod_from = -1;
 
 function fit_font(s w big) local(tw th) (
   F(big); gfx_measurestr(s, tw, th);
-  tw > w ? ( F(2); gfx_measurestr(s, tw, th); tw > w ? F(1); );
+  (tw > w && big > 3) ? ( F(2); gfx_measurestr(s, tw, th); );
+  tw > w ? ( F(3); gfx_measurestr(s, tw, th); tw > w ? F(7); );
 );
 
 // ---------------------------------------------------------------- bridge state, drag and drop
@@ -5760,7 +5799,7 @@ function drag_update() local(out) (
     F(2); gfx_measurestr(#gdlabel, gw1, gh1);
     hex(C_ACC, 0.9); gfx_rect(mouse_x + 12 * sc, mouse_y + 8 * sc, gw1 + 16 * sc, gh1 + 10 * sc);
     hex($x000000, 1); gfx_x = mouse_x + 20 * sc; gfx_y = mouse_y + 13 * sc; gfx_drawstr(#gdlabel);
-    F(1); hex(bridge_ok ? C_TEXT : C_RED, 1); gfx_x = mouse_x + 12 * sc; gfx_y = mouse_y + gh1 + 22 * sc;
+    F(1); hex(bridge_ok ? C_TEXT : C_RED, 1); gfx_x = mouse_x + 12 * sc; gfx_y = mouse_y + gh1 + 24 * sc;
     gfx_drawstr(bridge_ok ? "drop it on a track" : "Harmony Bridge is not running");
   );
 );
@@ -5771,23 +5810,13 @@ function flash_draw(x y) (
 
 // ---------------------------------------------------------------- text
 // word-wrapped text from (x, y) in width w; returns the y under it
-function wrap_draw(s x y w) local(n i st lastsp tw th c) (
-  n = strlen(s); st = 0; i = 0; lastsp = -1;
-  gfx_measurestr("Ag", tw, th);
-  while (i <= n) (
-    c = i < n ? str_getchar(s, i) : 32;
-    c == 32 ? (
-      strcpy_substr(#gwl, s, st, i - st); gfx_measurestr(#gwl, tw, th);
-      (tw > w && lastsp > st) ? (
-        strcpy_substr(#gwl, s, st, lastsp - st); gfx_x = x; gfx_y = y; gfx_drawstr(#gwl); y += th + 3 * sc;
-        st = lastsp + 1;
-      );
-      lastsp = i;
-    );
-    i += 1;
-  );
-  strcpy_substr(#gwl, s, st, n - st); gfx_x = x; gfx_y = y; gfx_drawstr(#gwl); y += th + 3 * sc;
-  y;
+function wrap_draw(s x y w) ( wrap_text(s, x, y, w); );
+
+// s cut with ... when it is wider than w (current font)
+function clip_text(dst s w) local(n tw th) (
+  strcpy(dst, s); gfx_measurestr(dst, tw, th); n = strlen(s);
+  while (tw > w && n > 1) ( n -= 1; strcpy_substr(dst, s, 0, n); strcat(dst, "..."); gfx_measurestr(dst, tw, th); );
+  dst;
 );
 
 function spec_name(dst a) ( sget(dst, a + 16); strcat(dst, 500 + a[1]); dst; );
@@ -5796,15 +5825,15 @@ function spec_name(dst a) ( sget(dst, a + 16); strcat(dst, 500 + a[1]); dst; );
 // returns: 1 + SKETCH, 2 INSERT, 0 nothing. Chips: click = play, drag = that chord; title: drag = the whole row
 function spec_row(x y w h title sub addr n key buttons) local(nameW bw ax avail cw k cx a hov r bx) (
   hex(C_PANEL, 1); gfx_rect(x, y, w, h);
-  nameW = title ? max(120 * sc, min(210 * sc, floor(w * 0.27))) : 8 * sc;
+  nameW = title ? max(150 * sc, min(345 * sc, floor(w * 0.28))) : 8 * sc;
   title ? (
-    F(2); hex(C_TEXT, 1); gfx_x = x + 10 * sc; gfx_y = y + 5 * sc; gfx_drawstr(title);
-    F(1); hex(C_DIM, 1); gfx_x = x + 10 * sc; gfx_y = y + 24 * sc; gfx_drawstr(sub);
+    fit_font(title, nameW - 16 * sc, 2); hex(C_TEXT, 1); gfx_x = x + 10 * sc; gfx_y = y + 6 * sc; gfx_drawstr(title);
+    F(1); gfx_measurestr(sub, gw1, gh1); gw1 > nameW - 14 * sc ? ( F(7); clip_text(#gsub, sub, nameW - 16 * sc); ) : strcpy(#gsub, sub); hex(C_DIM, 1); gfx_x = x + 10 * sc; gfx_y = y + 27 * sc; gfx_drawstr(#gsub);
     (click && inside(x, y, nameW, h) && n > 0) ? drag_arm(1, addr, n, title);
   );
-  bw = buttons ? (buttons == 1 ? 154 * sc : 0) : 0;
+  bw = buttons ? (buttons == 1 ? 180 * sc : 0) : 0;
   ax = x + nameW; avail = w - nameW - bw - 12 * sc;
-  cw = max(24 * sc, min(88 * sc, floor((avail - (max(1, n) - 1) * 3 * sc) / max(1, n))));
+  cw = max(24 * sc, min(100 * sc, floor((avail - (max(1, n) - 1) * 3 * sc) / max(1, n))));
   k = 0;
   loop(n,
     a = addr + k * SPECW; cx = ax + k * (cw + 3 * sc);
@@ -5814,16 +5843,16 @@ function spec_row(x y w h title sub addr n key buttons) local(nameW bw ax avail 
     sget(#gr, a + 3); fit_font(#gr, cw - 4 * sc, 3); hex(C_DIM, 1); gfx_measurestr(#gr, gw1, gh1);
     gfx_x = cx + (cw - gw1) / 2; gfx_y = y + 6 * sc; gfx_drawstr(#gr);
     spec_name(#gn, a); fit_font(#gn, cw - 4 * sc, 2); hex(a[2] ? C_ACC : C_TEXT, 1); gfx_measurestr(#gn, gw1, gh1);
-    gfx_x = cx + (cw - gw1) / 2; gfx_y = y + 21 * sc; gfx_drawstr(#gn);
+    gfx_x = cx + (cw - gw1) / 2; gfx_y = y + 24 * sc; gfx_drawstr(#gn);
     (click && hov) ? ( rq_push(20, a, title); gchip_last = key * 100 + k; drag_arm(1, a, 1, #gn); );
     (rclick && hov) ? gchip_r = k + 1;
     k += 1;
   );
   r = 0;
   buttons == 1 ? (
-    bx = x + w - 6 * sc - 70 * sc;
-    box(bx, y + 8 * sc, 70 * sc, h - 16 * sc, "INSERT", 0, C_ACC) ? r = 2;
-    box(bx - 76 * sc, y + 8 * sc, 70 * sc, h - 16 * sc, "+ SKETCH", 0, C_ACC) ? r = 1;
+    bx = x + w - 6 * sc - 84 * sc;
+    box(bx, y + 8 * sc, 84 * sc, h - 16 * sc, "INSERT", 0, C_ACC) ? r = 2;
+    box(bx - 87 * sc, y + 8 * sc, 84 * sc, h - 16 * sc, "+ SKETCH", 0, C_ACC) ? r = 1;
   );
   r;
 );
@@ -5833,33 +5862,33 @@ function page_scroll(x top w bottom ch) (
   inside(x, top, w, bottom - top) && wheel != 0 ? ( gpg_scroll -= wheel / 120 * 42 * sc; wheel = 0; );
   gpg_scroll = max(0, min(max(0, ch - (bottom - top)), gpg_scroll));
 );
-function more_below(x bottom w) ( F(1); hex(C_DIM, 1); gfx_x = x + w - 110 * sc; gfx_y = bottom - 14 * sc; gfx_drawstr("scroll for more"); );
+function more_below(x bottom w) ( F(1); hex(C_DIM, 1); gfx_measurestr("scroll for more", gw1, gh1); gfx_x = x + w - gw1; gfx_y = bottom + 4 * sc; gfx_drawstr("scroll for more"); );
 
 // ---------------------------------------------------------------- PROGRESSIONS
 function page_progressions(x y w h) local(bottom tag r yy hid rows chh b) (
   bottom = y + h;
-  pg_about ? ( F(1); hex(C_TEXT, 0.75); y = wrap_draw(pg_about, x, y, w); ) : ( F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y; gfx_drawstr("No page for this scale yet."); y += 18 * sc; );
+  pg_about ? ( F(1); hex(C_TEXT, 0.75); y = wrap_draw(pg_about, x, y, w); ) : ( F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y; gfx_drawstr("No page for this scale yet."); y += 22 * sc; );
   y += 4 * sc;
-  F(1); hex(C_FAINT, 1); gfx_x = x; gfx_y = y;
-  gfx_drawstr("click: play   .   drag a chord, or a name, onto a track   .   INSERT: at the edit cursor   .   purple: outside the scale");
-  y += 22 * sc;
-  chh = 0; tag = 0; loop(2, chh += 24 * sc; r = 0; loop(pg_n, PG[r * 6 + 2] == tag ? chh += 44 * sc; r += 1; ); tag += 1; );
+  F(1); hex(C_FAINT, 1); 
+  y = wrap_draw("click: play   .   drag a chord, or a name, onto a track   .   INSERT: at the edit cursor   .   purple: outside the scale", x, y, w);
+  y += 6 * sc;
+  chh = 0; tag = 0; loop(2, chh += 28 * sc; r = 0; loop(pg_n, PG[r * 6 + 2] == tag ? chh += 52 * sc; r += 1; ); tag += 1; );
   page_scroll(x, y, w, bottom, chh);
   yy = y - gpg_scroll; hid = 0;
   tag = 0;
   loop(2,
-    (yy >= y - 1 && yy + 24 * sc <= bottom) ? ( F(3); hex(C_DIM, 1); gfx_x = x; gfx_y = yy + 7 * sc; gfx_drawstr(tag ? "MOST BEAUTIFUL" : "MOST USED"); );
-    yy += 24 * sc;
+    (yy >= y - 1 && yy + 28 * sc <= bottom) ? ( F(3); hex(C_DIM, 1); gfx_x = x; gfx_y = yy + 7 * sc; gfx_drawstr(tag ? "MOST BEAUTIFUL" : "MOST USED"); );
+    yy += 28 * sc;
     r = 0;
     loop(pg_n,
       PG[r * 6 + 2] == tag ? (
-        (yy >= y - 1 && yy + 42 * sc <= bottom) ? (
+        (yy >= y - 1 && yy + 50 * sc <= bottom) ? (
           gchip_r = 0;
-          b = spec_row(x, yy, w, 40 * sc, PG[r * 6], PG[r * 6 + 1], PG[r * 6 + 3], PG[r * 6 + 4], 10 + r, 1);
+          b = spec_row(x, yy, w, 48 * sc, PG[r * 6], PG[r * 6 + 1], PG[r * 6 + 3], PG[r * 6 + 4], 10 + r, 1);
           b == 1 ? ( rq_push(33, sk_slot, PG[r * 6 + 3] * 100 + PG[r * 6 + 4]); sprintf(#gflash, "%s -> sketch %c", PG[r * 6], 'A' + sk_slot); gflash_t = time_precise(); ) :
           b == 2 ? rq_push(21, PG[r * 6 + 3], PG[r * 6 + 4]);
-        ) : yy + 42 * sc > bottom ? hid = 1;
-        yy += 44 * sc;
+        ) : yy + 50 * sc > bottom ? hid = 1;
+        yy += 52 * sc;
       );
       r += 1;
     );
@@ -5889,43 +5918,43 @@ function page_modulation(x y w h) local(bottom k bx bw r p yy hid b ch) (
   (mp_tonic != gmod_t || mp_st != gmod_st || gmod_req != gmod_from * 10000 + gmod_t * 100 + gmod_st) ? (
     gmod_req != gmod_from * 10000 + gmod_t * 100 + gmod_st ? ( gmod_req = gmod_from * 10000 + gmod_t * 100 + gmod_st; rq_push(30, gmod_t, gmod_st); );
   );
-  F(2); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 6 * sc; gfx_drawstr("From  "); hex(C_TEXT, 1); gfx_drawstr(key_label(#gkl, Pi(P_TONIC), Pi(P_SCALE)));
+  F(2); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 7 * sc; gfx_drawstr("From  "); hex(C_TEXT, 1); gfx_drawstr(key_label(#gkl, Pi(P_TONIC), Pi(P_SCALE)));
   hex(C_DIM, 1); gfx_drawstr("   to");
   bx = gfx_x + 12 * sc;
   key_label(#gkl, gmod_t, gmod_st); strcpy_substr(#gkt, #gkl, 0, str_getchar(#gkl, 1) == 32 ? 1 : 2);
-  box(bx, y, 56 * sc, 28 * sc, #gkt, 1, C_ACC) ? (
-    gfx_x = bx; gfx_y = y + 28 * sc;
+  box(bx, y, 60 * sc, 32 * sc, #gkt, 1, C_ACC) ? (
+    gfx_x = bx; gfx_y = y + 32 * sc;
     r = gfx_showmenu("C|C#|D|Eb|E|F|F#|G|Ab|A|Bb|B"); r > 0 ? gmod_t = r - 1;
   );
-  box(bx + 60 * sc, y, 180 * sc, 28 * sc, 60 + gmod_st, 1, C_ACC) ? (
-    gfx_x = bx + 60 * sc; gfx_y = y + 28 * sc;
+  box(bx + 63 * sc, y, 180 * sc, 32 * sc, 60 + gmod_st, 1, C_ACC) ? (
+    gfx_x = bx + 63 * sc; gfx_y = y + 32 * sc;
     r = gfx_showmenu("Major|Natural Minor|Harmonic Minor|Melodic Minor|Pentatonic|Ionian|Aeolian|Dorian|Mixolydian|Phrygian|Lydian|Locrian|Lydian Dominant|Mixolydian b6|Phrygian Dominant|Harmonic Major|Double Harmonic|Hungarian Minor|Dorian #4|Lydian Augmented|Whole Tone");
     r > 0 ? gmod_st = r - 1;
   );
-  box(x + w - 170 * sc, y, 170 * sc, 28 * sc, "SWITCH TO THAT KEY", 0, C_ACC) ? ( setp(P_TONIC, gmod_t); setp(P_SCALE, gmod_st); );
-  y += 36 * sc;
+  box(x + w - 186 * sc, y, 186 * sc, 32 * sc, "SWITCH TO THAT KEY", 0, C_ACC) ? ( setp(P_TONIC, gmod_t); setp(P_SCALE, gmod_st); );
+  y += 40 * sc;
   bx = x; k = 0;
   loop(8,
     mod_target(k); F(3); gfx_measurestr(#gtl, bw, r); bw += 18 * sc;
-    bx + bw <= x + w ? ( box(bx, y, bw, 24 * sc, #gtl, gtg_t == gmod_t && gtg_s == gmod_st, C_ACC) ? ( gmod_t = gtg_t; gmod_st = gtg_s; ); );
+    bx + bw <= x + w ? ( box(bx, y, bw, 30 * sc, #gtl, gtg_t == gmod_t && gtg_s == gmod_st, C_ACC) ? ( gmod_t = gtg_t; gmod_st = gtg_s; ); );
     bx += bw + 3 * sc; k += 1;
   );
-  y += 32 * sc;
-  F(1); hex(C_FAINT, 1); gfx_x = x; gfx_y = y;
-  gfx_drawstr("Each path starts on your tonic chord and lands on the new one.   click: play   .   drag onto a track   .   purple: outside the current scale");
-  y += 22 * sc;
+  y += 40 * sc;
+  F(1); hex(C_FAINT, 1); 
+  y = wrap_draw("Each path starts on your tonic chord and lands on the new one.   click: play   .   drag onto a track   .   purple: outside the current scale", x, y, w);
+  y += 6 * sc;
   mp_n == 0 ? ( F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y; gfx_drawstr("That is the current key."); ) : (
-    ch = mp_n * 44 * sc;
+    ch = mp_n * 52 * sc;
     page_scroll(x, y, w, bottom, ch);
     yy = y - gpg_scroll; hid = 0; p = 0;
     loop(mp_n,
-      (yy >= y - 1 && yy + 42 * sc <= bottom) ? (
+      (yy >= y - 1 && yy + 50 * sc <= bottom) ? (
         sget(#gmn, MP + p * 72 + 2);
-        b = spec_row(x, yy, w, 40 * sc, MP[p * 72], #gmn, MPS + p * 8 * SPECW, MP[p * 72 + 1], 40 + p, 1);
+        b = spec_row(x, yy, w, 48 * sc, MP[p * 72], #gmn, MPS + p * 8 * SPECW, MP[p * 72 + 1], 40 + p, 1);
         b == 1 ? ( rq_push(33, sk_slot, (MPS + p * 8 * SPECW) * 100 + MP[p * 72 + 1]); sprintf(#gflash, "%s -> sketch %c", MP[p * 72], 'A' + sk_slot); gflash_t = time_precise(); ) :
         b == 2 ? rq_push(21, MPS + p * 8 * SPECW, MP[p * 72 + 1]);
-      ) : yy + 42 * sc > bottom ? hid = 1;
-      yy += 44 * sc; p += 1;
+      ) : yy + 50 * sc > bottom ? hid = 1;
+      yy += 52 * sc; p += 1;
     );
     hid ? more_below(x, bottom, w);
   );
@@ -5939,36 +5968,35 @@ WORKG = 57100;
 
 function page_sketch(x y w h) local(s yy lw bx r a hov) (
   F(1); hex(C_FAINT, 1);
-  gfx_x = x; gfx_y = y; gfx_drawstr("Seven slots to keep progressions side by side: + LAST adds the chord you just played, HISTORY the last chords played,");
-  gfx_x = x; gfx_y = y + 16 * sc; gfx_drawstr("+ SKETCH (Progressions, Modulation) adds a whole progression to the selected slot.   click: play   .   right click a chord: move / remove   .   drag onto a track");
-  y += 40 * sc;
+  y = wrap_draw("Seven slots to keep progressions side by side: + LAST adds the chord you just played, HISTORY the last chords played, + SKETCH (Progressions, Modulation) adds a whole progression to the selected slot.\nclick: play   .   right click a chord: move / remove   .   drag onto a track", x, y, w);
+  y += 8 * sc;
   s = 0;
   loop(7,
-    yy = y + s * 46 * sc; lw = 34 * sc;
-    hov = inside(x, yy, lw, 40 * sc);
-    hex(sk_slot == s ? C_ACC : hov ? C_LINE : C_PANEL2, 1); gfx_rect(x, yy, lw, 40 * sc);
+    yy = y + s * 54 * sc; lw = 38 * sc;
+    hov = inside(x, yy, lw, 48 * sc);
+    hex(sk_slot == s ? C_ACC : hov ? C_LINE : C_PANEL2, 1); gfx_rect(x, yy, lw, 48 * sc);
     F(2); hex(sk_slot == s ? $x000000 : C_TEXT, 1); sprintf(#gsl, "%c", 'A' + s); gfx_measurestr(#gsl, gw1, gh1);
-    gfx_x = x + (lw - gw1) / 2; gfx_y = yy + (40 * sc - gh1) / 2; gfx_drawstr(#gsl);
+    gfx_x = x + (lw - gw1) / 2; gfx_y = yy + (48 * sc - gh1) / 2; gfx_drawstr(#gsl);
     (click && hov) ? sk_slot = s;
     gchip_r = 0;
     sprintf(#gst, "Sketch %c", 'A' + s);
-    spec_row(x + lw + 3 * sc, yy, w - lw - 3 * sc - 270 * sc, 40 * sc, 0, 0, SK + s * 16 * SPECW, SKN[s], 60 + s, 0);
-    SKN[s] == 0 ? ( F(1); hex(C_FAINT, 1); gfx_x = x + lw + 14 * sc; gfx_y = yy + 13 * sc; gfx_drawstr(sk_slot == s ? "empty  .  + LAST adds the chord you just played" : "empty"); );
+    spec_row(x + lw + 3 * sc, yy, w - lw - 3 * sc - 312 * sc, 48 * sc, 0, 0, SK + s * 16 * SPECW, SKN[s], 60 + s, 0);
+    SKN[s] == 0 ? ( F(1); hex(C_FAINT, 1); gfx_x = x + lw + 14 * sc; gfx_y = yy + 16 * sc; gfx_drawstr(sk_slot == s ? "empty  .  + LAST adds the chord you just played" : "empty"); );
     gchip_r > 0 ? (
       r = gfx_showmenu("Move left|Move right|Remove");
       r == 1 ? sk_swap(s, gchip_r - 1, gchip_r - 2) : r == 2 ? sk_swap(s, gchip_r - 1, gchip_r) : r == 3 ? sk_remove(s, gchip_r - 1);
     );
-    bx = x + w - 266 * sc;
-    box(bx, yy + 8 * sc, 64 * sc, 24 * sc, "+ LAST", 0, C_ACC) ? ( chord_count ? rq_push(31, s, 0) : ( strcpy(#gflash, "play a chord first"); gflash_t = time_precise(); ); );
-    box(bx + 67 * sc, yy + 8 * sc, 70 * sc, 24 * sc, "HISTORY", 0, C_ACC) ? (
-      gfx_x = bx + 67 * sc; gfx_y = yy + 32 * sc;
+    bx = x + w - 308 * sc;
+    box(bx, yy + 8 * sc, 74 * sc, 32 * sc, "+ LAST", 0, C_ACC) ? ( chord_count ? rq_push(31, s, 0) : ( strcpy(#gflash, "play a chord first"); gflash_t = time_precise(); ); );
+    box(bx + 77 * sc, yy + 8 * sc, 86 * sc, 32 * sc, "HISTORY", 0, C_ACC) ? (
+      gfx_x = bx + 77 * sc; gfx_y = yy + 40 * sc;
       r = gfx_showmenu("Replace with the last 4 chords|Replace with the last 8 chords");
       r > 0 ? ( hi_n ? rq_push(32, s, r == 1 ? 4 : 8) : ( strcpy(#gflash, "the history is empty"); gflash_t = time_precise(); ); );
     );
-    box(bx + 140 * sc, yy + 8 * sc, 64 * sc, 24 * sc, "INSERT", 0, C_ACC) ? ( SKN[s] ? rq_push(21, SK + s * 16 * SPECW, SKN[s]); );
-    box(bx + 207 * sc, yy + 8 * sc, 30 * sc, 24 * sc, "x", 0, C_RED) ? SKN[s] = 0;
-    (click && inside(bx + 240 * sc, yy, 26 * sc, 40 * sc) && SKN[s]) ? drag_arm(1, SK + s * 16 * SPECW, SKN[s], #gst);
-    hex(C_DIM, 1); F(1); gfx_x = bx + 244 * sc; gfx_y = yy + 13 * sc; gfx_drawstr(SKN[s] ? "::" : "");
+    box(bx + 166 * sc, yy + 8 * sc, 74 * sc, 32 * sc, "INSERT", 0, C_ACC) ? ( SKN[s] ? rq_push(21, SK + s * 16 * SPECW, SKN[s]); );
+    box(bx + 243 * sc, yy + 8 * sc, 32 * sc, 32 * sc, "x", 0, C_RED) ? SKN[s] = 0;
+    (click && inside(bx + 278 * sc, yy, 30 * sc, 48 * sc) && SKN[s]) ? drag_arm(1, SK + s * 16 * SPECW, SKN[s], #gst);
+    hex(C_DIM, 1); F(1); gfx_x = bx + 286 * sc; gfx_y = yy + 16 * sc; gfx_drawstr(SKN[s] ? "::" : "");
     s += 1;
   );
 );
@@ -5982,29 +6010,27 @@ function hist_notes(dst e) local(k) (
 
 function page_history(x y w h) local(bottom i e yy hid r) (
   bottom = y + h;
-  box(x, y, 90 * sc, 26 * sc, "CLEAR", 0, C_RED) ? rq_push(34, 0, 0);
-  sprintf(#gst, "LAST 4 -> SKETCH %c", 'A' + sk_slot); box(x + 96 * sc, y, 150 * sc, 26 * sc, #gst, 0, C_ACC) ? rq_push(32, sk_slot, 4);
-  sprintf(#gst, "LAST 8 -> SKETCH %c", 'A' + sk_slot); box(x + 252 * sc, y, 150 * sc, 26 * sc, #gst, 0, C_ACC) ? rq_push(32, sk_slot, 8);
-  F(1); hex(C_FAINT, 1); gfx_x = x + 416 * sc; gfx_y = y + 7 * sc;
-  gfx_drawstr("click: play it again exactly   .   drag onto a track   .   newest first");
-  y += 36 * sc;
+  box(x, y, 90 * sc, 32 * sc, "CLEAR", 0, C_RED) ? rq_push(34, 0, 0);
+  sprintf(#gst, "LAST 4 -> SKETCH %c", 'A' + sk_slot); box(x + 96 * sc, y, 186 * sc, 32 * sc, #gst, 0, C_ACC) ? rq_push(32, sk_slot, 4);
+  sprintf(#gst, "LAST 8 -> SKETCH %c", 'A' + sk_slot); box(x + 285 * sc, y, 186 * sc, 32 * sc, #gst, 0, C_ACC) ? rq_push(32, sk_slot, 8);
+  F(1); hex(C_FAINT, 1); y = max(y + 42 * sc, wrap_draw("click: play it again exactly   .   drag onto a track   .   newest first", x + 486 * sc, y + 8 * sc, w - 486 * sc));
   hi_n == 0 ? ( F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y; gfx_drawstr("Chords you play appear here."); ) : (
-    page_scroll(x, y, w, bottom, hi_n * 34 * sc);
+    page_scroll(x, y, w, bottom, hi_n * 42 * sc);
     yy = y - gpg_scroll; hid = 0;
     i = hi_n - 1;
     loop(hi_n,
-      (yy >= y - 1 && yy + 32 * sc <= bottom) ? (
+      (yy >= y - 1 && yy + 40 * sc <= bottom) ? (
         e = HI + i * HISTR;
-        r = inside(x, yy, w - 120 * sc, 32 * sc);
-        hex(r ? C_LINE : C_PANEL, 1); gfx_rect(x, yy, w, 32 * sc);
-        F(2); hex(C_TEXT, 1); gfx_x = x + 10 * sc; gfx_y = yy + 8 * sc; gfx_drawstr(sget(#ghe, e + 103));
-        F(1); hex(C_ACC, 1); gfx_x = x + 120 * sc; gfx_y = yy + 10 * sc; gfx_drawstr(sget(#ghe, e + 127));
-        hex(C_DIM, 1); gfx_x = x + max(330 * sc, w * 0.45); gfx_y = yy + 10 * sc; gfx_drawstr(hist_notes(#ghe, e));
+        r = inside(x, yy, w - 136 * sc, 40 * sc);
+        hex(r ? C_LINE : C_PANEL, 1); gfx_rect(x, yy, w, 40 * sc);
+        F(2); hex(C_TEXT, 1); gfx_x = x + 10 * sc; gfx_y = yy + 11 * sc; gfx_drawstr(sget(#ghe, e + 103));
+        F(1); hex(C_ACC, 1); gfx_x = x + 130 * sc; gfx_y = yy + 12 * sc; gfx_drawstr(sget(#ghe, e + 127));
+        hex(C_DIM, 1); gfx_x = x + max(330 * sc, w * 0.45); gfx_y = yy + 12 * sc; gfx_drawstr(hist_notes(#ghe, e));
         (click && r) ? ( rq_push(25, i, 0); sget(#ghe, e + 103); drag_arm(3, i, 0, #ghe); );
-        box(x + w - 112 * sc, yy + 5 * sc, 70 * sc, 22 * sc, "INSERT", 0, C_ACC) ? rq_push(23, i, 0);
-        box(x + w - 38 * sc, yy + 5 * sc, 30 * sc, 22 * sc, "x", 0, C_RED) ? rq_push(35, i, 0);
-      ) : yy + 32 * sc > bottom ? hid = 1;
-      yy += 34 * sc; i -= 1;
+        box(x + w - 128 * sc, yy + 5 * sc, 84 * sc, 30 * sc, "INSERT", 0, C_ACC) ? rq_push(23, i, 0);
+        box(x + w - 40 * sc, yy + 5 * sc, 32 * sc, 30 * sc, "x", 0, C_RED) ? rq_push(35, i, 0);
+      ) : yy + 40 * sc > bottom ? hid = 1;
+      yy += 42 * sc; i -= 1;
     );
     hid ? more_below(x, bottom, w);
   );
@@ -6013,9 +6039,9 @@ function page_history(x y w h) local(bottom i e yy hid r) (
 // history strip of the PLAY page: the last chords, newest first
 function history_strip(x y w h) local(n cw k i e hov) (
   F(3); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 5 * sc; gfx_drawstr("HISTORY   click: play again   .   drag onto a track");
-  y += 20 * sc; h -= 20 * sc;
+  y += 25 * sc; h -= 25 * sc;
   n = 8; cw = (w - (n - 1) * 3 * sc) / n;
-  hi_n == 0 ? ( F(1); hex(C_FAINT, 1); gfx_x = x + 6 * sc; gfx_y = y + h / 2 - 6 * sc; gfx_drawstr("chords you play appear here"); );
+  hi_n == 0 ? ( F(1); hex(C_FAINT, 1); gfx_x = x + 6 * sc; gfx_y = y + h / 2 - 8 * sc; gfx_drawstr("chords you play appear here"); );
   k = 0; i = hi_n - 1;
   loop(min(n, hi_n),
     e = HI + i * HISTR;
@@ -6048,38 +6074,39 @@ function parse_doubling(s) local(n i c kind sign val dig) (
 
 // ---------------------------------------------------------------- right panel
 function h_panel(x y0 w h) local(y k v r c n K vy ch cw2 ch2 ch3) (
-  y = y0 - panel_scroll;
+  y = y0 - panel_scroll; para_w = w;
+  h_ptab == 0 ? (
   // MIDI OUT
   y = section(x, y, w, "MIDI OUT");
-  box(x, y, w, 26 * sc, HSET[S_MUTE] ? "CHORDS MUTED (Rain only)" : "CHORDS SENT", !HSET[S_MUTE], HSET[S_MUTE] ? C_RED : C_ACC) ? (
+  box(x, y, w, 31 * sc, HSET[S_MUTE] ? "CHORDS MUTED (Rain only)" : "CHORDS SENT", !HSET[S_MUTE], HSET[S_MUTE] ? C_RED : C_ACC) ? (
     HSET[S_MUTE] = !HSET[S_MUTE]; HSET[S_MUTE] ? rq_push(14, 0, 0); rq_push(4, 0, 0);
   );
-  y += 30 * sc;
-  sprintf(#v, "%d", HSET[S_OUTCH]); r = fader_draw(x, y, (w - 3 * sc) / 2, 26 * sc, "CHANNEL", #v, (HSET[S_OUTCH] - 1) / 15, 601);
+  y += 35 * sc;
+  sprintf(#v, "%d", HSET[S_OUTCH]); r = fader_draw(x, y, (w - 3 * sc) / 2, 31 * sc, "CHANNEL", #v, (HSET[S_OUTCH] - 1) / 15, 601);
   r == -2 ? HSET[S_OUTCH] = 1 : r >= 0 ? HSET[S_OUTCH] = 1 + floor(r * 15 + 0.5);
-  sprintf(#v, "%d", slider44); r = fader_draw(x + (w + 3 * sc) / 2, y, (w - 3 * sc) / 2, 26 * sc, "VELOCITY", #v, (slider44 - 1) / 126, 602);
+  sprintf(#v, "%d", slider44); r = fader_draw(x + (w + 3 * sc) / 2, y, (w - 3 * sc) / 2, 31 * sc, "VELOCITY", #v, (slider44 - 1) / 126, 602);
   r == -2 ? ( slider44 = 100; slider_automate(slider44); ) : r >= 0 ? ( slider44 = 1 + floor(r * 126 + 0.5); slider_automate(slider44); );
-  y += 34 * sc;
+  y += 40 * sc;
   // KEYBOARD
   y = section(x, y, w, "WRITE INTO REAPER");
   F(1); hex(bridge_ok ? C_ACC : C_RED, 1); gfx_x = x; gfx_y = y;
-  gfx_drawstr(bridge_ok ? "Harmony Bridge running: drag chords onto tracks" : "start the action \"Todoroki_Harmony Bridge\" to write chords");
-  y += 18 * sc;
+  para(bridge_ok ? "Harmony Bridge running: drag chords onto tracks" : "start the action \"Todoroki_Harmony Bridge\" to write chords");
+  y = gfx_y + 5 * sc;
   sprintf(#v, "%g beats", ins_len());
-  r = fader_draw(x, y, w - 104 * sc, 26 * sc, "CHORD LENGTH", #v, (ins_len() - 1) / 15, 630);
+  r = fader_draw(x, y, w - 119 * sc, 31 * sc, "CHORD LENGTH", #v, (ins_len() - 1) / 15, 630);
   r == -2 ? HSET[S_INSLEN] = 4 : r >= 0 ? HSET[S_INSLEN] = max(1, 1 + floor(r * 15 + 0.5));
-  box(x + w - 100 * sc, y, 100 * sc, 26 * sc, "INSERT LAST", 0, C_ACC) ? ( hi_n ? rq_push(36, 0, 0); );
-  y += 30 * sc;
-  box(x, y, w, 26 * sc, HSET[S_HINTS] ? "NEXT-CHORD HINTS ON" : "NEXT-CHORD HINTS OFF", HSET[S_HINTS], C_ACC) ? HSET[S_HINTS] = !HSET[S_HINTS];
-  y += 34 * sc;
+  box(x + w - 116 * sc, y, 116 * sc, 31 * sc, "INSERT LAST", 0, C_ACC) ? ( hi_n ? rq_push(36, 0, 0); );
+  y += 35 * sc;
+  box(x, y, w, 31 * sc, HSET[S_HINTS] ? "NEXT-CHORD HINTS ON" : "NEXT-CHORD HINTS OFF", HSET[S_HINTS], C_ACC) ? HSET[S_HINTS] = !HSET[S_HINTS];
+  y += 40 * sc;
   y = section(x, y, w, "MIDI KEYBOARD");
-  r = seg_bar(x, y, w, 26 * sc, 2, 0, HSET[S_LIVE], 984); r >= 0 ? HSET[S_LIVE] = r;
-  y += 29 * sc;
-  box(x, y, (w - 3 * sc) / 2, 26 * sc, "LATCH", HSET[S_LATCH], C_ACC) ? HSET[S_LATCH] = !HSET[S_LATCH];
-  box(x + (w + 3 * sc) / 2, y, (w - 3 * sc) / 2, 26 * sc, "THRU", HSET[S_INTHRU], C_ACC) ? HSET[S_INTHRU] = !HSET[S_INTHRU];
-  y += 30 * sc;
+  r = seg_bar(x, y, w, 31 * sc, 2, 0, HSET[S_LIVE], 984); r >= 0 ? HSET[S_LIVE] = r;
+  y += 34 * sc;
+  box(x, y, (w - 3 * sc) / 2, 31 * sc, "LATCH", HSET[S_LATCH], C_ACC) ? HSET[S_LATCH] = !HSET[S_LATCH];
+  box(x + (w + 3 * sc) / 2, y, (w - 3 * sc) / 2, 31 * sc, "THRU", HSET[S_INTHRU], C_ACC) ? HSET[S_INTHRU] = !HSET[S_INTHRU];
+  y += 35 * sc;
   F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y;
-  HSET[S_LIVE] ? para("Play chords: a chord played on the keyboard is\nrecognised and played again with the voicing,\nchannels and doublings below (as if its degree\nwas pressed). It also sets the chord of Rain.") :
+  HSET[S_LIVE] ? para("Play chords: the chord you play is recognised, then played again with the voicing, channels and doublings of Harmony. It also drives Rain.") :
                  para("Reference: the keyboard chord is the voice-leading\nreference; your notes pass through.");
   y = gfx_y + 10 * sc;
   // CONTROLLERS
@@ -6090,32 +6117,68 @@ function h_panel(x y0 w h) local(y k v r c n K vy ch cw2 ch2 ch3) (
     cc_label(#ccl, c);
     v = k == 1 ? slider45 : slider46;
     sprintf(#v, "%d", v);
-    r = fader_draw(x, y, w - 74 * sc, 26 * sc, #ccl, #v, v / 127, 610 + k);
+    r = fader_draw(x, y, w - 74 * sc, 31 * sc, #ccl, #v, v / 127, 610 + k);
     r == -2 ? r = 0;
     r >= 0 ? ( k == 1 ? ( slider45 = floor(r * 127 + 0.5); slider_automate(slider45); ) : ( slider46 = floor(r * 127 + 0.5); slider_automate(slider46); ); cc_dirty_ui = k; );
-    box(x + w - 72 * sc, y, 34 * sc, 26 * sc, "CC", 0, C_ACC) ? ( c = choose_cc(c); k == 1 ? HSET[S_CC1] = c : HSET[S_CC2] = c; );
-    box(x + w - 36 * sc, y, 36 * sc, 26 * sc, "L", cc_learn == k, C_ACC) ? cc_learn = cc_learn == k ? 0 : k;
-    y += 29 * sc; k += 1;
+    box(x + w - 72 * sc, y, 34 * sc, 31 * sc, "CC", 0, C_ACC) ? ( c = choose_cc(c); k == 1 ? HSET[S_CC1] = c : HSET[S_CC2] = c; );
+    box(x + w - 36 * sc, y, 36 * sc, 31 * sc, "L", cc_learn == k, C_ACC) ? cc_learn = cc_learn == k ? 0 : k;
+    y += 34 * sc; k += 1;
   );
   F(1); hex(cc_learn ? C_ACC : C_FAINT, 1); gfx_x = x; gfx_y = y;
-  gfx_drawstr(cc_learn ? "move a MIDI controller... (L to cancel)" : "the CC follows the same number from your controller");
-  y += 22 * sc;
-  // DRONE
+  para(cc_learn ? "move a MIDI controller... (L to cancel)" : "the CC follows the same number from your controller");
+  y = gfx_y + 9 * sc;
+  ) : h_ptab == 1 ? (
+  // VOICE LEADING, POSITION, DRONE
+  // VOICE LEADING
+  y = section(x, y, w, "VOICE LEADING");
+  box(x, y, 70 * sc, 31 * sc, "ON", HSET[S_VL], C_ACC) ? ( HSET[S_VL] = !HSET[S_VL]; !HSET[S_VL] ? rq_push(7, 0, 0); );
+  HSET[S_VOICES] == 0 ? strcpy(#v, "auto") : sprintf(#v, "%d", HSET[S_VOICES]);
+  r = fader_draw(x + 73 * sc, y, w - 73 * sc - 36 * sc, 31 * sc, "VOICES", #v, HSET[S_VOICES] == 0 ? 0 : (HSET[S_VOICES] - 1) / 7, 620);
+  r == -2 ? HSET[S_VOICES] = 0 : r >= 0 ? ( v = floor(r * 7 + 0.5); HSET[S_VOICES] = v == 0 ? 0 : v + 1; );
+  box(x + w - 33 * sc, y, 33 * sc, 31 * sc, "R", 0, C_ACC) ? rq_push(7, 0, 0);
+  y += 35 * sc;
+  HSET[S_VL] ? (
+    hex(C_PANEL2, 1); gfx_rect(x, y, w, 54 * sc);
+    ref_shown ? (
+      F(2); hex(C_TEXT, 1); gfx_x = x + 8 * sc; gfx_y = y + 5 * sc; gfx_drawstr(#refname);
+      F(1); hex(C_ACC, 1); gfx_measurestr(#refsrc, k, c); gfx_x = x + w - k - 8 * sc; gfx_y = y + 7 * sc; gfx_drawstr(#refsrc);
+      hex(C_DIM, 1); gfx_x = x + 8 * sc; gfx_y = y + 30 * sc; gfx_drawstr(#refnotes);
+    ) : ( F(1); hex(C_DIM, 1); gfx_x = x + 8 * sc; gfx_y = y + 19 * sc; gfx_drawstr(HSET[S_LIVE] ? "play a chord..." : "play a chord on the keyboard..."); );
+    y += 60 * sc;
+  );
+  // POSITION
+  y = section(x, y, w, "POSITION");
+  box(x, y, 90 * sc, 31 * sc, "CUSTOM", HSET[S_POSON], C_ACC) ? HSET[S_POSON] = !HSET[S_POSON];
+  box(x + 93 * sc, y, w - 93 * sc, 31 * sc, "AUTO INVERSION", HSET[S_AUTOINV], C_ACC) ? HSET[S_AUTOINV] = !HSET[S_AUTOINV];
+  y += 35 * sc;
+  text_field(x, y, w - 36 * sc, 31 * sc, 1, #pos);
+  box(x + w - 33 * sc, y, 33 * sc, 31 * sc, "v", 0, C_ACC) ? (
+    gfx_x = x + w - 33 * sc; gfx_y = y + 31 * sc;
+    r = gfx_showmenu("Close   1 3 5 7|Open   1 5 3 7|Drop 2   5 1 3 7|Drop 3   3 1 5 7|Shell   1 3 7|Shell inverted   1 7 3|Rootless A   3 5 7 9|Rootless B   7 9 3 5|Ninth / thirteenth   1 5 3 13 9|Open triad   1 5 3");
+    r == 1 ? strcpy(#pos, "1 3 5 7") : r == 2 ? strcpy(#pos, "1 5 3 7") : r == 3 ? strcpy(#pos, "5 1 3 7") : r == 4 ? strcpy(#pos, "3 1 5 7") :
+    r == 5 ? strcpy(#pos, "1 3 7") : r == 6 ? strcpy(#pos, "1 7 3") : r == 7 ? strcpy(#pos, "3 5 7 9") : r == 8 ? strcpy(#pos, "7 9 3 5") :
+    r == 9 ? strcpy(#pos, "1 5 3 13 9") : r == 10 ? strcpy(#pos, "1 5 3");
+    r > 0 ? HSET[S_POSON] = 1;
+  );
+  y += 35 * sc;
+  F(1); hex(pos_failed ? C_RED : C_FAINT, 1); gfx_x = x; gfx_y = y;
+  para(pos_failed ? #poserr : "low -> high: 1 3 5 7 9 11 13, b9, #11, R, + = octave up");
+  y = gfx_y + 9 * sc;
   y = section(x, y, w, "DRONE");
-  box(x, y, 70 * sc, 26 * sc, "ON", HSET[S_DRONE], C_ACC) ? ( HSET[S_DRONE] = !HSET[S_DRONE]; rq_push(4, 0, 0); );
-  box(x + 73 * sc, y, 90 * sc, 26 * sc, "HOLD", HSET[S_DRHOLD], C_ACC) ? ( HSET[S_DRHOLD] = !HSET[S_DRHOLD]; rq_push(4, 0, 0); );
+  box(x, y, 70 * sc, 31 * sc, "ON", HSET[S_DRONE], C_ACC) ? ( HSET[S_DRONE] = !HSET[S_DRONE]; rq_push(4, 0, 0); );
+  box(x + 73 * sc, y, 90 * sc, 31 * sc, "HOLD", HSET[S_DRHOLD], C_ACC) ? ( HSET[S_DRHOLD] = !HSET[S_DRHOLD]; rq_push(4, 0, 0); );
   HSET[S_DRCH] >= 0 ? sprintf(#v, "ch %d", HSET[S_DRCH] + 1) : strcpy(#v, "ch default");
-  box(x + 166 * sc, y, w - 166 * sc, 26 * sc, #v, HSET[S_DRCH] >= 0, C_ACC) ? (
-    gfx_x = x + 166 * sc; gfx_y = y + 26 * sc;
+  box(x + 166 * sc, y, w - 166 * sc, 31 * sc, #v, HSET[S_DRCH] >= 0, C_ACC) ? (
+    gfx_x = x + 166 * sc; gfx_y = y + 31 * sc;
     r = gfx_showmenu("Default channel|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16");
     r == 1 ? HSET[S_DRCH] = -1 : r > 1 ? HSET[S_DRCH] = r - 2;
     rq_push(4, 0, 0);
   );
-  y += 30 * sc;
+  y += 35 * sc;
   drone_text(#drt);
-  text_field(x, y, w - 36 * sc, 26 * sc, 2, #drt);
-  box(x + w - 33 * sc, y, 33 * sc, 26 * sc, "+", 0, C_ACC) ? (
-    gfx_x = x + w - 33 * sc; gfx_y = y + 26 * sc;
+  text_field(x, y, w - 36 * sc, 31 * sc, 2, #drt);
+  box(x + w - 33 * sc, y, 33 * sc, 31 * sc, "+", 0, C_ACC) ? (
+    gfx_x = x + w - 33 * sc; gfx_y = y + 31 * sc;
     sprintf(#mn, "Scale tonic|Scale fifth|Tonic + fifth|Notes of the current chord|Clear");
     r = gfx_showmenu(#mn);
     c = 12 * (HSET[S_OCT]) + Pi(P_TONIC);
@@ -6127,122 +6190,75 @@ function h_panel(x y0 w h) local(y k v r c n K vy ch cw2 ch2 ch3) (
     r == 5 ? drstg_n = 0;
     (r >= 1 && r != 4) ? ( sort_arr(DRSTG, drstg_n); rq_push(13, r != 5, 0); );
   );
-  y += 30 * sc;
-  F(1); hex(C_FAINT, 1); gfx_x = x; gfx_y = y; gfx_drawstr("type notes (C2 G2, F#1, or MIDI numbers), Enter");
-  y += 22 * sc;
-  // VOICE LEADING
-  y = section(x, y, w, "VOICE LEADING");
-  box(x, y, 70 * sc, 26 * sc, "ON", HSET[S_VL], C_ACC) ? ( HSET[S_VL] = !HSET[S_VL]; !HSET[S_VL] ? rq_push(7, 0, 0); );
-  HSET[S_VOICES] == 0 ? strcpy(#v, "auto") : sprintf(#v, "%d", HSET[S_VOICES]);
-  r = fader_draw(x + 73 * sc, y, w - 73 * sc - 36 * sc, 26 * sc, "VOICES", #v, HSET[S_VOICES] == 0 ? 0 : (HSET[S_VOICES] - 1) / 7, 620);
-  r == -2 ? HSET[S_VOICES] = 0 : r >= 0 ? ( v = floor(r * 7 + 0.5); HSET[S_VOICES] = v == 0 ? 0 : v + 1; );
-  box(x + w - 33 * sc, y, 33 * sc, 26 * sc, "R", 0, C_ACC) ? rq_push(7, 0, 0);
-  y += 30 * sc;
-  HSET[S_VL] ? (
-    hex(C_PANEL2, 1); gfx_rect(x, y, w, 44 * sc);
-    ref_shown ? (
-      F(2); hex(C_TEXT, 1); gfx_x = x + 8 * sc; gfx_y = y + 5 * sc; gfx_drawstr(#refname);
-      F(1); hex(C_ACC, 1); gfx_measurestr(#refsrc, k, c); gfx_x = x + w - k - 8 * sc; gfx_y = y + 7 * sc; gfx_drawstr(#refsrc);
-      hex(C_DIM, 1); gfx_x = x + 8 * sc; gfx_y = y + 25 * sc; gfx_drawstr(#refnotes);
-    ) : ( F(1); hex(C_DIM, 1); gfx_x = x + 8 * sc; gfx_y = y + 15 * sc; gfx_drawstr(HSET[S_LIVE] ? "play a chord..." : "play a chord on the keyboard..."); );
-    y += 48 * sc;
-  );
-  // BORROW
-  y = section(x, y, w, "BORROW ROW");
-  r = seg_bar(x, y, w, 26 * sc, 3, 0, HSET[S_BORROW], 986); r >= 0 ? ( HSET[S_BORROW] = r; row_sig_req += 1; );
-  y += 29 * sc;
-  HSET[S_BORROW] == 2 ? (
-    strcpy(#v, 560); strcat(#v, " "); strcat(#v, 60 + parallel_st());
-    box(x, y, w, 26 * sc, #v, 0, C_ACC) ? (
-      gfx_x = x; gfx_y = y + 26 * sc;
-      r = gfx_showmenu("Major|Natural Minor|Harmonic Minor|Melodic Minor|Pentatonic|Ionian|Aeolian|Dorian|Mixolydian|Phrygian|Lydian|Locrian|Lydian Dominant|Mixolydian b6|Phrygian Dominant|Harmonic Major|Double Harmonic|Hungarian Minor|Dorian #4|Lydian Augmented|Whole Tone");
-      r > 0 ? ( HSET[S_PARST] = r - 1; row_sig_req += 1; );
-    );
-    y += 30 * sc;
-  );
-  // POSITION
-  y = section(x, y, w, "POSITION");
-  box(x, y, 90 * sc, 26 * sc, "CUSTOM", HSET[S_POSON], C_ACC) ? HSET[S_POSON] = !HSET[S_POSON];
-  box(x + 93 * sc, y, w - 93 * sc, 26 * sc, "AUTO INVERSION", HSET[S_AUTOINV], C_ACC) ? HSET[S_AUTOINV] = !HSET[S_AUTOINV];
-  y += 30 * sc;
-  text_field(x, y, w - 36 * sc, 26 * sc, 1, #pos);
-  box(x + w - 33 * sc, y, 33 * sc, 26 * sc, "v", 0, C_ACC) ? (
-    gfx_x = x + w - 33 * sc; gfx_y = y + 26 * sc;
-    r = gfx_showmenu("Close   1 3 5 7|Open   1 5 3 7|Drop 2   5 1 3 7|Drop 3   3 1 5 7|Shell   1 3 7|Shell inverted   1 7 3|Rootless A   3 5 7 9|Rootless B   7 9 3 5|Ninth / thirteenth   1 5 3 13 9|Open triad   1 5 3");
-    r == 1 ? strcpy(#pos, "1 3 5 7") : r == 2 ? strcpy(#pos, "1 5 3 7") : r == 3 ? strcpy(#pos, "5 1 3 7") : r == 4 ? strcpy(#pos, "3 1 5 7") :
-    r == 5 ? strcpy(#pos, "1 3 7") : r == 6 ? strcpy(#pos, "1 7 3") : r == 7 ? strcpy(#pos, "3 5 7 9") : r == 8 ? strcpy(#pos, "7 9 3 5") :
-    r == 9 ? strcpy(#pos, "1 5 3 13 9") : r == 10 ? strcpy(#pos, "1 5 3");
-    r > 0 ? HSET[S_POSON] = 1;
-  );
-  y += 30 * sc;
-  F(1); hex(pos_failed ? C_RED : C_FAINT, 1); gfx_x = x; gfx_y = y;
-  gfx_drawstr(pos_failed ? #poserr : "low -> high: 1 3 5 7 9 11 13, b9, #11, R, + = octave up");
-  y += 22 * sc;
+  y += 35 * sc;
+  F(1); hex(C_FAINT, 1); gfx_x = x; gfx_y = y; para("type notes (C2 G2, F#1, or MIDI numbers), Enter");
+  y = gfx_y + 9 * sc;
+  ) : (
   // VOICES & CHANNELS
   y = section(x, y, w, "ADD VOICES");
   k = 0; c = (w - 3 * 3 * sc) / 4;
   loop(7,
-    box(x + (k % 4) * (c + 3 * sc), y + floor(k / 4) * 29 * sc, c, 26 * sc, 1010 + k, HSET[S_ADDV] & (2 ^ k), C_ACC) ? HSET[S_ADDV] = HSET[S_ADDV] ~ (2 ^ k);
+    box(x + (k % 4) * (c + 3 * sc), y + floor(k / 4) * 34 * sc, c, 31 * sc, 1010 + k, HSET[S_ADDV] & (2 ^ k), C_ACC) ? HSET[S_ADDV] = HSET[S_ADDV] ~ (2 ^ k);
     k += 1;
   );
-  box(x + 3 * (c + 3 * sc), y + 29 * sc, c, 26 * sc, "none", 0, C_ACC) ? HSET[S_ADDV] = 0;
-  y += 60 * sc;
+  box(x + 3 * (c + 3 * sc), y + 34 * sc, c, 31 * sc, "none", 0, C_ACC) ? HSET[S_ADDV] = 0;
+  y += 71 * sc;
   F(1); hex(C_FAINT, 1); gfx_x = x; gfx_y = y;
   para("added to every chord, also to the chords played on the\nMIDI keyboard (Play chords); on the channel of the voice\nthey double. Per voice: + on the lines below.");
   y = gfx_y + 10 * sc;
   y = section(x, y, w, "VOICES & MIDI CHANNELS");
-  F(3); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 8 * sc; gfx_drawstr("BASS");
-  r = seg_bar(x + 50 * sc, y, w - 50 * sc, 26 * sc, 2, 0, HSET[S_BASS], 989); r >= 0 ? HSET[S_BASS] = r;
-  y += 29 * sc;
-  F(3); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 8 * sc; gfx_drawstr("SPLIT");
-  r = seg_bar(x + 50 * sc, y, w - 50 * sc, 26 * sc, 3, 0, HSET[S_CHMODE] == 3 ? -1 : HSET[S_CHMODE], 991); r >= 0 ? HSET[S_CHMODE] = r;
-  y += 29 * sc;
+  F(3); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 9 * sc; gfx_drawstr("BASS");
+  r = seg_bar(x + 56 * sc, y, w - 56 * sc, 31 * sc, 2, 0, HSET[S_BASS], 989); r >= 0 ? HSET[S_BASS] = r;
+  y += 34 * sc;
+  F(3); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 9 * sc; gfx_drawstr("SPLIT");
+  r = seg_bar(x + 56 * sc, y, w - 56 * sc, 31 * sc, 3, 0, HSET[S_CHMODE] == 3 ? -1 : HSET[S_CHMODE], 991); r >= 0 ? HSET[S_CHMODE] = r;
+  y += 34 * sc;
   sprintf(#v, "%d", HSET[S_FIRSTCH] + 1);
-  r = fader_draw(x, y, w, 26 * sc, "FIRST CHANNEL", #v, HSET[S_FIRSTCH] / 15, 621);
+  r = fader_draw(x, y, w, 31 * sc, "FIRST CHANNEL", #v, HSET[S_FIRSTCH] / 15, 621);
   r == -2 ? HSET[S_FIRSTCH] = 0 : r >= 0 ? HSET[S_FIRSTCH] = floor(r * 15 + 0.5);
-  y += 30 * sc;
+  y += 35 * sc;
   F(1); hex(HSET[S_CHMODE] == 3 ? C_ACC : C_FAINT, 1); gfx_x = x; gfx_y = y;
-  gfx_drawstr(HSET[S_CHMODE] == 0 ? "all voices on the MIDI OUT channel" : HSET[S_CHMODE] == 1 ? "voice 1 -> first channel, voice 2 -> next..." :
+  para(HSET[S_CHMODE] == 0 ? "all voices on the MIDI OUT channel" : HSET[S_CHMODE] == 1 ? "voice 1 -> first channel, voice 2 -> next..." :
               HSET[S_CHMODE] == 2 ? "bass -> first channel, upper voices -> next" : "custom: channel chosen per voice");
-  y += 20 * sc;
+  y = gfx_y + 8 * sc;
   K = nvoices > 0 ? nvoices : (HSET[S_VOICES] > 0 ? HSET[S_VOICES] : 4) + HSET[S_BASS];
-  F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 3 * sc; gfx_drawstr("Voices (low -> high) . channel . doublings");
-  box(x + w - 56 * sc, y, 56 * sc, 20 * sc, "clear", 0, C_ACC) ? memset(DBN, 0, 16);
-  y += 24 * sc;
+  F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 4 * sc; gfx_drawstr("Voices (low -> high) . channel . doublings");
+  box(x + w - 56 * sc, y, 56 * sc, 25 * sc, "clear", 0, C_ACC) ? memset(DBN, 0, 16);
+  y += 30 * sc;
   tf_focus == 3 ? (
     sprintf(#v, "doubling for voice %d: semitones (7, -12) or d + scale steps (d2), Enter", dbl_voice);
-    F(1); hex(C_ACC, 1); gfx_x = x; gfx_y = y; gfx_drawstr(#v); y += 16 * sc;
-    text_field(x, y, w, 26 * sc, 3, #dblin); y += 30 * sc;
-    dbl_err ? ( F(1); hex(C_RED, 1); gfx_x = x; gfx_y = y; gfx_drawstr("Unrecognised format"); y += 16 * sc; );
+    F(1); hex(C_ACC, 1); gfx_x = x; gfx_y = y; para(#v); y = gfx_y + 3 * sc;
+    text_field(x, y, w, 31 * sc, 3, #dblin); y += 35 * sc;
+    dbl_err ? ( F(1); hex(C_RED, 1); gfx_x = x; gfx_y = y; gfx_drawstr("Unrecognised format"); y += 21 * sc; );
   );
   v = 1;
   loop(min(K, 16),
     vy = y;
-    hex(C_PANEL2, 1); gfx_rect(x, vy, w, 26 * sc);
+    hex(C_PANEL2, 1); gfx_rect(x, vy, w, 31 * sc);
     ch = voice_channel(v);
     ch >= 0 ? sprintf(#v, "ch %d", ch + 1) : strcpy(#v, "def.");
-    F(3); hex(ch >= 0 ? C_ACC : C_DIM, 1); gfx_x = x + 6 * sc; gfx_y = vy + 8 * sc; gfx_drawstr(#v);
-    click && inside(x, vy, 44 * sc, 26 * sc) ? (
-      gfx_x = x; gfx_y = vy + 26 * sc;
+    F(3); hex(ch >= 0 ? C_ACC : C_DIM, 1); gfx_x = x + 6 * sc; gfx_y = vy + 9 * sc; gfx_drawstr(#v);
+    click && inside(x, vy, 52 * sc, 31 * sc) ? (
+      gfx_x = x; gfx_y = vy + 31 * sc;
       r = gfx_showmenu("Default channel|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16");
       r > 0 ? (
         k = 1; loop(16, VCH[k - 1] = voice_channel(k); k += 1; );
         VCH[v - 1] = r == 1 ? -1 : r - 2; HSET[S_CHMODE] = 3;
       );
     );
-    F(1); hex(C_TEXT, 0.8); gfx_x = x + 48 * sc; gfx_y = vy + 7 * sc;
+    F(1); hex(C_TEXT, 0.8); gfx_x = x + 56 * sc; gfx_y = vy + 8 * sc;
     v == 1 ? gfx_drawstr(HSET[S_BASS] ? "Bass root" : "Bass") : (v == K && K >= 3) ? gfx_drawstr("Soprano") : ( sprintf(#vn, "Voice %d", v); gfx_drawstr(#vn); );
-    v <= nvoices ? ( hex(C_DIM, 1); gfx_x = x + 118 * sc; sprintf(#vn, "%s%d", pc_name(VOICES[v - 1]), floor(VOICES[v - 1] / 12) - 1); gfx_drawstr(#vn); );
+    v <= nvoices ? ( hex(C_DIM, 1); gfx_x = x + 136 * sc; sprintf(#vn, "%s%d", pc_name(VOICES[v - 1]), floor(VOICES[v - 1] / 12) - 1); gfx_drawstr(#vn); );
     // doublings (as in ChordMachineGun 2): chips, x on hover removes, + adds
-    c = x + 158 * sc; k = 0; n = 0;
+    c = x + 176 * sc; k = 0; n = 0;
     while (k < DBN[v - 1] && !n) (
       doubling_label(#dl, DB[(v - 1) * 8 + k]);
       F(1); gfx_measurestr(#dl, cw2, r); cw2 += 14 * sc;
-      c + cw2 > x + w - 30 * sc ? ( hex(C_DIM, 1); gfx_x = c; gfx_y = vy + 7 * sc; gfx_drawstr("..."); n = 1; ) : (
-        r = inside(c, vy + 4 * sc, cw2, 18 * sc);
-        hex(r ? C_RED : C_LINE, 1); gfx_rect(c, vy + 4 * sc, cw2, 18 * sc);
+      c + cw2 > x + w - 30 * sc ? ( hex(C_DIM, 1); gfx_x = c; gfx_y = vy + 8 * sc; gfx_drawstr("..."); n = 1; ) : (
+        r = inside(c, vy + 4 * sc, cw2, 23 * sc);
+        hex(r ? C_RED : C_LINE, 1); gfx_rect(c, vy + 4 * sc, cw2, 23 * sc);
         r ? strcpy(#dl, "x");
-        gfx_measurestr(#dl, ch2, ch3); hex(C_TEXT, 1); gfx_x = c + (cw2 - ch2) / 2; gfx_y = vy + 7 * sc; gfx_drawstr(#dl);
+        gfx_measurestr(#dl, ch2, ch3); hex(C_TEXT, 1); gfx_x = c + (cw2 - ch2) / 2; gfx_y = vy + 8 * sc; gfx_drawstr(#dl);
         (click && r) ? (
           r = k; loop(DBN[v - 1] - k - 1, DB[(v - 1) * 8 + r] = DB[(v - 1) * 8 + r + 1]; r += 1; ); DBN[v - 1] -= 1; n = 1;
         );
@@ -6250,8 +6266,8 @@ function h_panel(x y0 w h) local(y k v r c n K vy ch cw2 ch2 ch3) (
       );
       k += 1;
     );
-    box(x + w - 26 * sc, vy + 3 * sc, 22 * sc, 20 * sc, "+", 0, C_ACC) ? (
-      gfx_x = x + w - 26 * sc; gfx_y = vy + 26 * sc;
+    box(x + w - 31 * sc, vy + 3 * sc, 22 * sc, 25 * sc, "+", 0, C_ACC) ? (
+      gfx_x = x + w - 31 * sc; gfx_y = vy + 31 * sc;
       r = gfx_showmenu("Octave above|Octave below|Two octaves above||#Chromatic interval|Perfect fifth +|Perfect fourth +|Major third +|Minor third +|Major sixth +|Minor sixth +|Perfect fifth -|Perfect fourth -||#Scale interval|Third +|Fourth +|Fifth +|Sixth +|Third -|Sixth -||Custom...|Clear this voice's doublings");
       c = r == 1 ? 1512 : r == 2 ? 1488 : r == 3 ? 1524 : r == 5 ? 1507 : r == 6 ? 1505 : r == 7 ? 1504 : r == 8 ? 1503 :
           r == 9 ? 1509 : r == 10 ? 1508 : r == 11 ? 1493 : r == 12 ? 1495 :
@@ -6260,9 +6276,10 @@ function h_panel(x y0 w h) local(y k v r c n K vy ch cw2 ch2 ch3) (
       c == -2 ? ( dbl_voice = v; dbl_err = 0; tf_focus = 3; strcpy(#tfbuf, "12"); ) :
       c == -1 ? DBN[v - 1] = 0 : c > 0 ? add_doubling(v, c);
     );
-    y += 28 * sc; v += 1;
+    y += 34 * sc; v += 1;
   );
-  y += 10 * sc;
+  );
+  y += 6 * sc;
   panel_content = y + panel_scroll - y0;
 );
 
@@ -6277,7 +6294,7 @@ function pad(x y w h name sub selected outside id) local(tw th hov down r) (
   hex(outside ? $x1A1424 : C_PANEL2, 1); gfx_rect(x, y, w, h);
   hov ? ( hex(C_LINE, 0.7); gfx_rect(x, y, w, h); );
   down ? ( hex(C_ACC, 0.35); gfx_rect(x, y, w, h); );
-  hex(outside ? C_ACC : C_FAINT, 1); gfx_rect(x, y, w, 2 * sc);
+  hex(outside ? C_ACC : $x353A43, 1); gfx_rect(x, y, w, 2 * sc);
   selected ? ( hex(C_ACC, 1); gfx_rect(x, y, w, h, 0); gfx_rect(x + 1, y + 1, w - 2, h - 2, 0); );
   fit_font(name, w - 8 * sc, h > 60 * sc ? 5 : 2);
   hex(outside ? C_ACC : C_TEXT, 1); gfx_measurestr(name, tw, th);
@@ -6292,14 +6309,14 @@ function pad(x y w h name sub selected outside id) local(tw th hov down r) (
   r;
 );
 
-function small_toggle(x y w label on) ( box(x, y, w, 20 * sc, label, on, C_ACC); );
+function small_toggle(x y w label on) ( box(x, y, w, 24 * sc, label, on, C_ACC); );
 
 function row_label(x y s) ( F(3); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 5 * sc; gfx_drawstr(s); );
 
 // one of the rows under the degrees: r = 0 Borrowed, 1 PLR, 2 Substitutions
 function pad_row(x y w h r) local(n cw k id hit) (
   n = ROWN[r];
-  n == 0 ? ( F(1); hex(C_FAINT, 1); gfx_x = x + 6 * sc; gfx_y = y + h / 2 - 6 * sc; gfx_drawstr("play a chord to fill this row"); );
+  n == 0 ? ( F(1); hex(C_FAINT, 1); gfx_x = x + 6 * sc; gfx_y = y + h / 2 - 8 * sc; gfx_drawstr("play a chord to fill this row"); );
   cw = (w - 6 * 3 * sc) / 7; k = 0;
   loop(n,
     id = 100 + r * 10 + k;
@@ -6315,18 +6332,18 @@ function pad_row(x y w h r) local(n cw k id hit) (
 
 function variants_popup(x y w h) local(k t cw ch bx by n px py pw ph lab) (
   k = popup_deg;
-  pw = min(w - 20 * sc, 560 * sc); ph = min(h - 20 * sc, 380 * sc);
+  pw = min(w - 20 * sc, 660 * sc); ph = min(h - 20 * sc, 440 * sc);
   px = x + (w - pw) / 2; py = y + (h - ph) / 2;
   hex($x000000, 0.55); gfx_rect(x, y, w, h);
   hex(C_PANEL, 1); gfx_rect(px, py, pw, ph); hex(C_ACC, 1); gfx_rect(px, py, pw, 2 * sc);
   F(2); hex(C_TEXT, 1); gfx_x = px + 12 * sc; gfx_y = py + 12 * sc;
   sprintf(#v, "Variants of %d  ", k + 1); strcat(#v, 620 + k); gfx_drawstr(#v);
-  F(1); hex(C_DIM, 1); gfx_x = px + 12 * sc; gfx_y = py + 32 * sc;
+  F(1); hex(C_DIM, 1); gfx_x = px + 12 * sc; gfx_y = py + 36 * sc;
   gfx_drawstr("click = choose and play   (dim = outside the scale)");
-  n = 13; cw = (pw - 24 * sc - 3 * 3 * sc) / 4; ch = 34 * sc;
+  n = 13; cw = (pw - 24 * sc - 3 * 3 * sc) / 4; ch = 44 * sc;
   t = 0;
   loop(n,
-    bx = px + 12 * sc + (t % 4) * (cw + 3 * sc); by = py + 52 * sc + floor(t / 4) * (ch + 3 * sc);
+    bx = px + 12 * sc + (t % 4) * (cw + 3 * sc); by = py + 64 * sc + floor(t / 4) * (ch + 3 * sc);
     lab = SC_LIST[k * 13 + t];
     strcpy(#pv, 560 + k); strcat(#pv, 500 + lab);
     HINTR[k] && HINTP[k] == t ? ( hex(C_ACC, 1); gfx_rect(bx - 2 * sc, by - 2 * sc, cw + 4 * sc, ch + 4 * sc, 0); );
@@ -6335,24 +6352,24 @@ function variants_popup(x y w h) local(k t cw ch bx by n px py pw ph lab) (
     );
     t += 1;
   );
-  by = py + 52 * sc + 4 * (ch + 3 * sc) + 8 * sc;
+  by = py + 64 * sc + 4 * (ch + 3 * sc) + 8 * sc;
   row_label(px + 12 * sc, by, "COLORS (ALL CHORDS)");
-  by += 22 * sc; cw = (pw - 24 * sc - 7 * 3 * sc) / 8; t = 0;
+  by += 27 * sc; cw = (pw - 24 * sc - 7 * 3 * sc) / 8; t = 0;
   loop(7,
-    box(px + 12 * sc + t * (cw + 3 * sc), by, cw, 26 * sc, 994 + t, HCOL[t], C_ACC) ? (
+    box(px + 12 * sc + t * (cw + 3 * sc), by, cw, 32 * sc, 994 + t, HCOL[t], C_ACC) ? (
       HCOL[t] = !HCOL[t];
       (HCOL[t] && t >= 4) ? ( n = 4; loop(3, n != t ? HCOL[n] = 0; n += 1; ); );
       rq_push(1, k, SEL_T[k]); pad_down = -1;
     );
     t += 1;
   );
-  box(px + 12 * sc + 7 * (cw + 3 * sc), by, cw, 26 * sc, "x", 0, C_ACC) ? memset(HCOL, 0, 7);
-  by += 34 * sc;
+  box(px + 12 * sc + 7 * (cw + 3 * sc), by, cw, 32 * sc, "x", 0, C_ACC) ? memset(HCOL, 0, 7);
+  by += 42 * sc;
   row_label(px + 12 * sc, by, "INVERSION");
-  box(px + 100 * sc, by, 30 * sc, 24 * sc, "-", 0, C_ACC) ? ( INV[k] = max(-8, INV[k] - 1); rq_push(1, k, SEL_T[k]); pad_down = -1; );
-  sprintf(#v, "%s%d", INV[k] > 0 ? "+" : "", INV[k]); F(2); hex(C_TEXT, 1); gfx_x = px + 140 * sc; gfx_y = by + 4 * sc; gfx_drawstr(#v);
-  box(px + 170 * sc, by, 30 * sc, 24 * sc, "+", 0, C_ACC) ? ( INV[k] = min(8, INV[k] + 1); rq_push(1, k, SEL_T[k]); pad_down = -1; );
-  box(px + pw - 92 * sc, py + ph - 36 * sc, 80 * sc, 26 * sc, "DONE", 1, C_ACC) ? popup_deg = -1;
+  box(px + 110 * sc, by, 32 * sc, 30 * sc, "-", 0, C_ACC) ? ( INV[k] = max(-8, INV[k] - 1); rq_push(1, k, SEL_T[k]); pad_down = -1; );
+  sprintf(#v, "%s%d", INV[k] > 0 ? "+" : "", INV[k]); F(2); hex(C_TEXT, 1); gfx_x = px + 154 * sc; gfx_y = by + 6 * sc; gfx_drawstr(#v);
+  box(px + 186 * sc, by, 32 * sc, 30 * sc, "+", 0, C_ACC) ? ( INV[k] = min(8, INV[k] + 1); rq_push(1, k, SEL_T[k]); pad_down = -1; );
+  box(px + pw - 92 * sc, py + ph - 44 * sc, 80 * sc, 32 * sc, "DONE", 1, C_ACC) ? popup_deg = -1;
   (click && !inside(px, py, pw, ph)) ? popup_deg = -1;
 );
 
@@ -6361,39 +6378,39 @@ function h_play_page(x y w h) local(k cw yy rowh degh n hit sx t i lx) (
   modal ? ( saved_click = click; saved_rclick = rclick; click = 0; rclick = 0; );
   // chord
   F(4); hex(C_TEXT, 1); gfx_x = x; gfx_y = y; gfx_drawstr(chord_count ? #cname : "-");
-  strlen(#clabel) ? ( F(1); hex(C_ACC, 1); gfx_x += 12 * sc; gfx_y = y + 9 * sc; gfx_drawstr(#clabel); );
-  F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 30 * sc; gfx_drawstr(#cnotes);
+  strlen(#clabel) ? ( F(1); hex(C_ACC, 1); gfx_x += 12 * sc; gfx_y = y + 10 * sc; gfx_drawstr(#clabel); );
+  F(1); hex(C_DIM, 1); gfx_x = x; gfx_y = y + 33 * sc; gfx_drawstr(#cnotes);
   vl_dir ? ( hex(C_ACC, 1); gfx_drawstr(vl_dir > 0 ? "    NEXT CHORD: VOICES UP (+)" : "    NEXT CHORD: VOICES DOWN (-)"); );
   (HSET[S_DRONE] && dr_n) ? ( drone_text(#drt2); gfx_drawstr("      drone  "); gfx_drawstr(#drt2); );
-  yy = y + 50 * sc;
+  yy = y + 58 * sc;
   // colors
   cw = (w - 7 * 3 * sc) / 8; k = 0;
   loop(7,
-    box(x + k * (cw + 3 * sc), yy, cw, 28 * sc, 994 + k, HCOL[k], C_ACC) ? (
+    box(x + k * (cw + 3 * sc), yy, cw, 32 * sc, 994 + k, HCOL[k], C_ACC) ? (
       HCOL[k] = !HCOL[k];
       (HCOL[k] && k >= 4) ? ( n = 4; loop(3, n != k ? HCOL[n] = 0; n += 1; ); );
     );
     k += 1;
   );
-  box(x + 7 * (cw + 3 * sc), yy, cw, 28 * sc, "x", 0, C_ACC) ? memset(HCOL, 0, 7);
-  yy += 31 * sc;
+  box(x + 7 * (cw + 3 * sc), yy, cw, 32 * sc, "x", 0, C_ACC) ? memset(HCOL, 0, 7);
+  yy += 35 * sc;
   // switches
   cw = (w - 5 * 3 * sc) / 6;
-  box(x, yy, cw, 28 * sc, "HOLD", HSET[S_LATCH], C_ACC) ? ( HSET[S_LATCH] = !HSET[S_LATCH]; !HSET[S_LATCH] ? rq_push(14, 0, 0); );
-  box(x + (cw + 3 * sc), yy, cw, 28 * sc, "SMOOTH", HSET[S_VL], C_ACC) ? ( HSET[S_VL] = !HSET[S_VL]; rq_push(7, 0, 0); );
-  box(x + 2 * (cw + 3 * sc), yy, cw, 28 * sc, "BASS ROOT", HSET[S_BASS], C_ACC) ? HSET[S_BASS] = !HSET[S_BASS];
-  box(x + 3 * (cw + 3 * sc), yy, cw, 28 * sc, "DRONE", HSET[S_DRONE], C_ACC) ? ( HSET[S_DRONE] = !HSET[S_DRONE]; rq_push(4, 0, 0); );
-  box(x + 4 * (cw + 3 * sc), yy, cw, 28 * sc, HSET[S_MUTE] ? "CHORDS MUTED" : "CHORDS OUT", !HSET[S_MUTE], HSET[S_MUTE] ? C_RED : C_ACC) ? (
+  box(x, yy, cw, 32 * sc, "HOLD", HSET[S_LATCH], C_ACC) ? ( HSET[S_LATCH] = !HSET[S_LATCH]; !HSET[S_LATCH] ? rq_push(14, 0, 0); );
+  box(x + (cw + 3 * sc), yy, cw, 32 * sc, "SMOOTH", HSET[S_VL], C_ACC) ? ( HSET[S_VL] = !HSET[S_VL]; rq_push(7, 0, 0); );
+  box(x + 2 * (cw + 3 * sc), yy, cw, 32 * sc, "BASS ROOT", HSET[S_BASS], C_ACC) ? HSET[S_BASS] = !HSET[S_BASS];
+  box(x + 3 * (cw + 3 * sc), yy, cw, 32 * sc, "DRONE", HSET[S_DRONE], C_ACC) ? ( HSET[S_DRONE] = !HSET[S_DRONE]; rq_push(4, 0, 0); );
+  box(x + 4 * (cw + 3 * sc), yy, cw, 32 * sc, HSET[S_MUTE] ? "CHORDS MUTED" : "CHORDS OUT", !HSET[S_MUTE], HSET[S_MUTE] ? C_RED : C_ACC) ? (
     HSET[S_MUTE] = !HSET[S_MUTE]; HSET[S_MUTE] ? rq_push(14, 0, 0); rq_push(4, 0, 0);
   );
-  box(x + 5 * (cw + 3 * sc), yy, cw, 28 * sc, "STOP", 0, C_RED) ? rq_push(3, 0, 0);
-  yy += 36 * sc;
+  box(x + 5 * (cw + 3 * sc), yy, cw, 32 * sc, "STOP", 0, C_RED) ? rq_push(3, 0, 0);
+  yy += 40 * sc;
   // heights: degrees 1.5, three rows 1
-  rowh = max(30 * sc, (y + h - yy - 4 * 22 * sc - 10 * sc - 64 * sc) / 4.5);
+  rowh = max(40 * sc, (y + h - yy - 4 * 28 * sc - 28 * sc - 62 * sc - 10 * sc) / 4.5);
   degh = rowh * 1.5;
   // degrees
   strcpy(#rl, "DEGREES  "); strcat(#rl, 560); strcat(#rl, " "); strcat(#rl, 60 + Pi(P_SCALE)); strcat(#rl, HSET[S_HINTS] ? "   long press or right click = variants   .   1 2 3 = next-chord hints" : "   long press or right click = variants");
-  row_label(x, yy, #rl); yy += 22 * sc;
+  row_label(x, yy, #rl); yy += 28 * sc;
   n = max(1, deg_count); cw = (w - (n - 1) * 3 * sc) / n; k = 0;
   loop(n,
     t = SEL_T[k];
@@ -6403,9 +6420,9 @@ function h_play_page(x y w h) local(k cw yy rowh degh n hit sx t i lx) (
     HINTR[k] && HINTP[k] != t ? ( strcat(#dsub, "  -> "); strcat(#dsub, 560 + k); strcat(#dsub, 500 + SC_LIST[k * 13 + HINTP[k]]); );
     hit = pad(x + k * (cw + 3 * sc), yy, cw, degh, #dn, #dsub, HSET[S_SELDEG] == k, t >= SC_INN[k], 1 + k);
     HINTR[k] ? (
-      hex(C_ACC, 1); gfx_rect(x + k * (cw + 3 * sc) + cw - 18 * sc, yy + 6 * sc, 12 * sc, 12 * sc);
+      hex(C_ACC, 1); gfx_rect(x + k * (cw + 3 * sc) + cw - 24 * sc, yy + 6 * sc, 18 * sc, 18 * sc);
       F(3); hex($x000000, 1); sprintf(#dhr, "%d", HINTR[k]); gfx_measurestr(#dhr, gw1, gh1);
-      gfx_x = x + k * (cw + 3 * sc) + cw - 12 * sc - gw1 / 2; gfx_y = yy + 12 * sc - gh1 / 2; gfx_drawstr(#dhr);
+      gfx_x = x + k * (cw + 3 * sc) + cw - 15 * sc - gw1 / 2; gfx_y = yy + 15 * sc - gh1 / 2; gfx_drawstr(#dhr);
     );
     hit == 1 ? ( HSET[S_SELDEG] = k; rq_push(1, k, t); pad_deg = k; drag_arm(2, k, t, #dn); ) :
     hit == 2 ? popup_deg = k;
@@ -6415,36 +6432,36 @@ function h_play_page(x y w h) local(k cw yy rowh degh n hit sx t i lx) (
   // borrowed
   strcpy(#rl, "BORROWED  "); strcat(#rl, 430);
   row_label(x, yy, #rl);
-  lx = x + w - 3 * 92 * sc;
+  lx = x + w - 3 * 104 * sc;
   HSET[S_BORROW] == 2 ? (
     lx -= 150 * sc;
     strcpy(#v, 60 + parallel_st());
-    box(lx, yy, 146 * sc, 20 * sc, #v, 1, C_ACC) ? (
-      gfx_x = lx; gfx_y = yy + 20 * sc;
+    box(lx, yy, 146 * sc, 24 * sc, #v, 1, C_ACC) ? (
+      gfx_x = lx; gfx_y = yy + 24 * sc;
       t = gfx_showmenu("Major|Natural Minor|Harmonic Minor|Melodic Minor|Pentatonic|Ionian|Aeolian|Dorian|Mixolydian|Phrygian|Lydian|Locrian|Lydian Dominant|Mixolydian b6|Phrygian Dominant|Harmonic Major|Double Harmonic|Hungarian Minor|Dorian #4|Lydian Augmented|Whole Tone");
       t > 0 ? ( HSET[S_PARST] = t - 1; row_sig_req += 1; );
     );
     lx += 150 * sc;
   );
   i = 0;
-  loop(3, small_toggle(lx + i * 92 * sc, yy, 89 * sc, 986 + i, HSET[S_BORROW] == i) ? ( HSET[S_BORROW] = i; row_sig_req += 1; ); i += 1; );
-  yy += 22 * sc;
+  loop(3, small_toggle(lx + i * 104 * sc, yy, 101 * sc, 986 + i, HSET[S_BORROW] == i) ? ( HSET[S_BORROW] = i; row_sig_req += 1; ); i += 1; );
+  yy += 28 * sc;
   pad_row(x, yy, w, rowh, 0); yy += rowh + 6 * sc;
   // PLR
   strcpy(#rl, "PLR  ");
   k = 0; loop(plr_path_n, k ? strcat(#rl, " > "); strcat(#rl, 940 + k); k += 1; );
   plr_path_n == 0 ? strcat(#rl, 431);
   row_label(x, yy, #rl);
-  small_toggle(x + w - 184 * sc, yy, 89 * sc, "CHAIN", plr_chain) ? plr_chain = !plr_chain;
-  small_toggle(x + w - 92 * sc, yy, 89 * sc, "BACK", 0) ? rq_push(10, 0, 0);
-  yy += 22 * sc;
+  small_toggle(x + w - 208 * sc, yy, 101 * sc, "CHAIN", plr_chain) ? plr_chain = !plr_chain;
+  small_toggle(x + w - 104 * sc, yy, 101 * sc, "BACK", 0) ? rq_push(10, 0, 0);
+  yy += 28 * sc;
   pad_row(x, yy, w, rowh, 1); yy += rowh + 6 * sc;
   // substitutions
   strcpy(#rl, "SUBSTITUTIONS  of "); strcat(#rl, 432);
-  row_label(x, yy, #rl); yy += 22 * sc;
+  row_label(x, yy, #rl); yy += 28 * sc;
   pad_row(x, yy, w, rowh, 2);
   yy += rowh + 8 * sc;
-  history_strip(x, yy, w, 56 * sc);
+  yy + 62 * sc <= y + h ? history_strip(x, yy, w, 62 * sc);
   // long press on a degree
   (pad_down >= 1 && pad_down <= 12 && mdown && !pad_long && time_precise() - pad_t > 0.45) ? ( pad_long = 1; popup_deg = pad_down - 1; );
   modal ? ( click = saved_click; rclick = saved_rclick; modal = 0; variants_popup(x - 6 * sc, y - 6 * sc, w + 12 * sc, h + 6 * sc); );
@@ -6490,29 +6507,45 @@ function h_gfx() local(top x w pw r k t tw sw narrow hf) (
   hf != h_fl_last ? ( h_fl_last = hf; full_notify(hf); );
   // an instrument in full screen takes the whole window
   (h_tab == TAB_RAIN && rain_full) || (h_tab == TAB_PDL && pdl_full) || (h_tab == TAB_ORB && orb_full) ? (
-    gfx_setfont(5, "Arial", floor(19 * sc), 'b');
+    gfx_setfont(5, "Arial", floor(25 * sc), 'b');
     h_tab == TAB_RAIN ? rain_gfx(0, 0, gfx_w, gfx_h) : h_tab == TAB_PDL ? pdl_gfx(0, 0, gfx_w, gfx_h) : orb_gfx(0, 0, gfx_w, gfx_h);
   ) : (
-  gfx_setfont(5, "Arial", floor(19 * sc), 'b');
+  gfx_setfont(5, "Arial", floor(25 * sc), 'b');
   hex(C_VOID, 1); gfx_rect(0, 0, gfx_w, gfx_h);
-  top = 80 * sc;   // two rows: key bar, then the tabs (always visible, even in a narrow window)
+  top = 88 * sc;   // two rows: key bar, then the tabs (always visible, even in a narrow window)
   bridge_poll();
   h_tab != gtab_last ? ( gtab_last = h_tab; gpg_scroll = 0; );
   h_tab == TAB_RAIN ? rain_gfx(0, top, gfx_w, gfx_h - top) :
   h_tab == TAB_PDL ? pdl_gfx(0, top, gfx_w, gfx_h - top) :
   h_tab == TAB_ORB ? orb_gfx(0, top, gfx_w, gfx_h - top) :
   h_tab == 0 ? (
-    pw = min(360 * sc, gfx_w * 0.38);
-    w = gfx_w - pw - 36 * sc;
+    pw = min(420 * sc, gfx_w * 0.36);
+    w = gfx_w - pw - 40 * sc;
     grid_top0 = top + 14 * sc;
     h_play_page(12 * sc, top + 14 * sc, w, gfx_h - top - 14 * sc);
     hex(C_PANEL, 1); gfx_rect(gfx_w - pw - 12 * sc, top + 10 * sc, pw, gfx_h - top - 20 * sc);
-    // the panel scrolls with the wheel
-    inside(gfx_w - pw - 12 * sc, top, pw, gfx_h - top) && wheel != 0 ? (
-      panel_scroll = max(0, min(max(0, panel_content - (gfx_h - top - 30 * sc)), panel_scroll - wheel / 120 * 40 * sc));
-      wheel = 0;
+    // three tabs at the top of the panel; the wheel scrolls only when the window is too low
+    x = gfx_w - pw - 12 * sc; r = top + 52 * sc; t = gfx_h - 10 * sc - r;
+    panel_scroll = max(0, min(max(0, panel_content - t), panel_scroll));
+    inside(x, r, pw, t) && wheel != 0 ? (
+      panel_scroll = max(0, min(max(0, panel_content - t), panel_scroll - wheel / 120 * 40 * sc)); wheel = 0;
     );
-    h_panel(gfx_w - pw, top + 20 * sc, pw - 24 * sc, gfx_h - top - 30 * sc);
+    // what is scrolled out of the view cannot be clicked
+    panel_click = click; !inside(x, r, pw, t) ? click = 0;
+    h_panel(gfx_w - pw, r, pw - 24 * sc, t);
+    click = panel_click;
+    hex(C_VOID, 1); gfx_rect(x, gfx_h - 10 * sc, pw + 12 * sc, 10 * sc + 1); gfx_rect(x, top, pw + 12 * sc, 10 * sc);
+    hex(C_PANEL, 1); gfx_rect(x, top + 10 * sc, pw, 42 * sc);
+    k = 0;
+    loop(3,
+      box(gfx_w - pw + k * ((pw - 21 * sc) / 3), top + 18 * sc, (pw - 21 * sc) / 3 - 3 * sc, 32 * sc, k == 0 ? "MIDI" : k == 1 ? "VOICING" : "VOICES", h_ptab == k, C_ACC) ?
+        ( h_ptab = k; panel_scroll = 0; tf_focus = 0; );
+      k += 1;
+    );
+    panel_content > t ? (
+      hex(C_LINE, 1); gfx_rect(gfx_w - 18 * sc, r, 4 * sc, t);
+      hex(C_ACC, 0.7); gfx_rect(gfx_w - 18 * sc, r + t * panel_scroll / panel_content, 4 * sc, t * t / panel_content);
+    );
   ) : (
     modal = 0;
     h_tab == 1 ? page_progressions(14 * sc, top + 14 * sc, gfx_w - 28 * sc, gfx_h - top - 40 * sc) :
@@ -6520,38 +6553,38 @@ function h_gfx() local(top x w pw r k t tw sw narrow hf) (
     h_tab == 3 ? page_sketch(14 * sc, top + 14 * sc, gfx_w - 28 * sc, gfx_h - top - 40 * sc) :
     page_history(14 * sc, top + 14 * sc, gfx_w - 28 * sc, gfx_h - top - 40 * sc);
   );
-  flash_draw(14 * sc, gfx_h - 20 * sc);
+  flash_draw(14 * sc, gfx_h - 22 * sc);
   // header, drawn last (the panel scrolls under it)
   hex(C_VOID, 1); gfx_rect(0, 0, gfx_w, top);
-  hex(C_LINE, 1); gfx_rect(0, top - sc, gfx_w, sc);
+  hex(C_LINE, 1); gfx_rect(0, top - 1, gfx_w, max(1, sc));
   narrow = gfx_w < 760 * sc;
   !narrow ? ( F(4); hex(C_TEXT, 1); gfx_x = 12 * sc; gfx_y = 10 * sc; gfx_drawstr("HARMONY"); );
   // tabs: second row, one cell each across the whole width
-  hex(C_PANEL, 1); gfx_rect(0, 44 * sc, gfx_w, 36 * sc);
+  hex(C_PANEL, 1); gfx_rect(0, 48 * sc, gfx_w, 40 * sc);
   tw = (gfx_w - 8 * sc) / NTABS;
   k = 0;
   loop(NTABS,
     x = 4 * sc + k * tw;
-    F(3); gfx_measurestr(tab_name(k), t, r); t > tw - 6 * sc ? ( F(1); gfx_measurestr(tab_name(k), t, r); );
-    hex(h_tab == k ? C_TEXT : C_DIM, 1); gfx_x = x + (tw - t) / 2; gfx_y = 44 * sc + (30 * sc - r) / 2; gfx_drawstr(tab_name(k));
-    h_tab == k ? ( hex(C_ACC, 1); gfx_rect(x + 6 * sc, 44 * sc + 30 * sc, tw - 12 * sc, 2 * sc); );
-    click && inside(x, 44 * sc, tw, 36 * sc) ? h_tab = k;
+    F(3); gfx_measurestr(tab_name(k), t, r); t > tw - 6 * sc ? ( F(7); gfx_measurestr(tab_name(k), t, r); );
+    hex(h_tab == k ? C_TEXT : C_DIM, 1); gfx_x = x + (tw - t) / 2; gfx_y = 48 * sc + (34 * sc - r) / 2; gfx_drawstr(tab_name(k));
+    h_tab == k ? ( hex(C_ACC, 1); gfx_rect(x + 6 * sc, 48 * sc + 34 * sc, tw - 12 * sc, 2 * sc); );
+    click && inside(x, 48 * sc, tw, 40 * sc) ? h_tab = k;
     k += 1;
   );
   // key, scale, octave, stop
   x = gfx_w - 12 * sc;
-  box(x - 60 * sc, 8 * sc, 60 * sc, 28 * sc, "STOP", 0, C_RED) ? rq_push(3, 0, 0);
-  x -= 66 * sc;
-  box(x - 28 * sc, 8 * sc, 28 * sc, 28 * sc, "+", 0, C_ACC) ? HSET[S_OCT] = min(8, HSET[S_OCT] + 1);
+  box(x - 66 * sc, 8 * sc, 66 * sc, 32 * sc, "STOP", 0, C_RED) ? rq_push(3, 0, 0);
+  x -= 72 * sc;
+  box(x - 32 * sc, 8 * sc, 32 * sc, 32 * sc, "+", 0, C_ACC) ? HSET[S_OCT] = min(8, HSET[S_OCT] + 1);
   sprintf(#v, "OCT %d", HSET[S_OCT]);
-  F(3); hex(C_TEXT, 1); gfx_measurestr(#v, t, r); gfx_x = x - 34 * sc - t; gfx_y = 16 * sc; gfx_drawstr(#v);
-  x -= 40 * sc + t;
-  box(x - 28 * sc, 8 * sc, 28 * sc, 28 * sc, "-", 0, C_ACC) ? HSET[S_OCT] = max(-1, HSET[S_OCT] - 1);
-  x -= 36 * sc;
-  sw = max(100 * sc, min(200 * sc, x - 100 * sc - (narrow ? 12 * sc : 150 * sc)));
-  pmenu(x - sw, 8 * sc, sw, 28 * sc, P_SCALE, "Major|Natural Minor|Harmonic Minor|Melodic Minor|Pentatonic|Ionian|Aeolian|Dorian|Mixolydian|Phrygian|Lydian|Locrian|Lydian Dominant|Mixolydian b6|Phrygian Dominant|Harmonic Major|Double Harmonic|Hungarian Minor|Dorian #4|Lydian Augmented|Whole Tone");
+  F(3); hex(C_TEXT, 1); gfx_measurestr(#v, t, r); gfx_x = x - 38 * sc - t; gfx_y = 17 * sc; gfx_drawstr(#v);
+  x -= 44 * sc + t;
+  box(x - 32 * sc, 8 * sc, 32 * sc, 32 * sc, "-", 0, C_ACC) ? HSET[S_OCT] = max(-1, HSET[S_OCT] - 1);
+  x -= 40 * sc;
+  sw = max(100 * sc, min(220 * sc, x - 100 * sc - (narrow ? 12 * sc : 150 * sc)));
+  pmenu(x - sw, 8 * sc, sw, 32 * sc, P_SCALE, "Major|Natural Minor|Harmonic Minor|Melodic Minor|Pentatonic|Ionian|Aeolian|Dorian|Mixolydian|Phrygian|Lydian|Locrian|Lydian Dominant|Mixolydian b6|Phrygian Dominant|Harmonic Major|Double Harmonic|Hungarian Minor|Dorian #4|Lydian Augmented|Whole Tone");
   x -= sw + 4 * sc;
-  pmenu(x - 90 * sc, 8 * sc, 90 * sc, 28 * sc, P_TONIC, "C|C#|D|D#|E|F|F#|G|G#|A|A#|B");
+  pmenu(x - 90 * sc, 8 * sc, 90 * sc, 32 * sc, P_TONIC, "C|C#|D|D#|E|F|F#|G|G#|A|A#|B");
   x -= 100 * sc;
   (kb_shown && !narrow) ? ( F(2); hex(C_ACC, 1); gfx_measurestr(#kbname, t, r); gfx_x = x - t; gfx_y = 14 * sc; gfx_drawstr(#kbname); );
   // the row shown above the grid is recomputed by @block when something changed
@@ -6565,7 +6598,7 @@ function h_gfx() local(top x w pw r k t tw sw narrow hf) (
 
 // ================================================================= state
 function h_serialize() local(ver) (
-  ver = 3; file_var(0, ver);
+  ver = 4; file_var(0, ver);
   file_mem(0, HSET, NSET);
   file_mem(0, SEL_T, 12); file_mem(0, INV, 12); file_mem(0, BOR_T, 12); file_mem(0, HCOL, 7);
   file_var(0, dr_n); dr_n = max(0, min(16, dr_n)); file_mem(0, DR, 16);
@@ -6574,6 +6607,7 @@ function h_serialize() local(ver) (
   file_var(0, plr_n); plr_n = max(0, min(32, plr_n)); file_mem(0, PLRP, 64); file_var(0, plr_origin);
   ver >= 2 ? h_tools_serialize();
   ver >= 3 ? ( pdl_serialize(); orb_serialize(); );
+  ver >= 4 ? ( file_var(0, h_ptab); h_ptab = max(0, min(2, h_ptab)); );
 );
 
 update_scale(); ctx_main(); wk_build(); trn_build();
