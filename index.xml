@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="Todoroki" commit="922139be28db27c943ba8f73c39c57a12cca5c22">
+<index version="1" name="Todoroki" commit="1c949ee480e29b733fcc2eb57e63b7d5b5e50a66">
   <category name="FX">
     <reapack name="RefLab.jsfx" type="effect" desc="RefLab - Multi-track referencing (spectrum, LUFS, loudness match, loops, band solo)">
       <metadata>
@@ -210,7 +210,9 @@
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Audio: Dist 2 (tube, 2nd harm.), Dist 3 (tape, 3rd harm.), HP (80 Hz, 18 dB/oct), British mode\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Fixed internal threshold: drive with INPUT, compensate with OUTPUT (like the hardware)\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab LED gain-reduction meter and exact value readouts under every knob\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab MATCH: automatic loudness compensation for level-matched bypass comparison\sa180\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab MATCH: automatic loudness compensation for level-matched bypass comparison\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab MIX: blends the dry and the compressed signal (parallel compression). IN: compressor on, or bypass without click\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab External sidechain: send the key signal to channels 3/4 of the track\sa180\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 Mouse: drag knobs (Shift = fine), wheel, double-click = reset. Click ratio / mode buttons.\par}
 }
 ]]></description>
@@ -261,7 +263,12 @@
 {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
 \widowctrl\hyphauto
 
-{\pard \ql \f0 \sa180 \li0 \fi0 Creates toggle actions (for the toolbar) from the parameters of a plugin. External tool: run it with Python, outside REAPER.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Writes one Lua action per plugin parameter. Each action switches the parameter between 0 and 1 (off / on) and lights up its toolbar button. External tool: run it with Python, outside REAPER.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 1.\tx360\tab In REAPER, run {\b FX Param_idx Lister} and copy the lines of the parameters you want.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 2.\tx360\tab Run this tool. Choose {\f1 track} (then the track number) or {\f1 monitor} (monitoring FX), and type a part of the plugin's name.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 3.\tx360\tab Paste the lines, then type {\f1 end} and press Enter.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 4.\tx360\tab The scripts {\f1 FX_Switch_...lua} are written in the current folder. Load them in REAPER: {\i Actions > New action > Load ReaScript}, then add them to a toolbar.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Made for on / off parameters: a continuous knob would jump from its minimum to its maximum.\par}
 }
 ]]></description>
       </metadata>
@@ -276,7 +283,15 @@
 {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
 \widowctrl\hyphauto
 
-{\pard \ql \f0 \sa180 \li0 \fi0 Creates a DecentSampler library from the samples exported from REAPER. External tool: run it with Python, outside REAPER.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Step 5 of the sampling workflow (see Regions Creator): creates a DecentSampler library from the samples rendered in REAPER. External tool: run it with Python, outside REAPER.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Choose the folder of the WAV files, then type the name of the library in the console.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab File names: {\f1 Mic_C4_064_RR1.wav} (microphone, note, velocity, round robin). Velocity and round robin are optional, but a round robin needs a velocity before it.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The files are {\b moved} to a {\f1 Samples} folder. Files without a note in their name are taken as reverb impulse responses and moved to {\f1 IR}. Work on a copy of your renders.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab It writes {\f1 <name>.dspreset} and {\f1 DSLibraryInfo.xml}.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The interface has, for each microphone: volume, attack, decay, sustain, release and, when there are impulse responses, a reverb menu and its mix.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Round robins are played at random.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Velocities: the number in the name is the {\b top} of the layer. Name the loudest layer 127, otherwise the hits above it play nothing.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Background picture: put your own {\f1 background.jpg} in the {\f1 Images} folder.\sa180\par}
 }
 ]]></description>
       </metadata>
@@ -291,7 +306,13 @@
 {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
 \widowctrl\hyphauto
 
-{\pard \ql \f0 \sa180 \li0 \fi0 Renames and sorts the samples exported from REAPER for Kontakt. External tool: run it with Python, outside REAPER.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Step 5 of the sampling workflow (see Regions Creator): renames and sorts the samples rendered in REAPER, ready to be dropped into Kontakt. It does not create a Kontakt instrument. External tool: run it with Python, outside REAPER.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Choose the folder of the WAV files. Names: {\f1 Mic_C4_064_RR1.wav} (microphone, note, velocity, round robin).\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The note becomes its MIDI number, with C3 = 60: {\f1 Mic_C4_064_RR1.wav} becomes {\f1 Mic_072_064_RR1.wav}.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab One folder per microphone when there are several.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab One folder per round robin inside it: {\f1 group_01}, {\f1 group_02}...\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 The files are {\b moved and renamed} in place: work on a copy of your renders.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 {\b Octaves:} Regions Creator plays C4 as MIDI note 48, and this tool numbers C4 as 72. After importing into Kontakt, check the octave and move the samples by 2 octaves if needed.\par}
 }
 ]]></description>
       </metadata>
@@ -308,7 +329,9 @@
 {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
 \widowctrl\hyphauto
 
-{\pard \ql \f0 \sa180 \li0 \fi0 Lists the parameters of a plugin and their indexes.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Prints in the console every parameter of a plugin with its number (index), for scripts or for FX Lua Creator.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 It asks for the track number and a part of the plugin's name (case sensitive). The first plugin of the track that matches is listed: {\f1 Param index: 3, Param name: Mix}.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Track FX only: not the master track, nor the monitoring FX. If the console stays empty, the name was not found.\par}
 }
 ]]></description>
       </metadata>
@@ -323,7 +346,23 @@
 {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
 \widowctrl\hyphauto
 
-{\pard \ql \f0 \sa180 \li0 \fi0 Creates the regions and a MIDI track to record samples.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Step 1 of the sampling workflow: prepares a project to record an instrument note by note.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 It asks for: round robins, velocity layers, first note, last note, note length, reverb length (tail kept after the note) and silence between two notes, in seconds. With several velocity layers, it then asks for the velocity of each one.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 It creates, from bar 5:\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab one region per sample, named {\f1 _C4}, {\f1 _C4_064} (velocity) or {\f1 _C4_064_RR1} (velocity and round robin);\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab a {\f1 /STOP} marker at the end of each note and a {\f1 /SILENCE} region after each tail;\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab a new track at the top, with a MIDI item that plays every note at the right velocity.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 {\b Good to know}\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The project tempo is set to 120 BPM. Use a new project.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab First and last note: a note without sharp, with its octave ({\f1 C4}, not {\f1 C#4}). The notes in between include the sharps.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Here C4 is MIDI note 48. REAPER calls this note C3 with its default setting.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab For the Python tools of step 5, use at least 2 velocity layers when you use round robins: they read the velocity before the round robin in the name.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 {\b The whole workflow}\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 1.\tx360\tab {\b Regions Creator}: regions and MIDI notes. Send the track to the instrument and record it, one track per microphone. Name each track after its microphone.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 2.\tx360\tab {\b Session Cleaner}: removes what is outside the samples.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 3.\tx360\tab {\b Loops Creator} (only for sustained sounds): makes the loops.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 4.\tx360\tab {\b Select Regions to export}: chooses what to render. Render with the pattern {\f1 $track$region}, which gives {\f1 Mic_C4_064_RR1.wav}.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 5.\tx360\tab {\b Reaper To DecentSampler} or {\b Reaper To Kontakt} (Python): builds or sorts the library.\sa180\par}
 }
 ]]></description>
       </metadata>
@@ -338,7 +377,12 @@
 {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
 \widowctrl\hyphauto
 
-{\pard \ql \f0 \sa180 \li0 \fi0 Deletes the regions and markers whose name starts with "/".\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Step 2 of the sampling workflow (see Regions Creator): keeps only the samples after the recording.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Select the recorded tracks, then run it:\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 1.\tx360\tab it deletes every marker and region whose name starts with {\f1 /} ({\f1 /STOP}, {\f1 /SILENCE});\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 2.\tx360\tab on the selected tracks, it cuts the items at the start and at the end of each remaining region;\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 3.\tx360\tab on the selected tracks, it {\b deletes the items that are outside every region}.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 {\b Warning:} save the project first. The items are removed from the project (the audio files stay on the disk). Without a selected track, only the markers and regions are deleted.\par}
 }
 ]]></description>
       </metadata>
@@ -353,7 +397,17 @@
 {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
 \widowctrl\hyphauto
 
-{\pard \ql \f0 \sa180 \li0 \fi0 Creates a seamless loop on each sample.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Step 3 of the sampling workflow (see Regions Creator), for sustained sounds: makes a loop on each sample.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 1.\tx360\tab Run Session Cleaner first: one item per sample, one region per sample.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 2.\tx360\tab Select the track of the samples.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 3.\tx360\tab Make a {\b time selection} inside the first sample: the part to loop, where the sound is stable. The same part is used for all the samples.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 4.\tx360\tab Run the script.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Each sample is cut in the middle of the loop and its second half is moved, so that the end of the loop joins its start. The following samples are moved to make room, the regions are adjusted, and a region named {\f1 #LOOP} marks the loop of each sample.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 {\b Good to know}\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Needs the {\b SWS} extension.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The other tracks must hold no items: the script goes through all the items of the project, 4 by 4.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Everything is undone with one undo.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\f1 #LOOP} regions are ignored by Select Regions to export.\sa180\par}
 }
 ]]></description>
       </metadata>
@@ -368,7 +422,12 @@
 {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
 \widowctrl\hyphauto
 
-{\pard \ql \f0 \sa180 \li0 \fi0 Exports every region except those whose name starts with "#".\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Step 4 of the sampling workflow (see Regions Creator): fills the {\b region render matrix}. It does not render.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 A window shows one field per track. Write {\f1 1} for the tracks to export and {\f1 0} for the others, without leaving an empty field. For each chosen track, every region is ticked, except those whose name starts with {\f1 #} (for example {\f1 #LOOP}).\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Then open {\i File > Render}, choose {\i Region render matrix} as the source and {\f1 $track$region} as the file name.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 {\b Good to know}\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab It only adds ticks. To start again, clear the matrix in REAPER first ({\i View > Region render matrix}).\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab REAPER's input window is limited to 16 fields, so to 16 tracks. Track names must not contain a comma.\sa180\par}
 }
 ]]></description>
       </metadata>
@@ -385,6 +444,9 @@
 
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 Todoroki ZLEQ2 Curve Import\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 Reads a curve and turns it into bands for {\b ZL Equalizer 2} (ZL Audio).\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Select the track that holds ZL Equalizer 2, run the script and choose the file. The windows are in French; answer {\f1 o} (yes) or {\f1 n} (no). Your settings are remembered.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 | Field | Meaning | |---|---| | Bandes max | number of bands, 1 to 24 | | Inverser | {\f1 o} for a measurement (makes its correction), {\f1 n} for a curve that is already a correction | | Freq min, Freq max | range to correct, in Hz | | Boost max, Cut max, Q max | limits of the bands | | Lissage 1/N oct | smoothing: 6 = 1/6 octave, 0 = none | | Pente cible | slope of the target, in dB per octave | | Shelves aux extremites | allow shelves at both ends | | Sortie | outputs: A, C, M or several letters (see below) | | Preamp -> Output Gain | also sets the output gain, to avoid clipping |\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 For a ParametricEQ file, only the last two fields are asked.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 Accepted files:\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b AutoEQ}: ParametricEQ.txt (filters taken as they are), GraphicEQ.txt, AutoEQ CSV (equalization / error_smoothed / raw + target columns)\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b Open Sound Meter}: CSV, TXT or FRD export of a measurement (frequency, magnitude, phase, coherence)\par}
@@ -411,9 +473,9 @@
 \widowctrl\hyphauto
 
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 Todoroki Analog Obsession Catalogue\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 Opens, in your web browser, a filterable catalogue of all the free Analog Obsession plugins (62 plugins + 6 bundles, as listed on analogobsession.com), with the screenshot of each one.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Opens, in your web browser, a filterable catalogue of all the free Analog Obsession plugins (62 plugins + 6 bundles, as listed on analogobsession.com on 18 December 2026), with the screenshot of each one. The page is in French.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Filter by category (EQ, dynamics, colour / preamp / saturation, channel strip, bundles), sub-type (Vari-Mu, FET, opto, diode bridge, Baxandall, Pultec, tape...) and use (vocals, drums, bass, guitar, keys, bus, master)\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Search by plugin or by hardware name (1176, Neve, Pultec, Fairchild...)\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Search by plugin or by hardware name (1176, Neve, Pultec, Fairchild...), filter by reliability, sort by name or by hardware\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Each card: hardware equivalent, why that hardware is famous, where to use it, sources and the Patreon download link\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Every hardware equivalent is tagged by reliability: stated by the developer, identified by the press, identified by the community, or original design / not stated\sa180\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 Works offline (only the web fonts need a connection). Screenshots (c) Analog Obsession.\par}
@@ -701,7 +763,7 @@
 \widowctrl\hyphauto
 
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 Todoroki Network Sync\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 Links several REAPERs over the local network. Press play, jump or set a loop on any machine and the others follow. Positions travel in beats, not in seconds. No extension needed.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Links several REAPERs over the local network. Press play, jump or set a loop on any machine and the others follow. Positions travel in beats, not in seconds. The play rate and the edit cursor are synced too. No extension needed.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Setup\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Run the script on one machine and leave the server IP empty: it is the server.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Run it on the others and type the server's local IP (for example 192.168.1.20).\par}
@@ -831,7 +893,8 @@
 {\pard \ql \f0 \sa180 \li0 \fi0 Sends OSC messages (UDP) from the REAPER timeline to one or several devices: mixing consoles, lighting, video, other software. No extension needed. First version: try it with your own devices before using it in a show.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Setup\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Run the script, then add each device with the Devices button: a name, its IP and its UDP port. The first device of the list is the default one.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Keep the window open: closing it stops sending.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Keep the window open: closing it stops sending. {\b Sending ON / OFF} pauses it without closing.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Click a device in the menu to edit it, make it the default one, turn it off or remove it.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The device list is saved on the computer, not in the project.\sa180\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Markers\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 The marker name is the message. It is sent when playback reaches the marker.\par}
@@ -849,7 +912,8 @@ OSC@desk /address \{min..max,floor\}         floor is sent at 0 %\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab About 30 values per second at most, only when the value changes.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Every curve sends its value when playback starts or jumps.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab When stopped, curves send nothing unless "Curves when stopped" is on.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Mute the track to stop its curve.\sa180\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Mute the track to stop its curve.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The curve track uses a small effect, "OSC Curve", installed by the script. If REAPER does not see it the first time, restart REAPER once.\sa180\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Types\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab 12 is an integer, 12.0 a float, "12" or a word a string, true / false OSC booleans.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab i:12, f:12 and s:12 force the type.\par}
@@ -1547,14 +1611,14 @@ names the regions with a parsable scheme and writes a manifest for `namp import-
     </reapack>
   </category>
   <category name="Scripts/Visuals">
-    <reapack name="Todoroki_Fullscreen.lua" type="script" desc="Todoroki Fullscreen - the FULL button of Rain, Pendulum, Orbit and Harmony covers the whole screen">
+    <reapack name="Todoroki_Fullscreen.lua" type="script" desc="Todoroki Fullscreen - the FULL button of Harmony (Rain, Pendulum, Orbit) covers the whole screen">
       <metadata>
         <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
 {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
 \widowctrl\hyphauto
 
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 Todoroki Fullscreen\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 Without this script, FULL fills the FX window only. With it running, FULL also turns the floating FX window into a borderless window over the whole monitor it is on (16:9 or any size), hiding the title bar and the preset bar of REAPER's FX window. EXIT (or Esc in Harmony) restores the window.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 For the RAIN, PENDULUM and ORBIT tabs of {\b Harmony}. Without this script, FULL fills the FX window only. With it running, FULL also turns the floating FX window into a borderless window over the whole monitor it is on (16:9 or any size), hiding the title bar and the preset bar of REAPER's FX window. EXIT (or Esc in Harmony) restores the window.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 Needs the js_ReaScriptAPI extension (ReaPack). Works with the FX window floating (if the FX is only in an FX chain, the script floats it). Run it once per session (or add it to your startup actions). Run it again to stop it.\par}
 }
 ]]></description>
