@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="Todoroki" commit="1c949ee480e29b733fcc2eb57e63b7d5b5e50a66">
+<index version="1" name="Todoroki" commit="0e553a216e19222199b5d4b0a4c8b1b1fa2c3844">
   <category name="FX">
     <reapack name="RefLab.jsfx" type="effect" desc="RefLab - Multi-track referencing (spectrum, LUFS, loudness match, loops, band solo)">
       <metadata>
@@ -276,6 +276,11 @@
         <changelog><![CDATA[Première version]]></changelog>
         <source>https://github.com/kazenotodoroki/todoroki-reapack/raw/e61beadd389e89043492eab7db447b4f837003b8/Python%20Utilities/Todoroki_FXLIST_FX_lua_Creator.py</source>
       </version>
+      <version name="1.3" author="Todoroki" time="2026-12-29T11:52:50Z">
+        <changelog><![CDATA[- Track plugins: when the plugin is not found, the action shows its message instead of a Lua error
+  (create your old actions again to get the fix)]]></changelog>
+        <source>https://github.com/kazenotodoroki/todoroki-reapack/raw/0e553a216e19222199b5d4b0a4c8b1b1fa2c3844/Python%20Utilities/Todoroki_FXLIST_FX_lua_Creator.py</source>
+      </version>
     </reapack>
     <reapack name="Todoroki_Sampling_05_Reaper_To_DS.py" type="script" desc="Reaper To DecentSampler">
       <metadata>
@@ -285,7 +290,8 @@
 
 {\pard \ql \f0 \sa180 \li0 \fi0 Step 5 of the sampling workflow (see Regions Creator): creates a DecentSampler library from the samples rendered in REAPER. External tool: run it with Python, outside REAPER.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 Choose the folder of the WAV files, then type the name of the library in the console.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab File names: {\f1 Mic_C4_064_RR1.wav} (microphone, note, velocity, round robin). Velocity and round robin are optional, but a round robin needs a velocity before it.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab File names: {\f1 Mic_C4_064_RR1.wav} (microphone, note, velocity, round robin). Velocity and round robin are optional.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab C3 is MIDI note 60. Samples recorded with Regions Creator 1.0 are named 2 octaves too high (C4 was note 48).\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The files are {\b moved} to a {\f1 Samples} folder. Files without a note in their name are taken as reverb impulse responses and moved to {\f1 IR}. Work on a copy of your renders.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab It writes {\f1 <name>.dspreset} and {\f1 DSLibraryInfo.xml}.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The interface has, for each microphone: volume, attack, decay, sustain, release and, when there are impulse responses, a reverb menu and its mix.\par}
@@ -299,6 +305,11 @@
         <changelog><![CDATA[Première version]]></changelog>
         <source>https://github.com/kazenotodoroki/todoroki-reapack/raw/e61beadd389e89043492eab7db447b4f837003b8/Python%20Utilities/Todoroki_Sampling_05_Reaper_To_DS.py</source>
       </version>
+      <version name="1.1" author="Todoroki" time="2026-12-29T11:52:50Z">
+        <changelog><![CDATA[- Round robins without a velocity in the name (Mic_C4_RR1.wav) no longer stop the tool
+- Notes are written as MIDI numbers with C3 = 60, as in Regions Creator 1.1 and Kontakt]]></changelog>
+        <source>https://github.com/kazenotodoroki/todoroki-reapack/raw/0e553a216e19222199b5d4b0a4c8b1b1fa2c3844/Python%20Utilities/Todoroki_Sampling_05_Reaper_To_DS.py</source>
+      </version>
     </reapack>
     <reapack name="Todoroki_Sampling_05_Reaper_To_Kontakt.py" type="script" desc="Reaper To Kontakt">
       <metadata>
@@ -307,18 +318,23 @@
 \widowctrl\hyphauto
 
 {\pard \ql \f0 \sa180 \li0 \fi0 Step 5 of the sampling workflow (see Regions Creator): renames and sorts the samples rendered in REAPER, ready to be dropped into Kontakt. It does not create a Kontakt instrument. External tool: run it with Python, outside REAPER.\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 Choose the folder of the WAV files. Names: {\f1 Mic_C4_064_RR1.wav} (microphone, note, velocity, round robin).\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Choose the folder of the WAV files. Names: {\f1 Mic_C4_064_RR1.wav} (microphone, note, velocity, round robin). Velocity and round robin are optional.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The note becomes its MIDI number, with C3 = 60: {\f1 Mic_C4_064_RR1.wav} becomes {\f1 Mic_072_064_RR1.wav}.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab One folder per microphone when there are several.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab One folder per round robin inside it: {\f1 group_01}, {\f1 group_02}...\sa180\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 The files are {\b moved and renamed} in place: work on a copy of your renders.\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 {\b Octaves:} Regions Creator plays C4 as MIDI note 48, and this tool numbers C4 as 72. After importing into Kontakt, check the octave and move the samples by 2 octaves if needed.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 {\b Samples recorded with Regions Creator 1.0:} C4 was MIDI note 48 there, and this tool numbers C4 as 72. After importing them into Kontakt, move them 2 octaves down.\par}
 }
 ]]></description>
       </metadata>
       <version name="1.0" author="Todoroki" time="2026-10-20T13:57:10Z">
         <changelog><![CDATA[Première version]]></changelog>
         <source>https://github.com/kazenotodoroki/todoroki-reapack/raw/e61beadd389e89043492eab7db447b4f837003b8/Python%20Utilities/Todoroki_Sampling_05_Reaper_To_Kontakt.py</source>
+      </version>
+      <version name="1.1" author="Todoroki" time="2026-12-29T11:52:50Z">
+        <changelog><![CDATA[- Round robins without a velocity in the name (Mic_C4_RR1.wav) are sorted into their group folders
+- Regions Creator 1.1 now uses the same octaves (C3 = 60): no more 2-octave shift]]></changelog>
+        <source>https://github.com/kazenotodoroki/todoroki-reapack/raw/0e553a216e19222199b5d4b0a4c8b1b1fa2c3844/Python%20Utilities/Todoroki_Sampling_05_Reaper_To_Kontakt.py</source>
       </version>
     </reapack>
   </category>
@@ -349,14 +365,14 @@
 {\pard \ql \f0 \sa180 \li0 \fi0 Step 1 of the sampling workflow: prepares a project to record an instrument note by note.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 It asks for: round robins, velocity layers, first note, last note, note length, reverb length (tail kept after the note) and silence between two notes, in seconds. With several velocity layers, it then asks for the velocity of each one.\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 It creates, from bar 5:\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab one region per sample, named {\f1 _C4}, {\f1 _C4_064} (velocity) or {\f1 _C4_064_RR1} (velocity and round robin);\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab one region per sample, named {\f1 _C4}, {\f1 _C4_064} (velocity), {\f1 _C4_RR1} (round robin) or {\f1 _C4_064_RR1} (both);\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab a {\f1 /STOP} marker at the end of each note and a {\f1 /SILENCE} region after each tail;\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab a new track at the top, with a MIDI item that plays every note at the right velocity.\sa180\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 {\b Good to know}\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The project tempo is set to 120 BPM. Use a new project.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab First and last note: a note without sharp, with its octave ({\f1 C4}, not {\f1 C#4}). The notes in between include the sharps.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Here C4 is MIDI note 48. REAPER calls this note C3 with its default setting.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab For the Python tools of step 5, use at least 2 velocity layers when you use round robins: they read the velocity before the round robin in the name.\sa180\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab First and last note: a note with its octave, {\f1 C4}, {\f1 C#4} or {\f1 Bb2}. The names of the regions use sharps.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab C3 is MIDI note 60, as in Kontakt. REAPER calls this note C4 with its default setting.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Before version 1.1, C4 was MIDI note 48: samples recorded with version 1.0 have names 2 octaves too high for the Python tools.\sa180\par}
 {\pard \ql \f0 \sa180 \li0 \fi0 {\b The whole workflow}\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 1.\tx360\tab {\b Regions Creator}: regions and MIDI notes. Send the track to the instrument and record it, one track per microphone. Name each track after its microphone.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 2.\tx360\tab {\b Session Cleaner}: removes what is outside the samples.\par}
@@ -369,6 +385,12 @@
       <version name="1.0" author="Todoroki" time="2026-10-20T13:57:10Z">
         <changelog><![CDATA[Première version]]></changelog>
         <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/e61beadd389e89043492eab7db447b4f837003b8/Scripts/Todoroki_Sampling_01_Regions_Creator.lua</source>
+      </version>
+      <version name="1.1" author="Todoroki" time="2026-12-29T11:52:50Z">
+        <changelog><![CDATA[- Octaves: C3 is now MIDI note 60, as in Kontakt and in the Python tools (C4 was note 48, it is now 72).
+  The default range is C2 to C3: the same MIDI notes as before
+- First and last note can have a sharp or a flat (C#4, Bb2); clear message when a note is wrong]]></changelog>
+        <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/0e553a216e19222199b5d4b0a4c8b1b1fa2c3844/Scripts/Todoroki_Sampling_01_Regions_Creator.lua</source>
       </version>
     </reapack>
     <reapack name="Todoroki_Sampling_02_Session_Cleaner.lua" type="script" desc="Session Cleaner">
