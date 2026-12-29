@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="Todoroki" commit="f47431051b6ae6a7f5cb7f6579ba46de6b91931d">
+<index version="1" name="Todoroki" commit="922139be28db27c943ba8f73c39c57a12cca5c22">
   <category name="FX">
     <reapack name="RefLab.jsfx" type="effect" desc="RefLab - Multi-track referencing (spectrum, LUFS, loudness match, loops, band solo)">
       <metadata>
@@ -152,109 +152,48 @@
   chords played on the MIDI keyboard recognised and voiced again, Rain inside]]></changelog>
         <source>https://github.com/kazenotodoroki/todoroki-reapack/raw/6a7948ef8765e8cad218716c761c3669c7df0c54/FX/Todoroki%20Harmony.jsfx</source>
       </version>
-    </reapack>
-    <reapack name="Todoroki Orbit.jsfx" type="effect" desc="Orbit - orbs that play a note when they cross a line">
-      <metadata>
-        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
-{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
-\widowctrl\hyphauto
-
-{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 Orbit\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 Orbs turn around one centre; rays from the centre play the note of each orb that crosses them. Each orb is one note of the pool: the scale, the chord held on the MIDI input, the progression or the sequence. Speed in beats (follows the tempo), spread (each next orb faster), offset (each next orb later in its cycle), per-orb speed, phase, note and mute, lines you place and resize, grid, velocity by speed. MIDI out only: put an instrument after it. Also inside Harmony.\par}
-}
-]]></description>
-      </metadata>
-      <version name="1.4" author="Todoroki" time="2026-12-15T14:20:18Z">
-        <changelog><![CDATA[- FULL also covers the whole screen (REAPER's window bars hidden) when the script
+      <version name="0.16" author="Todoroki" time="2026-12-29T09:50:31Z">
+        <changelog><![CDATA[- Readable interface: all the texts are about 45 % bigger, greys with more contrast, bigger buttons
+- The interface grows with the window (large or 4K screens)
+- Texts wrap to the width of their panel; labels no longer cut or on top of each other
+- PLAY: the right panel in three tabs (MIDI, VOICING, VOICES) instead of one long scroll
+- PLAY: the history strip is no longer cut at the bottom of the window
+- Fifth degree shown as V (it was "VC")
+- Rain, Pendulum and Orbit are now only inside Harmony; new README
+- FULL also covers the whole screen (REAPER's window bars hidden) when the script
   "Todoroki_Fullscreen" runs (js_ReaScriptAPI needed)
-- Drawn at 60 frames per second (was 30)
-- Smoother orbs (angles computed at the time of the frame); HQ / LITE switch
-- Longer impact log (32 lines); no LOG button in full screen
-- Lines: Ignore impacts (% of the crossings that play nothing); a click in the void deselects
-- Stopped, the orbs glide back to their start; drag an orb (stopped) to set where it starts
-- Spread: steps of 0.1 % and a finer fader near 0
-- Full screen (FULL, Esc to leave) filling a 16:9 window; impact console in white (LOG)
-- MIDI trigger (MIDI page): Gate / Toggle / Restart from a note, with Learn; RESTART button
-- Cosmic look (nebula, neon lines, luminous orbs with trails); Orbit shapes: circle, triangle,
-  diamond, hexagon; web between the orbs
-- First version]]></changelog>
-        <source>https://github.com/kazenotodoroki/todoroki-reapack/raw/6a7948ef8765e8cad218716c761c3669c7df0c54/FX/Todoroki%20Orbit.jsfx</source>
-      </version>
-    </reapack>
-    <reapack name="Todoroki Pendulum.jsfx" type="effect" desc="Pendulum - orbs that play a note when they cross a line">
-      <metadata>
-        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
-{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
-\widowctrl\hyphauto
-
-{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 Pendulum\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 Orbs hang from one pivot and swing; lines across the half circle play the note of each orb that crosses them. Each orb is one note of the pool: the scale, the chord held on the MIDI input, the progression or the sequence. Speed in beats (follows the tempo), spread (each next orb faster), offset (each next orb later in its cycle), per-orb speed, phase, note and mute, lines you place and resize, grid, velocity by speed. MIDI out only: put an instrument after it. Also inside Harmony.\par}
-}
-]]></description>
-      </metadata>
-      <version name="1.4" author="Todoroki" time="2026-12-15T14:20:18Z">
-        <changelog><![CDATA[- FULL also covers the whole screen (REAPER's window bars hidden) when the script
-  "Todoroki_Fullscreen" runs (js_ReaScriptAPI needed)
-- Drawn at 60 frames per second (was 30)
-- Smoother orbs (angles computed at the time of the frame); HQ / LITE switch
-- Longer impact log (32 lines); no LOG button in full screen
-- Lines: Ignore impacts (% of the crossings that play nothing); a click in the void deselects
-- Stopped, the orbs glide back to their start; drag an orb (stopped) to set where it starts
-- Spread: steps of 0.1 % and a finer fader near 0
-- Full screen (FULL, Esc to leave) filling a 16:9 window; impact console in white (LOG)
-- MIDI trigger (MIDI page): Gate / Toggle / Restart from a note, with Learn; RESTART button
-- Cosmic look (nebula, neon lines, luminous orbs with trails); Orbit shapes: circle, triangle,
-  diamond, hexagon; web between the orbs
-- First version]]></changelog>
-        <source>https://github.com/kazenotodoroki/todoroki-reapack/raw/6a7948ef8765e8cad218716c761c3669c7df0c54/FX/Todoroki%20Pendulum.jsfx</source>
-      </version>
-    </reapack>
-    <reapack name="Todoroki Rain.jsfx" type="effect" desc="Rain - drops, angled lines, a MIDI note on every impact">
-      <metadata>
-        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
-{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
-\widowctrl\hyphauto
-
-{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 Rain\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 Generative MIDI effect. Drops fall from an emitter at the top of the window, bounce on lines you draw (any angle) and play their note at every impact. Put a synth after it.\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Emission: Uniform, Gauss, Center, or a point moved by an LFO synced to the project\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Generator on a rhythmic grid (density, intensity, humanize, lanes) and/or live MIDI in\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab The drops carry the notes: pool Scale, Chord (follows a progression) or Sequence, picked by position, at random or as an arpeggio (up, down, up-down)\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Bounce, velocity loss per bounce, split on impact (number, angle, depth), walls\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Fall time in beats (follows the tempo), impacts on the grid or free\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Optional note at the birth of a drop and on the ground\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Live chords: the notes held on the MIDI input set the chord of the rain\par}
-{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Opens the .rain files exported by the Chorder Android app and the ChordMachineGun progressions, with the action {\b Todoroki_Rain Import}\sa180\par}
-}
-]]></description>
-      </metadata>
-      <version name="1.1" author="Todoroki" time="2026-12-14T15:45:40Z">
-        <changelog><![CDATA[- Engine moved to Todoroki Rain.jsfx-inc (shared with Harmony), same behaviour
-- Live chords: follows the chord held on the MIDI input
-- First version: emitter (uniform, gauss, center, LFO), angled lines, splitting drops,
-  velocity loss, notes carried by the drops (scale, chord progression, sequence), grid timing, MIDI in]]></changelog>
-        <source>https://github.com/kazenotodoroki/todoroki-reapack/raw/fc7057b89e19c1c2bf324f188a3a9e22f7b471df/FX/Todoroki%20Rain.jsfx</source>
-        <source file="Todoroki Rain.jsfx-inc">https://github.com/kazenotodoroki/todoroki-reapack/raw/fc7057b89e19c1c2bf324f188a3a9e22f7b471df/FX/Todoroki%20Rain.jsfx-inc</source>
-      </version>
-      <version name="1.5" author="Todoroki" time="2026-12-15T14:20:18Z">
-        <changelog><![CDATA[- FULL also covers the whole screen (REAPER's window bars hidden) when the script
-  "Todoroki_Fullscreen" runs (js_ReaScriptAPI needed)
-- Smoother drops (drawn at the time of the frame); HQ / LITE switch (LITE: fewer layers of light)
-- Longer impact log (32 lines; the full screen fills its height); no LOG button in full screen
-- Lines: IGNORE IMPACTS (% of the impacts that play nothing); a click in the void deselects
-- SOURCES page: up to 5 more sources (place, height, width, rate, density, notes from
-  Scale / Play / Progression / Sequence / one note, octave, range, pick, MIDI channel, mute)
-- Full screen (FULL, Esc to leave): the picture fills a 16:9 window, console and readouts aside
-- Impact console: the last notes in white, sci-fi style (LOG to hide)
-- MIDI trigger (MIDI page): Gate / Toggle / Restart from a note, with Learn; RESTART button
-- Cosmic look: nebula, neon lines, luminous drops, rings of light
-- RUN / STOP button (Rain starts stopped), one self-contained file
-- One choice for the notes: Scale, Play (MIDI in), Progression or Sequence
-- PRESETS menu: 8 presets, 10 slots of your own (saved with the project), rename
-- Live chords: follows the chord held on the MIDI input
-- First version: emitter (uniform, gauss, center, LFO), angled lines, splitting drops,
-  velocity loss, notes carried by the drops (scale, chord progression, sequence), grid timing, MIDI in]]></changelog>
-        <source>https://github.com/kazenotodoroki/todoroki-reapack/raw/6a7948ef8765e8cad218716c761c3669c7df0c54/FX/Todoroki%20Rain.jsfx</source>
+- Keypad + / -: the NEXT chord is voiced moving up / down (the upper voices rise or fall, the top
+  voice leading, the bass free; no parallel fifths / octaves, no crossings, tendency tones resolve).
+  Press again to cancel. Octave: keypad * and /
+- LEAD renamed SMOOTH (voice leading)
+- Rain, Pendulum, Orbit: smoother animation, HQ / LITE, 32-line log, ignore impacts per line,
+  click in the void deselects, no LOG button in full screen
+- Rain: up to 5 more sources (SOURCES page), each with its notes and MIDI channel
+- Rain, Pendulum, Orbit: full screen (16:9), impact console, MIDI triggers (Gate / Toggle /
+  Restart, Learn), RESTART button
+- Pendulum, Orbit: the orbs go back to their start when stopped; start set by dragging an orb;
+  finer Spread (0.1 %)
+- Cosmic look for Rain, Pendulum and Orbit (nebula, neon lines, luminous orbs with trails)
+- Orbit: shapes (circle, triangle, diamond, hexagon); web between the orbs
+- Tabs on their own row (PENDULUM and ORBIT were hidden in a narrow window)
+- PENDULUM and ORBIT tabs: orbs that play when they cross lines, own MIDI channels (3 and 4),
+  following Harmony's chords
+- Tabs PROGRESSIONS (the ChordMachineGun 2 library of every scale), MODULATION (paths to any key),
+  SKETCH (7 slots), HISTORY (exact replay); next-chord hints on the degree pads; history strip
+- Drag and drop of chords, progressions, sketches and history onto tracks, INSERT at the edit cursor
+  (with the action Todoroki_Harmony Bridge)
+- Doublings per voice exactly as in ChordMachineGun 2 (menu, Custom..., clear)
+- Rain: PRESETS menu (8 presets, 10 slots of your own)
+- ADD VOICES (bass -8va, root below, root / 3rd / 5th / 7th / top +8va), also on chords played live
+- CHORDS OUT / MUTED: Rain alone
+- Rain: one choice for the notes (Scale, Harmony, Progression, Sequence), texts no longer drift
+- Play page like Chorder: degree pads, Borrowed / PLR / Substitutions rows, long press = variants and colors
+- Rain: RUN / STOP, starts stopped, channel 2, follows Harmony's chords, keys no longer make drops
+- One self-contained file
+- First version: ChordMachineGun 2's grid, colors, borrowed / PLR / substitution rows,
+  voicing and voice leading engine, MIDI channels per voice, doublings, drone, CC sliders,
+  chords played on the MIDI keyboard recognised and voiced again, Rain inside]]></changelog>
+        <source>https://github.com/kazenotodoroki/todoroki-reapack/raw/922139be28db27c943ba8f73c39c57a12cca5c22/FX/Todoroki%20Harmony.jsfx</source>
       </version>
     </reapack>
     <reapack name="Todoroki_DS-8 Distortion Compressor.jsfx" type="effect" desc="DS-8 Distortion Compressor (Distressor style)">
@@ -1032,18 +971,18 @@ names the regions with a parsable scheme and writes a manifest for `namp import-
     </reapack>
   </category>
   <category name="Scripts/Rain">
-    <reapack name="Todoroki_Rain Import.lua" type="script" desc="Rain Import - open a .rain (Chorder) or a ChordMachineGun progression in Rain">
+    <reapack name="Todoroki_Rain Import.lua" type="script" desc="Rain Import - open a .rain (Chorder) or a ChordMachineGun progression in the Rain tab of Harmony">
       <metadata>
         <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
 {\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
 \widowctrl\hyphauto
 
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 Rain Import\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 Companion action of the {\b Rain} JSFX (FX/Todoroki Rain.jsfx). Opens a menu at the mouse:\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Companion action of the {\b Harmony} JSFX (RAIN tab). Opens a menu at the mouse:\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b Open a .rain file}: a Rain exported from the Chorder Android app (lines, settings, progression, sequence). Offers to set the project tempo to the Rain's tempo.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b ChordMachineGun 2 sketch A\u8230 ?G}: the chords of a sketch slot become Rain's progression, with the key of ChordMachineGun 2.\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b ChordMachineGun 2 / 1: key only}.\sa180\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 Works on the first Rain or Harmony of the selected track; adds Rain when the track has neither. In Harmony, the import goes to the Rain tab (the key is Harmony's key).\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Works on the first Harmony of the selected track (or an old Rain plugin still on it); adds Harmony when the track has neither. The import goes to the RAIN tab (the key is Harmony's key).\par}
 }
 ]]></description>
       </metadata>
@@ -1064,6 +1003,17 @@ names the regions with a parsable scheme and writes a manifest for `namp import-
   key of ChordMachineGun 2 or 1, adds Rain to the selected track when it is missing]]></changelog>
         <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/6a7948ef8765e8cad218716c761c3669c7df0c54/Scripts/Rain/Todoroki_Rain%20Import.lua</source>
         <source file="Todoroki_Rain README.md">https://github.com/kazenotodoroki/todoroki-reapack/raw/6a7948ef8765e8cad218716c761c3669c7df0c54/Scripts/Rain/Todoroki_Rain%20README.md</source>
+      </version>
+      <version name="1.5" author="Todoroki" time="2026-12-29T09:50:31Z">
+        <changelog><![CDATA[- Rain now lives in Harmony only: adds Harmony (not the old Rain plugin) when the track has neither
+- Lines: "ignore impacts" percentage (8th number of a "line")
+- Extra sources ("src" lines of a .rain): place, rhythm, density, notes, channel
+- Rain's notes come from one choice (Scale, Play, Progression, Sequence): imports set Progression,
+  older .rain files are converted
+- Also imports into Harmony (Rain tab), the track's first Rain or Harmony is used
+- First version: .rain files exported by Chorder (Android), ChordMachineGun 2 sketch slots,
+  key of ChordMachineGun 2 or 1, adds Rain to the selected track when it is missing]]></changelog>
+        <source main="main">https://github.com/kazenotodoroki/todoroki-reapack/raw/922139be28db27c943ba8f73c39c57a12cca5c22/Scripts/Rain/Todoroki_Rain%20Import.lua</source>
       </version>
     </reapack>
   </category>
