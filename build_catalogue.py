@@ -25,42 +25,32 @@ FAMILIES = ["Mixing & referencing", "Composition", "Drums", "Sampling (building 
 # package name in index.xml -> title / family / readme
 #   readme: path of the README, or "see:<package name>" when another package holds the docs
 #   shots:  names of the pictures in screenshots/ (without .png), for packages whose README has none
-#   window: False when the package has no window of its own (nothing to show)
 OVERRIDES = {
     "RefLab.jsfx": dict(title="RefLab (JSFX)", family="Mixing & referencing",
                         readme="Scripts/RefLab/Todoroki_RefLab README.md"),
     "Todoroki_Companion_Module_RefLab.lua": dict(title="RefLab actions and Companion module",
                                                  family="Mixing & referencing", readme="see:RefLab.jsfx",
         shots=["reflab-icons"]),
-    "Todoroki_Companion.lua": dict(title="Todoroki Companion", family="Mixing & referencing",
-        window=False),
+    "Todoroki_Companion.lua": dict(title="Todoroki Companion", family="Mixing & referencing"),
     "Todoroki Harmony.jsfx": dict(title="Harmony (JSFX)", family="Composition",
                                   readme="Scripts/Harmony/Todoroki_Harmony README.md"),
-    "Todoroki_Harmony Bridge.lua": dict(title="Harmony Bridge", family="Composition", readme="see:Todoroki Harmony.jsfx",
-        window=False),
-    "Todoroki_Rain Import.lua": dict(title="Rain Import", family="Composition", readme="see:Todoroki Harmony.jsfx",
-        window=False),
+    "Todoroki_Harmony Bridge.lua": dict(title="Harmony Bridge", family="Composition", readme="see:Todoroki Harmony.jsfx"),
+    "Todoroki_Rain Import.lua": dict(title="Rain Import", family="Composition", readme="see:Todoroki Harmony.jsfx"),
     "RS Trig Sampler.jsfx": dict(title="RS Trig Sampler (JSFX)", family="Drums",
                                  readme="Scripts/RS Trig Sampler/Todoroki_RS Trig Sampler README.md",
         shots=["rs-trig-sampler"]),
     "Todoroki_RS Trig Kit Builder.lua": dict(title="RS Trig Kit Builder", family="Drums",
                                              readme="see:RS Trig Sampler.jsfx",
-        note="The picture shows the TCI Converter web page, installed with it. Kit Builder itself uses REAPER's menus and dialogs.",
         shots=["rs-trig-tci-converter"]),
-    "Todoroki_Sampling_01_Regions_Creator.lua": dict(title="Sampling 01: Regions Creator", family="Sampling (building instruments)",
-        window=False),
-    "Todoroki_Sampling_02_Session_Cleaner.lua": dict(title="Sampling 02: Session Cleaner", family="Sampling (building instruments)",
-        window=False),
-    "Todoroki_Sampling_03_Loops_Creator.lua": dict(title="Sampling 03: Loops Creator", family="Sampling (building instruments)",
-        window=False),
-    "Todoroki_Sampling_04_Select_Regions_to_export.lua": dict(title="Sampling 04: Select Regions to export", family="Sampling (building instruments)",
-        window=False),
+    "Todoroki_Sampling_01_Regions_Creator.lua": dict(title="Sampling 01: Regions Creator", family="Sampling (building instruments)"),
+    "Todoroki_Sampling_02_Session_Cleaner.lua": dict(title="Sampling 02: Session Cleaner", family="Sampling (building instruments)"),
+    "Todoroki_Sampling_03_Loops_Creator.lua": dict(title="Sampling 03: Loops Creator", family="Sampling (building instruments)"),
+    "Todoroki_Sampling_04_Select_Regions_to_export.lua": dict(title="Sampling 04: Select Regions to export", family="Sampling (building instruments)"),
     "Todoroki_DS-8 Distortion Compressor.jsfx": dict(title="DS-8 Distortion Compressor (JSFX)", family="Effects",
         shots=["ds-8"]),
     "Todoroki_Param Sweep.lua": dict(title="Param Sweep", family="Tools",
         shots=["param-sweep"]),
-    "Todoroki_ZLEQ2 Curve Import.lua": dict(title="ZLEQ2 Curve Import (experimental)", family="Tools",
-        window=False),
+    "Todoroki_ZLEQ2 Curve Import.lua": dict(title="ZLEQ2 Curve Import (experimental)", family="Tools"),
     "Todoroki_Analog Obsession Catalogue.lua": dict(title="Analog Obsession Catalogue", family="Tools",
         shots=["analog-obsession-catalogue"]),
     "Todoroki_Network Sync.eel": dict(title="Network Sync", family="Tools",
@@ -70,10 +60,7 @@ OVERRIDES = {
     "Todoroki_Portable Backup.lua": dict(title="Portable Backup", family="Tools",
         shots=["portable-backup", "portable-restore", "portable-clear", "portable-clean"]),
     "Todoroki_FXLISTER_FX Param_idx_Lister.lua": dict(title="FX Param_idx Lister", family="Tools",
-        note="Use it with **FX Lua Creator**: the list printed in the console is pasted into the Python tool.",
-        window=False),
-    "Todoroki_FXLIST_FX_lua_Creator.py": dict(title="FX Lua Creator (Python)", family="Tools",
-        window=False),
+    "Todoroki_FXLIST_FX_lua_Creator.py": dict(title="FX Lua Creator (Python)", family="Tools"),
 }
 
 EXTRAS = [  # files outside ReaPack, listed only when they exist
@@ -81,7 +68,6 @@ EXTRAS = [  # files outside ReaPack, listed only when they exist
      "Stream Deck icon pack for the RefLab actions (sources in `Stream Deck/com.todoroki.reflab.sdIconPack/`)."),
     ("Scripts/RS Trig Sampler/Todoroki_RS Trig TCI Converter.html",
      "Web page (Chrome / Edge) that converts a whole Slate Trigger 2 library; installed with RS Trig Kit Builder."),
-    ("AIDE-MEMOIRE.txt", "Repository rules: where to put files, header template, how to publish an update."),
 ]
 
 
@@ -167,8 +153,8 @@ for cat in index.iter("category"):
             kind="Python (external)" if is_py else "JSFX" if p.get("type") == "effect" else
                  "EEL script" if name.endswith(".eel") else "Lua script",
             version=v.get("name"), date=(v.get("time") or "")[:10], files=len(v.findall("source")),
-            main=main, readme=o.get("readme", find_readme(cname)), note=o.get("note"),
-            shots=o.get("shots", []), window=o.get("window", True)))
+            main=main, readme=o.get("readme", find_readme(cname)), 
+            shots=o.get("shots", [])))
 
 fam_rank = {f: i for i, f in enumerate(FAMILIES)}
 order = {k: i for i, k in enumerate(OVERRIDES)}
@@ -179,8 +165,6 @@ by_key = {it["key"]: it for it in items}
 o = []
 w = o.append
 w("# Todoroki ReaPack catalogue\n")
-w("Every package of the **todoroki-reapack** repository, with its documentation compiled in one place "
-  "(the package README, or the `@about` text of its ReaPack header when it has no README).\n")
 w(f"ReaPack repository: `{REPO_URL}` (*Extensions → ReaPack → Import repositories*).\n")
 
 w("## Contents\n")
@@ -190,7 +174,6 @@ for it in items:
     docs = "README" if it["readme"] else "@about"
     w(f"| {it['family']} | [{it['title']}](#{anchor(it['key'])}) | {it['kind']} | {it['version']} | {it['files']} | {docs} |")
 w("")
-w("*Files*: number of files installed by the ReaPack package (actions, icons, modules…).\n")
 
 cur = None
 for it in items:
@@ -206,14 +189,9 @@ for it in items:
     if rd and not rd.startswith("see:"):
         meta.append(f"**README**: `{rd}`")
     w("  \n".join(meta) + "\n")
-    if it["note"]:
-        w(f"> {it['note']}\n")
     for name in it["shots"]:
         if (ROOT / "screenshots" / f"{name}.png").is_file():
             w(f"![{it['title']}](screenshots/{name}.png)\n")
-    if not it["window"]:
-        w("_No window of its own: it runs from the action list, with REAPER's own dialogs or console._\n"
-          if not it["key"].endswith(".py") else "_Runs in a terminal, outside REAPER: no window of its own._\n")
     if rd and rd.startswith("see:"):
         ref = by_key.get(rd[4:])
         if ref:

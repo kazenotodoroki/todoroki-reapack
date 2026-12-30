@@ -38,7 +38,7 @@ A project that has nothing saved yet keeps the current references.
 
 ## Usage
 
-First comparison, in five steps (picture at the top of this page):
+First comparison, in five steps:
 
 1. Click slot **1** and choose a reference file.
 2. Drag over the chorus in the waveform: it loops (orange zone).
