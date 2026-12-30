@@ -4,10 +4,6 @@ Every package of the **todoroki-reapack** repository, with its documentation com
 
 ReaPack repository: `https://github.com/kazenotodoroki/todoroki-reapack/raw/main/index.xml` (*Extensions → ReaPack → Import repositories*).
 
-_This file is generated automatically by `build_catalogue.py` on every push: do not edit it by hand, edit the READMEs and script headers instead._ Latest package update: 2026-12-29.
-
-_Pictures: the real interfaces, drawn outside REAPER with demo content. Fonts and window borders can differ slightly._
-
 ## Contents
 
 | Family | Package | Type | Version | Files | Docs |

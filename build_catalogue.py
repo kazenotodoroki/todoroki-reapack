@@ -178,15 +178,10 @@ by_key = {it["key"]: it for it in items}
 # ---------------------------------------------------------------- write
 o = []
 w = o.append
-latest = max((it["date"] for it in items if it["date"]), default="")
 w("# Todoroki ReaPack catalogue\n")
 w("Every package of the **todoroki-reapack** repository, with its documentation compiled in one place "
   "(the package README, or the `@about` text of its ReaPack header when it has no README).\n")
 w(f"ReaPack repository: `{REPO_URL}` (*Extensions → ReaPack → Import repositories*).\n")
-w("_This file is generated automatically by `build_catalogue.py` on every push: "
-  "do not edit it by hand, edit the READMEs and script headers instead._"
-  + (f" Latest package update: {latest}." if latest else "") + "\n")
-w("_Pictures: the real interfaces, drawn outside REAPER with demo content. Fonts and window borders can differ slightly._\n")
 
 w("## Contents\n")
 w("| Family | Package | Type | Version | Files | Docs |")
