@@ -59,7 +59,7 @@ OVERRIDES = {
         shots=["osc-markers-curves"]),
     "Todoroki_Portable Backup.lua": dict(title="Portable Backup", family="Tools",
         shots=["portable-backup", "portable-restore", "portable-clear", "portable-clean"]),
-    "Todoroki_FXLISTER_FX Param_idx_Lister.lua": dict(title="FX Param_idx Lister", family="Tools",
+    "Todoroki_FXLISTER_FX Param_idx_Lister.lua": dict(title="FX Param_idx Lister", family="Tools"),
     "Todoroki_FXLIST_FX_lua_Creator.py": dict(title="FX Lua Creator (Python)", family="Tools"),
 }
 

@@ -1,7 +1,5 @@
 # Todoroki ReaPack catalogue
 
-Every package of the **todoroki-reapack** repository, with its documentation compiled in one place (the package README, or the `@about` text of its ReaPack header when it has no README).
-
 ReaPack repository: `https://github.com/kazenotodoroki/todoroki-reapack/raw/main/index.xml` (*Extensions → ReaPack → Import repositories*).
 
 ## Contents
@@ -29,8 +27,6 @@ ReaPack repository: `https://github.com/kazenotodoroki/todoroki-reapack/raw/main
 | Tools | [Portable Backup](#pkg-todoroki-portable-backup-lua) | Lua script | 1.1 | 18 | README |
 | Tools | [FX Param_idx Lister](#pkg-todoroki-fxlister-fx-param-idx-lister-lua) | Lua script | 1.0 | 1 | @about |
 | Tools | [FX Lua Creator (Python)](#pkg-todoroki-fxlist-fx-lua-creator-py) | Python (external) | 1.3 | 1 | @about |
-
-*Files*: number of files installed by the ReaPack package (actions, icons, modules…).
 
 ---
 
@@ -82,7 +78,7 @@ A project that has nothing saved yet keeps the current references.
 
 #### Usage
 
-First comparison, in five steps (picture at the top of this page):
+First comparison, in five steps:
 
 1. Click slot **1** and choose a reference file.
 2. Drag over the chorus in the waveform: it loops (orange zone).
@@ -226,8 +222,6 @@ Install together with the **RefLab** (JSFX) and **Todoroki Companion** packages.
 **Main file**: `Scripts/Todoroki Companion/Todoroki_Companion.lua`  
 **Version**: 1.3 (2026-10-29)  
 **README**: `Scripts/Todoroki Companion/Todoroki_Companion README.md`
-
-_No window of its own: it runs from the action list, with REAPER's own dialogs or console._
 
 A **single** background service for all the Todoroki tools. Only one script runs all the time;
 each tool adds its own **module** to it instead of starting its own background script.
@@ -673,8 +667,6 @@ again in another project, save a REAPER preset of the plugin (**+** at the top o
 **Main file**: `Scripts/Harmony/Todoroki_Harmony Bridge.lua`  
 **Version**: 1.0 (2026-12-15)
 
-_No window of its own: it runs from the action list, with REAPER's own dialogs or console._
-
 Full documentation: see [Harmony (JSFX)](#pkg-todoroki-harmony-jsfx).
 
 A JSFX cannot write MIDI items. This action runs in the background (its toolbar button lights up)
@@ -694,8 +686,6 @@ Run it once per session (or add it to your startup actions). Run it again to sto
 
 **Main file**: `Scripts/Rain/Todoroki_Rain Import.lua`  
 **Version**: 1.6 (2026-12-29)
-
-_No window of its own: it runs from the action list, with REAPER's own dialogs or console._
 
 Full documentation: see [Harmony (JSFX)](#pkg-todoroki-harmony-jsfx).
 
@@ -867,8 +857,6 @@ All samples follow, concatenated.
 **Main file**: `Scripts/RS Trig Sampler/Todoroki_RS Trig Kit Builder.lua`  
 **Version**: 1.6 (2026-12-19)
 
-> The picture shows the TCI Converter web page, installed with it. Kit Builder itself uses REAPER's menus and dialogs.
-
 ![RS Trig Kit Builder](screenshots/rs-trig-tci-converter.png)
 
 Full documentation: see [RS Trig Sampler (JSFX)](#pkg-rs-trig-sampler-jsfx).
@@ -894,8 +882,6 @@ Pure Lua, no extension required (portable REAPER friendly).
 
 **Main file**: `Scripts/Todoroki_Sampling_01_Regions_Creator.lua`  
 **Version**: 1.1 (2026-12-29)
-
-_No window of its own: it runs from the action list, with REAPER's own dialogs or console._
 
 Step 1 of the sampling workflow: prepares a project to record an instrument note by note.
 
@@ -934,8 +920,6 @@ It creates, from bar 5:
 **Main file**: `Scripts/Todoroki_Sampling_02_Session_Cleaner.lua`  
 **Version**: 1.0 (2026-10-20)
 
-_No window of its own: it runs from the action list, with REAPER's own dialogs or console._
-
 Step 2 of the sampling workflow (see Regions Creator): keeps only the samples after the recording.
 
 Select the recorded tracks, then run it:
@@ -953,8 +937,6 @@ Without a selected track, only the markers and regions are deleted.
 
 **Main file**: `Scripts/Todoroki_Sampling_03_Loops_Creator.lua`  
 **Version**: 1.0 (2026-10-20)
-
-_No window of its own: it runs from the action list, with REAPER's own dialogs or console._
 
 Step 3 of the sampling workflow (see Regions Creator), for sustained sounds: makes a loop on each sample.
 
@@ -981,8 +963,6 @@ the loop of each sample.
 
 **Main file**: `Scripts/Todoroki_Sampling_04_Select_Regions_to_export.lua`  
 **Version**: 1.0 (2026-10-20)
-
-_No window of its own: it runs from the action list, with REAPER's own dialogs or console._
 
 Step 4 of the sampling workflow (see Regions Creator): fills the **region render matrix**. It does not render.
 
@@ -1076,8 +1056,6 @@ Track FX and master FX only (not take FX, input FX or containers).
 
 **Main file**: `Scripts/Todoroki_ZLEQ2 Curve Import.lua`  
 **Version**: 1.1 (2026-12-29)
-
-_No window of its own: it runs from the action list, with REAPER's own dialogs or console._
 
 **Experimental**: check the bands in ZL Equalizer 2 before you rely on them.
 
@@ -1421,10 +1399,6 @@ Optional: with **js_ReaScriptAPI** installed, folders are picked with the Window
 **Main file**: `Scripts/Todoroki_FXLISTER_FX Param_idx_Lister.lua`  
 **Version**: 1.0 (2026-10-20)
 
-> Use it with **FX Lua Creator**: the list printed in the console is pasted into the Python tool.
-
-_No window of its own: it runs from the action list, with REAPER's own dialogs or console._
-
 Prints in the console every parameter of a plugin with its number (index), for scripts or for FX Lua Creator.
 
 It asks for the track number and a part of the plugin's name (case sensitive). The first plugin of the track that
@@ -1438,8 +1412,6 @@ Track FX only: not the master track, nor the monitoring FX. If the console stays
 
 **Main file**: `Python Utilities/Todoroki_FXLIST_FX_lua_Creator.py`  
 **Version**: 1.3 (2026-12-29)
-
-_Runs in a terminal, outside REAPER: no window of its own._
 
 Writes one Lua action per plugin parameter. Each action switches the parameter between 0 and 1 (off / on) and
 lights up its toolbar button. External tool: run it with Python, outside REAPER.
@@ -1459,5 +1431,4 @@ Made for on / off parameters: a continuous knob would jump from its minimum to i
 
 - `Stream Deck/Todoroki RefLab.streamDeckIconPack`: Stream Deck icon pack for the RefLab actions (sources in `Stream Deck/com.todoroki.reflab.sdIconPack/`).
 - `Scripts/RS Trig Sampler/Todoroki_RS Trig TCI Converter.html`: Web page (Chrome / Edge) that converts a whole Slate Trigger 2 library; installed with RS Trig Kit Builder.
-- `AIDE-MEMOIRE.txt`: Repository rules: where to put files, header template, how to publish an update.
 
