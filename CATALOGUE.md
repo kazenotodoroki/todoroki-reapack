@@ -369,7 +369,7 @@ Harmony makes no sound: it only sends MIDI. Put an instrument after it.
 
 ![Harmony, PLAY page](screenshots/harmony-play.png)
 
-Inspired by ChordMachineGun, itself based on ChordGun by pandabot / Ben Johnson (MIT license, see `LICENSE.md`).
+Inspired by ChordGun, by pandabot / Ben Johnson (MIT license, see `LICENSE.md`).
 
 #### Contents
 

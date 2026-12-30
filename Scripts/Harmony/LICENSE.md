@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 Todoroki (Harmony, ChordMachineGun)
+Copyright (c) 2026 Todoroki (Harmony)
 Copyright (c) 2018 pandabot / Ben Johnson (ChordGun, https://github.com/benjohnson2001/ChordGun)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

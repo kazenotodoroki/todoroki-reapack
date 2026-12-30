@@ -46,7 +46,7 @@
 //
 //   Whole chords from one key or one click, on the track: colors, voicing, voice leading,
 //   one MIDI channel per voice, doublings, drone. Everything is on screen.
-//   Inspired by ChordMachineGun and ChordGun (pandabot / Ben Johnson, MIT license).
+//   Inspired by ChordGun (pandabot / Ben Johnson, MIT license).
 //
 //   - Grid of the degrees of the key (keys 1-7 or the numeric keypad play them)
 //   - Rows: Borrow (parallel modes, scale of the chord), PLR (neo-Riemannian), Substitutions
@@ -3030,7 +3030,7 @@ orb_reset_angles(0);
 PDEF[P_CHAN] = 2; PDEF[P_MIDIIN] = 0;
 strcpy(100 + P_MIDIIN, "Keys make drops"); strcpy(100 + P_CHAN, "Rain channel");
 // ================================================================= Harmony engine
-// Chord engine, inspired by ChordMachineGun and ChordGun (chords, scales, colors, voicing, voice leading,
+// Chord engine, inspired by ChordGun (chords, scales, colors, voicing, voice leading,
 // MIDI channels per voice, doublings, drone). Notes are 0-based (C = 0); the scale tonic
 // and type are Rain's P_TONIC / P_SCALE, so Rain and Harmony always share the key.
 
