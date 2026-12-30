@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="Todoroki" commit="b393c134050eec2236eef2b0a345368a414b7c23">
+<index version="1" name="Todoroki" commit="2d7473c31647be5075048cb5a7287596a0170539">
   <category name="FX">
     <reapack name="RefLab.jsfx" type="effect" desc="RefLab - Multi-track referencing (spectrum, LUFS, loudness match, loops, band solo)">
       <metadata>
@@ -97,7 +97,7 @@
 \widowctrl\hyphauto
 
 {\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 Harmony\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 Whole chords from one key or one click, on the track: colors, voicing, voice leading, one MIDI channel per voice, doublings, drone. Everything is on screen. Inspired by ChordMachineGun and ChordGun (pandabot / Ben Johnson, MIT license).\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Whole chords from one key or one click, on the track: colors, voicing, voice leading, one MIDI channel per voice, doublings, drone. Everything is on screen. Inspired by ChordGun (pandabot / Ben Johnson, MIT license).\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Grid of the degrees of the key (keys 1-7 or the numeric keypad play them)\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Rows: Borrow (parallel modes, scale of the chord), PLR (neo-Riemannian), Substitutions\par}
 {\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Colors 7 9 11 13 sus2 sus4 no3 on every chord\par}
